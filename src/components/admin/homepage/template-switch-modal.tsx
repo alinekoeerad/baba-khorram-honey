@@ -115,9 +115,9 @@ export function TemplateSwitchModal({
           )}
 
           {error && (
-            <div className="p-3 bg-red-50 border-2 border-red-600 text-red-950 text-xs font-bold rounded-none flex items-center gap-2">
-              <AlertTriangle className="w-4 h-4 shrink-0 text-red-700" />
-              <span>{error}</span>
+            <div className="w-full max-w-full min-w-0 overflow-hidden p-3 bg-red-50 border-2 border-red-600 text-red-950 text-xs font-bold rounded-none flex items-start gap-2">
+              <AlertTriangle className="w-4 h-4 shrink-0 text-red-700 mt-0.5" />
+              <span className="flex-1 min-w-0 break-words [overflow-wrap:anywhere]">{error}</span>
             </div>
           )}
         </div>

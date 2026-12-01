@@ -17,6 +17,8 @@
 
 import { db } from '@/server/db/client';
 import { normalizeSearchText, toPersianDigits, CardTheme, ServingTypeValue } from '@/lib/domain-utils';
+import { DEFAULT_RECIPE_IMAGE, normalizeStorageKeyUrl } from '@/lib/media-url';
+import { resolveExistingSlugFallback } from '@/server/media/resolve-existing-media';
 
 export interface RecipeCursor {
   sortOrder: number;
@@ -210,23 +212,27 @@ export async function getPublicRecipes(filters: PublicRecipeFilters = {}) {
       )) ||
       (r.categoryIds && r.categoryIds.includes('cat_desserts'));
 
-    const slugFallback = r.slug ? (isDessert ? `/uploads/recipes/dessert-${r.slug}.webp` : `/uploads/recipes/drink-${r.slug}.webp`) : null;
+    const slugFallback = r.slug
+      ? resolveExistingSlugFallback(
+          [
+            isDessert ? `/uploads/recipes/dessert-${r.slug}.webp` : `/uploads/recipes/drink-${r.slug}.webp`,
+            `/images/recipes/${r.slug}.webp`,
+            `/images/recipes/${r.slug}.jpg`,
+          ],
+          DEFAULT_RECIPE_IMAGE
+        )
+      : DEFAULT_RECIPE_IMAGE;
 
     const mainImageUrl =
-      (r.mainImage?.url ? r.mainImage.url : null) ||
-      (r.mainImage?.storageKey
-        ? (r.mainImage.storageKey.startsWith('/')
-            ? r.mainImage.storageKey
-            : `/uploads/${r.mainImage.storageKey}`)
-        : null);
+      normalizeStorageKeyUrl(r.mainImage?.url) ||
+      normalizeStorageKeyUrl(r.mainImage?.storageKey);
 
     const resolvedImageUrl =
       mainImageUrl ||
-      (r as any).imageUrl ||
-      (typeof (r as any).mainImage === 'string' ? (r as any).mainImage : null) ||
-      (typeof (r as any).image === 'string' ? (r as any).image : null) ||
-      slugFallback ||
-      null;
+      normalizeStorageKeyUrl((r as any).imageUrl) ||
+      normalizeStorageKeyUrl(typeof (r as any).mainImage === 'string' ? (r as any).mainImage : null) ||
+      normalizeStorageKeyUrl(typeof (r as any).image === 'string' ? (r as any).image : null) ||
+      slugFallback;
 
     const imageAsset = r.mainImage && typeof r.mainImage === 'object'
       ? {
@@ -394,20 +400,24 @@ export async function getPublicRecipeBySlug(slug: string) {
         (recipe as any).categoryIds?.includes('cat_desserts')
       );
 
-    const slugFallback = recipe.slug ? (isDessert ? `/uploads/recipes/dessert-${recipe.slug}.webp` : `/uploads/recipes/drink-${recipe.slug}.webp`) : null;
+    const slugFallback = recipe.slug
+      ? resolveExistingSlugFallback(
+          [
+            isDessert ? `/uploads/recipes/dessert-${recipe.slug}.webp` : `/uploads/recipes/drink-${recipe.slug}.webp`,
+            `/images/recipes/${recipe.slug}.webp`,
+            `/images/recipes/${recipe.slug}.jpg`,
+          ],
+          DEFAULT_RECIPE_IMAGE
+        )
+      : DEFAULT_RECIPE_IMAGE;
 
     const resolvedRecipeImageUrl =
-      (recipe as any).imageUrl ||
-      (typeof (recipe as any).mainImage === 'string' ? (recipe as any).mainImage : null) ||
-      (typeof (recipe as any).image === 'string' ? (recipe as any).image : null) ||
-      ((recipe.mainImage as any)?.url ? (recipe.mainImage as any).url : null) ||
-      (recipe.mainImage?.storageKey
-        ? (recipe.mainImage.storageKey.startsWith('/')
-            ? recipe.mainImage.storageKey
-            : `/uploads/${recipe.mainImage.storageKey}`)
-        : null) ||
-      slugFallback ||
-      null;
+      normalizeStorageKeyUrl((recipe as any).imageUrl) ||
+      normalizeStorageKeyUrl(typeof (recipe as any).mainImage === 'string' ? (recipe as any).mainImage : null) ||
+      normalizeStorageKeyUrl(typeof (recipe as any).image === 'string' ? (recipe as any).image : null) ||
+      normalizeStorageKeyUrl((recipe.mainImage as any)?.url) ||
+      normalizeStorageKeyUrl(recipe.mainImage?.storageKey) ||
+      slugFallback;
 
     if (!recipe.mainImage && resolvedRecipeImageUrl) {
       (recipe as any).mainImage = {
@@ -461,23 +471,27 @@ export async function getPublicRecipeBySlug(slug: string) {
           )) ||
           (r.categoryIds && r.categoryIds.includes('cat_desserts'));
 
-        const relSlugFallback = r.slug ? (isRelDessert ? `/uploads/recipes/dessert-${r.slug}.webp` : `/uploads/recipes/drink-${r.slug}.webp`) : null;
+        const relSlugFallback = r.slug
+          ? resolveExistingSlugFallback(
+              [
+                isRelDessert ? `/uploads/recipes/dessert-${r.slug}.webp` : `/uploads/recipes/drink-${r.slug}.webp`,
+                `/images/recipes/${r.slug}.webp`,
+                `/images/recipes/${r.slug}.jpg`,
+              ],
+              DEFAULT_RECIPE_IMAGE
+            )
+          : DEFAULT_RECIPE_IMAGE;
 
         const relMainImageUrl =
-          (r.mainImage?.url ? r.mainImage.url : null) ||
-          (r.mainImage?.storageKey
-            ? (r.mainImage.storageKey.startsWith('/')
-                ? r.mainImage.storageKey
-                : `/uploads/${r.mainImage.storageKey}`)
-            : null);
+          normalizeStorageKeyUrl(r.mainImage?.url) ||
+          normalizeStorageKeyUrl(r.mainImage?.storageKey);
 
         const resolvedRelUrl =
           relMainImageUrl ||
-          (r as any).imageUrl ||
-          (typeof (r as any).mainImage === 'string' ? (r as any).mainImage : null) ||
-          (typeof (r as any).image === 'string' ? (r as any).image : null) ||
-          relSlugFallback ||
-          null;
+          normalizeStorageKeyUrl((r as any).imageUrl) ||
+          normalizeStorageKeyUrl(typeof (r as any).mainImage === 'string' ? (r as any).mainImage : null) ||
+          normalizeStorageKeyUrl(typeof (r as any).image === 'string' ? (r as any).image : null) ||
+          relSlugFallback;
 
         const relImageAsset = r.mainImage && typeof r.mainImage === 'object'
           ? {

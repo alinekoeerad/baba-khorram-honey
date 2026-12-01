@@ -17,6 +17,8 @@ import { HoneyFinder } from '@/components/public/honey-finder';
 import { TestimonialsSection } from '@/components/public/testimonials-section';
 import { FaqSection } from '@/components/public/faq-section';
 import { resolveControlledLink } from '@/server/validation/homepage-schemas';
+import { SafeImg } from '@/components/ui/safe-img';
+import { DEFAULT_PRODUCT_IMAGE } from '@/lib/media-url';
 import Link from 'next/link';
 
 interface DynamicSectionRendererProps {
@@ -100,11 +102,11 @@ export function DynamicSectionRenderer({
       <div className="lg:col-span-5 flex justify-center">
         {isCircle ? (
           <div className="w-56 h-56 sm:w-80 sm:h-80 lg:w-92 lg:h-92 rounded-full overflow-hidden border-4 sm:border-8 border-white shadow-2xl">
-            <img src={imageUrl} alt={imageAlt} className="w-full h-full object-cover object-center rounded-full" />
+            <SafeImg src={imageUrl} fallbackSrc="/images/beekeeping.jpg" alt={imageAlt} className="w-full h-full object-cover object-center rounded-full" />
           </div>
         ) : (
           <div className="w-full max-w-md lg:max-w-none overflow-hidden rounded-none shadow-md">
-            <img src={imageUrl} alt={imageAlt} className="w-full h-auto object-cover" />
+            <SafeImg src={imageUrl} fallbackSrc="/images/beekeeping.jpg" alt={imageAlt} className="w-full h-auto object-cover" />
           </div>
         )}
       </div>
@@ -337,7 +339,7 @@ export function DynamicSectionRenderer({
                 <div className="space-y-3">
                   {it.image?.url && (
                     <div className="w-12 h-12 rounded-lg bg-stone-100 flex items-center justify-center p-2 mb-2">
-                      <img src={it.image.url} alt={it.image.alt || it.title} className="w-full h-full object-contain" />
+                      <SafeImg src={it.image.url} fallbackSrc={DEFAULT_PRODUCT_IMAGE} alt={it.image.alt || it.title} className="w-full h-full object-contain" />
                     </div>
                   )}
                   <h3 className="font-black text-lg text-[#2B2017]">{it.title}</h3>

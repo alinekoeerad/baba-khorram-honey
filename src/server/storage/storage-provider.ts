@@ -26,7 +26,10 @@ export class LocalDiskStorage implements StorageProvider {
   private baseDir: string;
 
   constructor(baseDir?: string) {
-    this.baseDir = path.join(/*turbopackIgnore: true*/ process.cwd(), baseDir || process.env.UPLOAD_DIR || 'uploads');
+    const targetDir = baseDir || process.env.UPLOAD_DIR || 'uploads';
+    this.baseDir = path.isAbsolute(targetDir)
+      ? path.normalize(targetDir)
+      : path.resolve(/*turbopackIgnore: true*/ process.cwd(), targetDir);
     this.ensureDirectory();
   }
 

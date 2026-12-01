@@ -1890,9 +1890,9 @@ export function SectionForm({ initialData, isNew = false }: SectionFormProps) {
 
       {/* Messages */}
       {errorMessage && (
-        <div className="p-4 bg-red-50 border-2 border-red-600 text-red-950 text-xs sm:text-sm font-bold rounded-none shadow-md flex items-center gap-2">
-          <AlertTriangle className="w-5 h-5 shrink-0 text-red-700" />
-          <span>{errorMessage}</span>
+        <div className="w-full max-w-full min-w-0 overflow-hidden p-4 bg-red-50 border-2 border-red-600 text-red-950 text-xs sm:text-sm font-bold rounded-none shadow-md flex items-start gap-2">
+          <AlertTriangle className="w-5 h-5 shrink-0 text-red-700 mt-0.5" />
+          <span className="flex-1 min-w-0 break-words [overflow-wrap:anywhere]">{errorMessage}</span>
         </div>
       )}
 

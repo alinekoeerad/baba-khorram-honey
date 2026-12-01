@@ -14,6 +14,7 @@
 import React from 'react';
 import { db } from '@/server/db/client';
 import { serializeJsonLd } from '@/lib/utils';
+import { resolveAssetUrl } from '@/lib/media-url';
 
 export const dynamic = 'force-dynamic';
 
@@ -67,8 +68,9 @@ export async function generateMetadata({ params }: ProductPageProps): Promise<Me
     product.description ||
     `خرید مستقیم و بررسی خواص ${product.nameFa} با تضمین اصالت و خلوص ۱۰۰٪ طبیعی`;
 
-  const mainImageUrl = product.mainImage
-    ? `${siteUrl}/uploads/${product.mainImage.storageKey}`
+  const resolvedMainPath = resolveAssetUrl(product.mainImage, (product as any).imageUrl);
+  const mainImageUrl = resolvedMainPath
+    ? (resolvedMainPath.startsWith('http') ? resolvedMainPath : `${siteUrl}${resolvedMainPath}`)
     : undefined;
 
   return {
@@ -113,8 +115,9 @@ export default async function ProductDetailPage({ params, searchParams }: Produc
 
   // 3. Build JSON-LD (schema.org/Product without offers per Brief Section 13)
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://babakhorram.com';
-  const mainImageUrl = product.mainImage
-    ? `${siteUrl}/uploads/${product.mainImage.storageKey}`
+  const resolvedMainPath = resolveAssetUrl(product.mainImage, (product as any).imageUrl);
+  const mainImageUrl = resolvedMainPath
+    ? (resolvedMainPath.startsWith('http') ? resolvedMainPath : `${siteUrl}${resolvedMainPath}`)
     : undefined;
 
   const categoryNames = product.categories

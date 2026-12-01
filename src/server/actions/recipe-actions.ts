@@ -9,6 +9,7 @@ import { revalidatePath } from 'next/cache';
 import { requireAdmin } from '@/server/auth/require-admin';
 import { RecipeService } from '@/server/services/recipe-service';
 import { RecipeInput } from '@/server/validation';
+import { actionFailure, actionSuccess } from '@/server/errors/normalize-error';
 
 function revalidateRecipePaths(slug?: string) {
   try {
@@ -31,9 +32,9 @@ export async function createRecipeAction(input: RecipeInput) {
     const { user } = await requireAdmin({ allowRedirect: false });
     const recipe = await RecipeService.createRecipe(input, user.id);
     revalidateRecipePaths(recipe?.slug);
-    return { success: true, data: recipe };
-  } catch (err: any) {
-    return { success: false, error: err.message || 'خطا در ایجاد دستور' };
+    return actionSuccess(recipe);
+  } catch (err: unknown) {
+    return actionFailure(err, 'خطا در ایجاد دستور');
   }
 }
 
@@ -51,10 +52,9 @@ export async function updateRecipeAction(params: {
       user.id
     );
     revalidateRecipePaths(recipe?.slug);
-    return { success: true, data: recipe };
-  } catch (err: any) {
-    const isConflict = err.name === 'ConcurrencyConflictError' || err?.message?.includes('دیگری ویرایش شده است');
-    return { success: false, error: err.message || 'خطا در به‌روزرسانی دستور', isConflict };
+    return actionSuccess(recipe);
+  } catch (err: unknown) {
+    return actionFailure(err, 'خطا در به‌روزرسانی دستور');
   }
 }
 
@@ -63,9 +63,9 @@ export async function duplicateRecipeAction(id: string) {
     const { user } = await requireAdmin({ allowRedirect: false });
     const duplicated = await RecipeService.duplicateRecipe(id, user.id);
     revalidateRecipePaths(duplicated?.slug);
-    return { success: true, data: duplicated };
-  } catch (err: any) {
-    return { success: false, error: err.message || 'خطا در کپی دستور' };
+    return actionSuccess(duplicated);
+  } catch (err: unknown) {
+    return actionFailure(err, 'خطا در کپی دستور');
   }
 }
 
@@ -74,9 +74,9 @@ export async function deleteRecipeAction(id: string) {
     const { user } = await requireAdmin({ allowRedirect: false });
     const deleted = await RecipeService.deleteRecipe(id, user.id);
     revalidateRecipePaths(deleted?.slug);
-    return { success: true, data: deleted };
-  } catch (err: any) {
-    return { success: false, error: err.message || 'خطا در حذف دستور' };
+    return actionSuccess(deleted);
+  } catch (err: unknown) {
+    return actionFailure(err, 'خطا در حذف دستور');
   }
 }
 
@@ -85,9 +85,9 @@ export async function bulkDeleteRecipesAction(ids: string[]) {
     const { user } = await requireAdmin({ allowRedirect: false });
     const res = await RecipeService.bulkDeleteRecipes(ids, user.id);
     revalidateRecipePaths();
-    return { success: true, data: res };
-  } catch (err: any) {
-    return { success: false, error: err.message || 'خطا در حذف دسته‌ای دستورها' };
+    return actionSuccess(res);
+  } catch (err: unknown) {
+    return actionFailure(err, 'خطا در حذف دسته‌ای دستورها');
   }
 }
 
@@ -103,8 +103,8 @@ export async function bulkUpdateRecipeStatusAction(params: {
       user.id
     );
     revalidateRecipePaths();
-    return { success: true, data: res };
-  } catch (err: any) {
-    return { success: false, error: err.message || 'خطا در تغییر وضعیت دسته‌ای دستورها' };
+    return actionSuccess(res);
+  } catch (err: unknown) {
+    return actionFailure(err, 'خطا در تغییر وضعیت دسته‌ای دستورها');
   }
 }

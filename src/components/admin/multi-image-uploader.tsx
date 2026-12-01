@@ -16,6 +16,9 @@ import { uploadMediaAction, updateMediaAltAction } from '@/server/actions/media-
 import type { MediaAssetRecord } from '@/server/db/client';
 import { uiStringsFa } from '@/content/ui-strings.fa';
 import { ImageLightboxModal } from './image-lightbox-modal';
+import { AdminErrorAlert } from './admin-error-alert';
+import { SafeImg } from '@/components/ui/safe-img';
+import { normalizeStorageKeyUrl, DEFAULT_PRODUCT_IMAGE } from '@/lib/media-url';
 import { ZoomIn } from 'lucide-react';
 
 export type MultiImageItem = MediaAssetRecord | {
@@ -194,11 +197,7 @@ export function MultiImageUploader({
       )}
 
       {/* Error Banner */}
-      {error && (
-        <div className="p-3 bg-[#FEF2F2] border-s-4 border-[#9E3556] text-[#9E3556] text-xs leading-relaxed" role="alert">
-          {error}
-        </div>
-      )}
+      <AdminErrorAlert error={error} onDismiss={() => setError(null)} />
 
       {/* Empty State */}
       {values.length === 0 && (
@@ -238,7 +237,10 @@ export function MultiImageUploader({
             >
             {/* Rigid Square Thumbnail with Click-to-Zoom */}
             {(() => {
-              const imgUrl = (item as any)?.url || (item?.storageKey ? `/uploads/${item.storageKey}` : '');
+              const imgUrl =
+                normalizeStorageKeyUrl((item as any)?.url) ||
+                normalizeStorageKeyUrl(item?.storageKey) ||
+                '';
               return (
                 <div
                   onClick={() => {
@@ -270,8 +272,9 @@ export function MultiImageUploader({
                   }}
                 >
                   {imgUrl ? (
-                    <img
+                    <SafeImg
                       src={imgUrl}
+                      fallbackSrc={DEFAULT_PRODUCT_IMAGE}
                       alt={item?.alt || ''}
                       className="w-full h-full object-cover rounded-none transition-transform duration-200 group-hover:scale-105"
                     />
@@ -293,7 +296,7 @@ export function MultiImageUploader({
             })()}
 
               {/* Info & Alt Text */}
-              <div className="flex-1 space-y-1.5 w-full">
+              <div className="flex-1 min-w-0 max-w-full space-y-1.5 w-full">
                 <div className="flex flex-wrap items-center justify-between gap-1 text-[11px] text-[#5C5248]">
                   <div className="flex items-center gap-1.5">
                     <span className="bg-emerald-50 text-emerald-800 border border-emerald-200 font-mono font-bold px-1.5 py-0.2 text-[9px] rounded-none">
@@ -311,9 +314,9 @@ export function MultiImageUploader({
                     ) : null}
                   </div>
                   {item?.storageKey ? (
-                    <span className="font-mono text-[10px]" dir="ltr">{item.storageKey}</span>
+                    <span className="font-mono text-[10px] truncate max-w-full sm:max-w-[240px]" dir="ltr">{item.storageKey}</span>
                   ) : item?.id ? (
-                    <span className="font-mono text-[10px]" dir="ltr">{item.id}</span>
+                    <span className="font-mono text-[10px] truncate max-w-full sm:max-w-[240px]" dir="ltr">{item.id}</span>
                   ) : null}
                 </div>
                 <input

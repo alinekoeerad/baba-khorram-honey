@@ -39,11 +39,15 @@ import {
 import { switchSectionTemplate, TEMPLATE_REGISTRY } from '@/server/services/homepage-template-service';
 import { DEFAULT_SECTIONS_INIT } from '@/server/queries/homepage-sections';
 import { SectionStatus, SectionBackground, SectionType } from '@prisma/client';
+import { actionFailure, AdminErrorCode } from '@/server/errors/normalize-error';
 
 export interface ActionResponse<T = any> {
   success: boolean;
   data?: T;
   error?: string;
+  errorCode?: AdminErrorCode;
+  fieldErrors?: Record<string, string[]>;
+  technicalDetails?: string;
 }
 
 function validateSectionContent(type: string, content: any): Record<string, any> {
@@ -117,8 +121,8 @@ export async function createHomepageSectionAction(
     revalidatePath('/admin/preview/homepage');
 
     return { success: true, data: { id: newSection.id } };
-  } catch (err: any) {
-    return { success: false, error: err.message || 'خطا در ایجاد سکشن صفحه اصلی' };
+  } catch (err: unknown) {
+    return actionFailure(err, 'خطا در ایجاد سکشن صفحه اصلی');
   }
 }
 
@@ -167,8 +171,8 @@ export async function updateHomepageSectionAction(
     revalidatePath('/admin/preview/homepage');
 
     return { success: true, data: updated };
-  } catch (err: any) {
-    return { success: false, error: err.message || 'خطا در ویرایش سکشن' };
+  } catch (err: unknown) {
+    return actionFailure(err, 'خطا در ویرایش سکشن');
   }
 }
 
@@ -200,8 +204,8 @@ export async function deleteHomepageSectionAction(id: string): Promise<ActionRes
     revalidatePath('/admin/preview/homepage');
 
     return { success: true };
-  } catch (err: any) {
-    return { success: false, error: err.message || 'خطا در حذف سکشن' };
+  } catch (err: unknown) {
+    return actionFailure(err, 'خطا در حذف سکشن');
   }
 }
 
@@ -234,8 +238,8 @@ export async function toggleHomepageSectionStatusAction(
     revalidatePath('/admin/preview/homepage');
 
     return { success: true, data: updated };
-  } catch (err: any) {
-    return { success: false, error: err.message || 'خطا در تغییر وضعیت' };
+  } catch (err: unknown) {
+    return actionFailure(err, 'خطا در تغییر وضعیت');
   }
 }
 
@@ -292,8 +296,8 @@ export async function reorderHomepageSectionAction(
     revalidatePath('/admin/preview/homepage');
 
     return { success: true };
-  } catch (err: any) {
-    return { success: false, error: err.message || 'خطا در مرتب‌سازی سکشن‌ها' };
+  } catch (err: unknown) {
+    return actionFailure(err, 'خطا در مرتب‌سازی سکشن‌ها');
   }
 }
 
@@ -347,8 +351,8 @@ export async function switchHomepageSectionTemplateAction(
     revalidatePath('/admin/preview/homepage');
 
     return { success: true, data: updated };
-  } catch (err: any) {
-    return { success: false, error: err.message || 'خطا در تغییر قالب' };
+  } catch (err: unknown) {
+    return actionFailure(err, 'خطا در تغییر قالب');
   }
 }
 
@@ -394,8 +398,8 @@ export async function seedDefaultHomepageSectionsAction(): Promise<ActionRespons
     revalidatePath('/admin/preview/homepage');
 
     return { success: true, data: { count: created } };
-  } catch (err: any) {
-    return { success: false, error: err.message || 'خطا در بارگذاری سکشن‌های پیش‌فرض' };
+  } catch (err: unknown) {
+    return actionFailure(err, 'خطا در بارگذاری سکشن‌های پیش‌فرض');
   }
 }
 

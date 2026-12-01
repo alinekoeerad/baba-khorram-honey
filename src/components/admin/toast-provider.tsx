@@ -107,11 +107,11 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               className={`pointer-events-auto p-4 border-2 ${config.border} ${config.bg} rounded-none shadow-2xl flex items-start gap-3 text-right backdrop-blur-md animate-in slide-in-from-bottom duration-200`}
             >
               <Icon className={`w-5 h-5 shrink-0 mt-0.5 ${config.iconColor}`} />
-              <div className="flex-1 min-w-0 space-y-0.5">
+              <div className="flex-1 min-w-0 max-w-full space-y-0.5 overflow-hidden">
                 {t.title && (
-                  <p className="font-black text-xs sm:text-sm">{t.title}</p>
+                  <p className="font-black text-xs sm:text-sm break-words [overflow-wrap:anywhere]">{t.title}</p>
                 )}
-                <p className="text-xs sm:text-sm font-medium leading-relaxed">
+                <p className="text-xs sm:text-sm font-medium leading-relaxed break-words [overflow-wrap:anywhere] max-h-40 overflow-y-auto">
                   {t.message}
                 </p>
               </div>

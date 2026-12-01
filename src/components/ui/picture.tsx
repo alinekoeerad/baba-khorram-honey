@@ -1,4 +1,7 @@
-import React from 'react';
+'use client';
+
+import React, { useState, useEffect } from 'react';
+import { normalizeStorageKeyUrl } from '@/lib/media-url';
 
 /**
  * Responsive <Picture> Component (Phase 3, Task 4)
@@ -65,16 +68,16 @@ export function Picture({
     .filter((v) => v && v.url && v.width)
     .sort((a, b) => a.width - b.width);
 
-  const rawKey = asset?.storageKey;
-  const keyWithSlash = rawKey
-    ? (rawKey.startsWith('/')
-        ? rawKey
-        : (rawKey.startsWith('uploads/') ? `/${rawKey}` : `/uploads/${rawKey}`))
-    : null;
-  const directSrc = (asset as any)?.url || keyWithSlash || null;
+  const keyWithSlash = normalizeStorageKeyUrl(asset?.storageKey);
+  const directSrc = normalizeStorageKeyUrl((asset as any)?.url) || keyWithSlash || null;
+  const [imgFailed, setImgFailed] = useState(false);
 
-  // Graceful fallback when asset is missing or has no source
-  if (sortedVariants.length === 0 && !directSrc) {
+  useEffect(() => {
+    setImgFailed(false);
+  }, [directSrc, asset?.storageKey]);
+
+  // Graceful fallback when asset is missing, has no source, or failed to load
+  if ((sortedVariants.length === 0 && !directSrc) || imgFailed) {
     return (
       <div
         className={`flex flex-col items-center justify-center bg-[#FFFBEB] border border-[#EFE9E0] text-[#5C5248] p-4 text-xs text-center select-none rounded-none ${className}`}
@@ -156,6 +159,7 @@ export function Picture({
         fetchPriority={priority ? 'high' : 'auto'}
         style={{ ...blurStyle, ...style }}
         className={`${baseImgClass} ${imgClassName}`}
+        onError={() => setImgFailed(true)}
       />
     </picture>
   );

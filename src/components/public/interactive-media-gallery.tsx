@@ -17,6 +17,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import Image from 'next/image';
 import { toPersianDigits } from '@/lib/domain-utils';
+import { DEFAULT_PRODUCT_IMAGE, normalizeStorageKeyUrl } from '@/lib/media-url';
 import {
   ZoomIn,
   ChevronRight,
@@ -81,14 +82,7 @@ export function InteractiveMediaGallery({
       if (key && seenKeys.has(key)) return;
       if (key) seenKeys.add(key);
 
-      const rawKey = asset.storageKey;
-      const keyWithSlash = rawKey
-        ? (rawKey.startsWith('/')
-            ? rawKey
-            : (rawKey.startsWith('uploads/') ? `/${rawKey}` : `/uploads/${rawKey}`))
-        : undefined;
-
-      const url = asset.url || keyWithSlash || undefined;
+      const url = normalizeStorageKeyUrl(asset.url) || normalizeStorageKeyUrl(asset.storageKey) || undefined;
 
       list.push({
         id: asset.id,
@@ -114,7 +108,7 @@ export function InteractiveMediaGallery({
 
     if (list.length === 0) {
       list.push({
-        url: fallbackImageUrl || '/images/honey-jar.jpg',
+        url: fallbackImageUrl || DEFAULT_PRODUCT_IMAGE,
         alt: title,
         width: 800,
         height: 800,
@@ -127,6 +121,23 @@ export function InteractiveMediaGallery({
   const [activeIndex, setActiveIndex] = useState(0);
   const [isLightboxOpen, setIsLightboxOpen] = useState(false);
   const [isMounted, setIsMounted] = useState(false);
+  const [failedUrls, setFailedUrls] = useState<Record<string, boolean>>({});
+
+  const safeFallback = fallbackImageUrl || DEFAULT_PRODUCT_IMAGE;
+  const getSafeSlideUrl = useCallback(
+    (rawUrl?: string) => {
+      if (!rawUrl || failedUrls[rawUrl]) return safeFallback;
+      return rawUrl;
+    },
+    [failedUrls, safeFallback]
+  );
+  const markUrlFailed = useCallback(
+    (rawUrl?: string) => {
+      if (!rawUrl || rawUrl === safeFallback) return;
+      setFailedUrls((prev) => (prev[rawUrl] ? prev : { ...prev, [rawUrl]: true }));
+    },
+    [safeFallback]
+  );
 
   useEffect(() => {
     setIsMounted(true);
@@ -213,12 +224,13 @@ export function InteractiveMediaGallery({
           {/* Active Slide Hero Image (LCP Prioritized & Unoptimized to bypass server re-encoding) */}
           <Image
             key={currentSlide.id || currentSlide.storageKey || currentSlide.url || activeIndex}
-            src={currentSlide.url || fallbackImageUrl || '/images/honey-jar.jpg'}
+            src={getSafeSlideUrl(currentSlide.url)}
             alt={currentSlide.alt || title}
             width={currentSlide.width ?? 800}
             height={currentSlide.height ?? 800}
             unoptimized={true}
             priority={activeIndex === 0}
+            onError={() => markUrlFailed(currentSlide.url)}
             className="w-full h-full max-h-full max-w-full object-contain object-center p-2 sm:p-3 transition-transform duration-300 group-hover:scale-102 rounded-none select-none"
           />
 
@@ -231,7 +243,7 @@ export function InteractiveMediaGallery({
 
           {/* Slide Counter Badge (shown if multiple images) */}
           {slides.length > 1 && (
-            <div className="absolute top-3.5 left-3.5 bg-[#2B2017]/85 backdrop-blur-xs text-[#FDE68A] text-[11px] font-mono font-bold px-2.5 py-1 rounded-none border border-[#F59E0B]/40 shadow-sm pointer-events-none z-10">
+            <div className="absolute top-3.5 left-3.5 bg-[#2B2017]/85 backdrop-blur-xs text-[#FDE68A] text-[11px] font-bold px-2.5 py-1 rounded-none border border-[#F59E0B]/40 shadow-sm pointer-events-none z-10">
               {toPersianDigits(activeIndex + 1)} از {toPersianDigits(slides.length)}
             </div>
           )}
@@ -293,11 +305,12 @@ export function InteractiveMediaGallery({
                 aria-label={`نمایش تصویر ${toPersianDigits(idx + 1)}`}
               >
                 <Image
-                  src={slide.url || fallbackImageUrl || '/images/honey-jar.jpg'}
+                  src={getSafeSlideUrl(slide.url)}
                   alt={slide.alt || title}
                   width={128}
                   height={128}
                   unoptimized={true}
+                  onError={() => markUrlFailed(slide.url)}
                   className="w-full h-full object-contain object-center rounded-none"
                 />
               </button>
@@ -315,38 +328,26 @@ export function InteractiveMediaGallery({
           aria-modal="true"
           aria-label="بزرگنمایی تصویر"
         >
-          {/* 1. Fixed Top-Left Floating Close Button (Safe on mobile landscape) */}
-          <button
-            type="button"
-            onClick={() => setIsLightboxOpen(false)}
-            className="fixed top-3 left-3 sm:top-5 sm:left-5 z-[100000] flex items-center gap-1.5 sm:gap-2 bg-[#2B2017] hover:bg-red-700 text-white border-2 border-[#F59E0B] px-3 py-1.5 sm:px-4 sm:py-2.5 text-xs sm:text-sm font-bold shadow-2xl transition-colors cursor-pointer rounded-none"
-            title="بستن (Esc)"
-            aria-label="بستن پنجره بزرگنمایی"
-          >
-            <X className="w-4 h-4 sm:w-5 sm:h-5 text-[#F59E0B]" strokeWidth={2.5} />
-            <span>بستن (Esc)</span>
-          </button>
-
           {/* Header Bar */}
           <div
-            className="w-full max-w-5xl flex items-center justify-between text-white pb-3 border-b border-stone-800"
+            className="w-full max-w-5xl flex flex-wrap items-center justify-between text-white pb-3 border-b border-stone-800 gap-2 min-w-0"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center gap-3">
-              <span className="text-sm font-black text-amber-400">
+            <div className="flex flex-wrap items-center gap-3 min-w-0">
+              <span className="text-sm font-black text-amber-400 truncate max-w-[220px] sm:max-w-md">
                 🍯 {title}
               </span>
               {slides.length > 1 && (
-                <span className="text-xs font-mono font-bold px-2 py-0.5 bg-stone-800 text-stone-300 rounded-none border border-stone-700">
+                <span className="text-xs font-bold px-2 py-0.5 bg-stone-800 text-stone-300 rounded-none border border-stone-700 shrink-0">
                   تصویر {toPersianDigits(activeIndex + 1)} از {toPersianDigits(slides.length)}
                 </span>
               )}
             </div>
 
-            <div className="flex items-center gap-2">
-              {currentSlide.url && (
+            <div className="flex items-center gap-2 shrink-0">
+              {getSafeSlideUrl(currentSlide.url) && (
                 <a
-                  href={currentSlide.url}
+                  href={getSafeSlideUrl(currentSlide.url)}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="p-1.5 text-stone-400 hover:text-amber-400 hover:bg-stone-800 transition-colors rounded-none"
@@ -360,6 +361,7 @@ export function InteractiveMediaGallery({
                 onClick={() => setIsLightboxOpen(false)}
                 className="flex items-center gap-1.5 px-3.5 py-1.5 bg-[#2B2017] hover:bg-red-700 text-white text-xs font-bold transition-colors rounded-none border border-amber-500/50 cursor-pointer shadow-sm"
                 title="بستن (Esc)"
+                aria-label="بستن پنجره بزرگنمایی"
               >
                 <X className="w-4 h-4 text-amber-400" />
                 <span>بستن (Esc)</span>
@@ -369,7 +371,7 @@ export function InteractiveMediaGallery({
 
           {/* Main Stage of Lightbox */}
           <div
-            className="relative flex-1 w-full max-w-5xl flex items-center justify-center p-2 my-2"
+            className="relative flex-1 w-full max-w-5xl flex items-center justify-center p-2 my-2 min-h-0"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Prev Navigation Button */}
@@ -385,22 +387,12 @@ export function InteractiveMediaGallery({
               </button>
             )}
 
-            {/* Display High-Res Image Frame with Direct Corner Close Button */}
+            {/* Display High-Res Image Frame */}
             <div className="relative flex items-center justify-center">
-              {/* 2. Direct Corner Close Button on Image Frame */}
-              <button
-                type="button"
-                onClick={() => setIsLightboxOpen(false)}
-                className="absolute top-2 left-2 z-20 w-10 h-10 bg-black/80 hover:bg-red-600 text-white border border-white/30 flex items-center justify-center text-xl font-bold transition-colors cursor-pointer rounded-none shadow-lg"
-                title="بستن (Esc)"
-                aria-label="بستن پنجره"
-              >
-                ✕
-              </button>
-
               <img
-                src={currentSlide.url || fallbackImageUrl || '/images/honey-jar.jpg'}
+                src={getSafeSlideUrl(currentSlide.url)}
                 alt={currentSlide.alt || title}
+                onError={() => markUrlFailed(currentSlide.url)}
                 className="max-w-[88vw] max-h-[72vh] object-contain rounded-none border-2 border-stone-800 shadow-2xl bg-[#140E0A]"
               />
             </div>
@@ -421,11 +413,11 @@ export function InteractiveMediaGallery({
 
           {/* Lightbox Footer & Thumbnail Strip */}
           <div
-            className="w-full max-w-5xl pt-3 border-t border-stone-800 flex flex-col items-center gap-2"
+            className="w-full max-w-5xl pt-3 border-t border-stone-800 flex flex-col items-center gap-2 min-w-0"
             onClick={(e) => e.stopPropagation()}
           >
-            {currentSlide.caption && (
-              <p className="text-xs text-stone-300 font-medium text-center">
+            {currentSlide.caption && currentSlide.caption !== title && (
+              <p className="text-xs text-stone-300 font-medium text-center max-w-2xl line-clamp-2 break-words [overflow-wrap:anywhere]">
                 {currentSlide.caption}
               </p>
             )}
@@ -444,8 +436,9 @@ export function InteractiveMediaGallery({
                     }`}
                   >
                     <img
-                      src={s.url || fallbackImageUrl || '/images/honey-jar.jpg'}
+                      src={getSafeSlideUrl(s.url)}
                       alt={s.alt || ''}
+                      onError={() => markUrlFailed(s.url)}
                       className="w-full h-full object-cover"
                     />
                   </button>

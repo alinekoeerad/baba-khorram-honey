@@ -14,6 +14,7 @@ import {
   reorderFaqItems,
   toggleFaqPublishStatus,
 } from '@/server/services/faq-service';
+import { actionFailure, actionSuccess } from '@/server/errors/normalize-error';
 
 export async function createFaqAction(rawInput: unknown) {
   try {
@@ -23,10 +24,10 @@ export async function createFaqAction(rawInput: unknown) {
 
     revalidatePath('/faq');
     revalidatePath('/');
-    return { success: true, data };
-  } catch (err: any) {
+    return actionSuccess(data);
+  } catch (err: unknown) {
     console.error('createFaqAction error:', err);
-    return { success: false, error: err.message || 'خطا در ایجاد پرسش متداول.' };
+    return actionFailure(err, 'خطا در ایجاد پرسش متداول.');
   }
 }
 
@@ -39,10 +40,10 @@ export async function updateFaqAction(id: string, rawInput: unknown) {
 
     revalidatePath('/faq');
     revalidatePath('/');
-    return { success: true, data };
-  } catch (err: any) {
+    return actionSuccess(data);
+  } catch (err: unknown) {
     console.error('updateFaqAction error:', err);
-    return { success: false, error: err.message || 'خطا در ویرایش پرسش متداول.' };
+    return actionFailure(err, 'خطا در ویرایش پرسش متداول.');
   }
 }
 
@@ -54,10 +55,10 @@ export async function deleteFaqAction(id: string) {
 
     revalidatePath('/faq');
     revalidatePath('/');
-    return { success: true, data };
-  } catch (err: any) {
+    return actionSuccess(data);
+  } catch (err: unknown) {
     console.error('deleteFaqAction error:', err);
-    return { success: false, error: err.message || 'خطا در حذف پرسش متداول.' };
+    return actionFailure(err, 'خطا در حذف پرسش متداول.');
   }
 }
 
@@ -69,10 +70,10 @@ export async function reorderFaqsAction(rawInput: unknown) {
 
     revalidatePath('/faq');
     revalidatePath('/');
-    return { success: true };
-  } catch (err: any) {
+    return actionSuccess();
+  } catch (err: unknown) {
     console.error('reorderFaqsAction error:', err);
-    return { success: false, error: err.message || 'خطا در مرتب‌سازی پرسش‌های متداول.' };
+    return actionFailure(err, 'خطا در مرتب‌سازی پرسش‌های متداول.');
   }
 }
 
@@ -84,9 +85,9 @@ export async function toggleFaqPublishAction(id: string, isPublished: boolean) {
 
     revalidatePath('/faq');
     revalidatePath('/');
-    return { success: true, data };
-  } catch (err: any) {
+    return actionSuccess(data);
+  } catch (err: unknown) {
     console.error('toggleFaqPublishAction error:', err);
-    return { success: false, error: err.message || 'خطا در تغییر وضعیت انتشار.' };
+    return actionFailure(err, 'خطا در تغییر وضعیت انتشار.');
   }
 }

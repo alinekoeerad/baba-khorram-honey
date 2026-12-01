@@ -750,8 +750,22 @@ function createFallbackClient() {
       async create(args: { data: any; include?: any }) {
         const now = new Date();
         const id = args.data.id || ('prd_' + (args.data.slug || Date.now()));
+        const raw = { ...args.data };
+        if (raw.benefits && !Array.isArray(raw.benefits) && typeof raw.benefits === 'object') {
+          raw.benefits = Array.isArray(raw.benefits.create) ? raw.benefits.create.map((b: any) => b.text ?? b) : [];
+        }
+        if (raw.options && !Array.isArray(raw.options) && typeof raw.options === 'object') {
+          raw.options = Array.isArray(raw.options.create) ? raw.options.create : [];
+        }
+        if (raw.categories && !Array.isArray(raw.categories) && typeof raw.categories === 'object') {
+          raw.categoryIds = Array.isArray(raw.categories.create) ? raw.categories.create.map((c: any) => c.categoryId) : [];
+          delete raw.categories;
+        }
         const newProduct = {
-          ...args.data,
+          benefits: [],
+          options: [],
+          categoryIds: [],
+          ...raw,
           id,
           createdAt: now.toISOString(),
           updatedAt: now.toISOString(),
@@ -765,9 +779,20 @@ function createFallbackClient() {
           (p) => (args.where.id && p.id === args.where.id) || (args.where.slug && p.slug === args.where.slug)
         );
         if (idx === -1) throw new Error('Product not found');
+        const raw = { ...args.data };
+        if (raw.benefits && !Array.isArray(raw.benefits) && typeof raw.benefits === 'object') {
+          raw.benefits = Array.isArray(raw.benefits.create) ? raw.benefits.create.map((b: any) => b.text ?? b) : [];
+        }
+        if (raw.options && !Array.isArray(raw.options) && typeof raw.options === 'object') {
+          raw.options = Array.isArray(raw.options.create) ? raw.options.create : [];
+        }
+        if (raw.categories && !Array.isArray(raw.categories) && typeof raw.categories === 'object') {
+          raw.categoryIds = Array.isArray(raw.categories.create) ? raw.categories.create.map((c: any) => c.categoryId) : [];
+          delete raw.categories;
+        }
         const updated = {
           ...productsStore[idx],
-          ...args.data,
+          ...raw,
           updatedAt: new Date().toISOString(),
         };
         if (args.data.mainImageId !== undefined) {
@@ -1184,8 +1209,22 @@ function createFallbackClient() {
       async create(args: { data: any; include?: any }) {
         const now = new Date();
         const id = args.data.id || ('rcp_' + (args.data.slug || Date.now()));
+        const raw = { ...args.data };
+        if (raw.ingredients && !Array.isArray(raw.ingredients) && typeof raw.ingredients === 'object') {
+          raw.ingredients = Array.isArray(raw.ingredients.create) ? raw.ingredients.create : [];
+        }
+        if (raw.steps && !Array.isArray(raw.steps) && typeof raw.steps === 'object') {
+          raw.steps = Array.isArray(raw.steps.create) ? raw.steps.create : [];
+        }
+        if (raw.categories && !Array.isArray(raw.categories) && typeof raw.categories === 'object') {
+          raw.categoryIds = Array.isArray(raw.categories.create) ? raw.categories.create.map((c: any) => c.categoryId) : [];
+          delete raw.categories;
+        }
         const newRecipe = {
-          ...args.data,
+          ingredients: [],
+          steps: [],
+          categoryIds: [],
+          ...raw,
           id,
           createdAt: now.toISOString(),
           updatedAt: now.toISOString(),
@@ -1199,9 +1238,20 @@ function createFallbackClient() {
           (r) => (args.where.id && r.id === args.where.id) || (args.where.slug && r.slug === args.where.slug)
         );
         if (idx === -1) throw new Error('Recipe not found');
+        const raw = { ...args.data };
+        if (raw.ingredients && !Array.isArray(raw.ingredients) && typeof raw.ingredients === 'object') {
+          raw.ingredients = Array.isArray(raw.ingredients.create) ? raw.ingredients.create : [];
+        }
+        if (raw.steps && !Array.isArray(raw.steps) && typeof raw.steps === 'object') {
+          raw.steps = Array.isArray(raw.steps.create) ? raw.steps.create : [];
+        }
+        if (raw.categories && !Array.isArray(raw.categories) && typeof raw.categories === 'object') {
+          raw.categoryIds = Array.isArray(raw.categories.create) ? raw.categories.create.map((c: any) => c.categoryId) : [];
+          delete raw.categories;
+        }
         const updated = {
           ...recipesStore[idx],
-          ...args.data,
+          ...raw,
           updatedAt: new Date().toISOString(),
         };
         if (args.data.mainImageId !== undefined) {

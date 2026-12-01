@@ -13,6 +13,8 @@
 
 import { db } from '@/server/db/client';
 import { normalizeSearchText, toPersianDigits, CardTheme } from '@/lib/domain-utils';
+import { DEFAULT_PRODUCT_IMAGE, normalizeStorageKeyUrl } from '@/lib/media-url';
+import { resolveExistingSlugFallback } from '@/server/media/resolve-existing-media';
 
 export interface ProductCursor {
   sortOrder: number;
@@ -195,19 +197,20 @@ export async function getPublicProducts(filters: PublicProductFilters = {}) {
 
   const cardItems: ProductCardViewModel[] = items.map((p: any) => {
     const mainImageUrl =
-      (p.mainImage?.url ? p.mainImage.url : null) ||
-      (p.mainImage?.storageKey
-        ? (p.mainImage.storageKey.startsWith('/')
-            ? p.mainImage.storageKey
-            : `/uploads/${p.mainImage.storageKey}`)
-        : null);
+      normalizeStorageKeyUrl(p.mainImage?.url) ||
+      normalizeStorageKeyUrl(p.mainImage?.storageKey);
+
+    const slugFallback = p.slug
+      ? resolveExistingSlugFallback(
+          [`/images/products/${p.slug}.webp`, `/images/products/${p.slug}.jpg`],
+          DEFAULT_PRODUCT_IMAGE
+        )
+      : DEFAULT_PRODUCT_IMAGE;
 
     const resolvedImageUrl =
       mainImageUrl ||
-      (p as any).imageUrl ||
-      (p.slug ? `/images/products/${p.slug}.webp` : null) ||
-      (p.slug ? `/images/products/${p.slug}.jpg` : null) ||
-      null;
+      normalizeStorageKeyUrl((p as any).imageUrl) ||
+      slugFallback;
 
     const imageAsset = p.mainImage
       ? {
@@ -427,19 +430,20 @@ export async function getPublicProductBySlug(slug: string) {
 
       relatedProducts = rawRelated.map((p: any) => {
         const relMainImageUrl =
-          (p.mainImage?.url ? p.mainImage.url : null) ||
-          (p.mainImage?.storageKey
-            ? (p.mainImage.storageKey.startsWith('/')
-                ? p.mainImage.storageKey
-                : `/uploads/${p.mainImage.storageKey}`)
-            : null);
+          normalizeStorageKeyUrl(p.mainImage?.url) ||
+          normalizeStorageKeyUrl(p.mainImage?.storageKey);
+
+        const relSlugFallback = p.slug
+          ? resolveExistingSlugFallback(
+              [`/images/products/${p.slug}.webp`, `/images/products/${p.slug}.jpg`],
+              DEFAULT_PRODUCT_IMAGE
+            )
+          : DEFAULT_PRODUCT_IMAGE;
 
         const resolvedRelUrl =
           relMainImageUrl ||
-          (p as any).imageUrl ||
-          (p.slug ? `/images/products/${p.slug}.webp` : null) ||
-          (p.slug ? `/images/products/${p.slug}.jpg` : null) ||
-          null;
+          normalizeStorageKeyUrl((p as any).imageUrl) ||
+          relSlugFallback;
 
         const relImageAsset = p.mainImage
           ? {

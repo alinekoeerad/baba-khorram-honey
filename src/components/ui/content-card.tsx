@@ -20,6 +20,7 @@ import { CardTheme, getCardThemeForSlug, getBalancedCardTheme, resolveItemCardTh
 import { getCardThemeStyles, resolveSingleCardTheme } from '@/lib/card-theme';
 import { useCardPalette } from '@/lib/card-palette-context';
 import { DottedArrowIcon } from './dotted-arrow-icon';
+import { DEFAULT_PRODUCT_IMAGE, DEFAULT_RECIPE_IMAGE, resolveAssetUrl } from '@/lib/media-url';
 
 export interface ContentCardProps {
   title: string;
@@ -191,22 +192,14 @@ export function ContentCard({
   const isProduct = itemType === 'product' || (itemType === undefined && href.startsWith('/products'));
   const rawSlug = slug || href.split('/').pop() || '';
 
-  const slugFallback = isProduct
-    ? (rawSlug ? `/images/products/${rawSlug}.webp` : '/images/honey-jar.jpg')
-    : (rawSlug ? `/uploads/recipes/dessert-${rawSlug}.webp` : '/images/recipe-1.jpg');
+  const defaultFallback = isProduct ? DEFAULT_PRODUCT_IMAGE : DEFAULT_RECIPE_IMAGE;
 
-  const assetUrl =
-    (imageAsset as any)?.url ||
-    (imageAsset?.storageKey
-      ? (imageAsset.storageKey.startsWith('/')
-          ? imageAsset.storageKey
-          : `/uploads/${imageAsset.storageKey}`)
-      : null);
+  const assetUrl = resolveAssetUrl(imageAsset);
 
   const directUrl =
     assetUrl ||
-    imageUrl ||
-    slugFallback;
+    resolveAssetUrl(imageUrl) ||
+    defaultFallback;
 
   const effectiveAsset = imageAsset
     ? {

@@ -7,14 +7,15 @@
 
 import { requireAdmin } from '@/server/auth/require-admin';
 import { SettingsService, type SiteSettingsData, type ContactChannelData } from '@/server/services/settings-service';
+import { actionFailure, actionSuccess } from '@/server/errors/normalize-error';
 
 export async function updateSiteSettingsAction(input: Partial<SiteSettingsData>) {
   try {
     const { user } = await requireAdmin({ allowRedirect: false });
     const settings = await SettingsService.updateSettings(input, user.id);
-    return { success: true, data: settings };
-  } catch (err: any) {
-    return { success: false, error: err.message || 'خطا در ذخیره‌سازی تنظیمات.' };
+    return actionSuccess(settings);
+  } catch (err: unknown) {
+    return actionFailure(err, 'خطا در ذخیره‌سازی تنظیمات.');
   }
 }
 
@@ -22,9 +23,9 @@ export async function createContactChannelAction(input: ContactChannelData) {
   try {
     const { user } = await requireAdmin({ allowRedirect: false });
     const channel = await SettingsService.createChannel(input, user.id);
-    return { success: true, data: channel };
-  } catch (err: any) {
-    return { success: false, error: err.message || 'خطا در ایجاد کانال ارتباطی.' };
+    return actionSuccess(channel);
+  } catch (err: unknown) {
+    return actionFailure(err, 'خطا در ایجاد کانال ارتباطی.');
   }
 }
 
@@ -32,9 +33,9 @@ export async function updateContactChannelAction(id: string, input: Partial<Cont
   try {
     const { user } = await requireAdmin({ allowRedirect: false });
     const channel = await SettingsService.updateChannel(id, input, user.id);
-    return { success: true, data: channel };
-  } catch (err: any) {
-    return { success: false, error: err.message || 'خطا در ویرایش کانال ارتباطی.' };
+    return actionSuccess(channel);
+  } catch (err: unknown) {
+    return actionFailure(err, 'خطا در ویرایش کانال ارتباطی.');
   }
 }
 
@@ -42,9 +43,9 @@ export async function deleteContactChannelAction(id: string) {
   try {
     const { user } = await requireAdmin({ allowRedirect: false });
     await SettingsService.deleteChannel(id, user.id);
-    return { success: true };
-  } catch (err: any) {
-    return { success: false, error: err.message || 'خطا در حذف کانال ارتباطی.' };
+    return actionSuccess();
+  } catch (err: unknown) {
+    return actionFailure(err, 'خطا در حذف کانال ارتباطی.');
   }
 }
 

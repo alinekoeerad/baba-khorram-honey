@@ -9,6 +9,7 @@ import { revalidatePath } from 'next/cache';
 import { requireAdmin } from '@/server/auth/require-admin';
 import { ProductService } from '@/server/services/product-service';
 import { ProductInput } from '@/server/validation';
+import { actionFailure, actionSuccess } from '@/server/errors/normalize-error';
 
 function revalidateProductPaths(slug?: string) {
   try {
@@ -31,9 +32,9 @@ export async function createProductAction(input: ProductInput) {
     const { user } = await requireAdmin({ allowRedirect: false });
     const product = await ProductService.createProduct(input, user.id);
     revalidateProductPaths(product?.slug);
-    return { success: true, data: product };
-  } catch (err: any) {
-    return { success: false, error: err.message || 'خطا در ایجاد محصول' };
+    return actionSuccess(product);
+  } catch (err: unknown) {
+    return actionFailure(err, 'خطا در ایجاد محصول');
   }
 }
 
@@ -51,10 +52,9 @@ export async function updateProductAction(params: {
       user.id
     );
     revalidateProductPaths(product?.slug);
-    return { success: true, data: product };
-  } catch (err: any) {
-    const isConflict = err.name === 'ConcurrencyConflictError' || err?.message?.includes('دیگری ویرایش شده است');
-    return { success: false, error: err.message || 'خطا در به‌روزرسانی محصول', isConflict };
+    return actionSuccess(product);
+  } catch (err: unknown) {
+    return actionFailure(err, 'خطا در به‌روزرسانی محصول');
   }
 }
 
@@ -70,9 +70,9 @@ export async function toggleProductAvailabilityAction(params: {
       user.id
     );
     revalidateProductPaths(product?.slug);
-    return { success: true, data: product };
-  } catch (err: any) {
-    return { success: false, error: err.message || 'خطا در تغییر وضعیت موجودی' };
+    return actionSuccess(product);
+  } catch (err: unknown) {
+    return actionFailure(err, 'خطا در تغییر وضعیت موجودی');
   }
 }
 
@@ -81,9 +81,9 @@ export async function duplicateProductAction(id: string) {
     const { user } = await requireAdmin({ allowRedirect: false });
     const duplicated = await ProductService.duplicateProduct(id, user.id);
     revalidateProductPaths(duplicated?.slug);
-    return { success: true, data: duplicated };
-  } catch (err: any) {
-    return { success: false, error: err.message || 'خطا در کپی محصول' };
+    return actionSuccess(duplicated);
+  } catch (err: unknown) {
+    return actionFailure(err, 'خطا در کپی محصول');
   }
 }
 
@@ -92,9 +92,9 @@ export async function bulkDeleteProductsAction(ids: string[]) {
     const { user } = await requireAdmin({ allowRedirect: false });
     const res = await ProductService.bulkDeleteProducts(ids, user.id);
     revalidateProductPaths();
-    return { success: true, data: res };
-  } catch (err: any) {
-    return { success: false, error: err.message || 'خطا در حذف دسته‌ای محصولات' };
+    return actionSuccess(res);
+  } catch (err: unknown) {
+    return actionFailure(err, 'خطا در حذف دسته‌ای محصولات');
   }
 }
 
@@ -110,9 +110,9 @@ export async function bulkToggleProductAvailabilityAction(params: {
       user.id
     );
     revalidateProductPaths();
-    return { success: true, data: res };
-  } catch (err: any) {
-    return { success: false, error: err.message || 'خطا در به‌روزرسانی دسته‌ای موجودی' };
+    return actionSuccess(res);
+  } catch (err: unknown) {
+    return actionFailure(err, 'خطا در به‌روزرسانی دسته‌ای موجودی');
   }
 }
 
@@ -121,8 +121,8 @@ export async function deleteProductAction(id: string) {
     const { user } = await requireAdmin({ allowRedirect: false });
     const deleted = await ProductService.deleteProduct(id, user.id);
     revalidateProductPaths(deleted?.slug);
-    return { success: true, data: deleted };
-  } catch (err: any) {
-    return { success: false, error: err.message || 'خطا در حذف محصول' };
+    return actionSuccess(deleted);
+  } catch (err: unknown) {
+    return actionFailure(err, 'خطا در حذف محصول');
   }
 }

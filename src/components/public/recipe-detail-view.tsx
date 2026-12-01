@@ -21,6 +21,7 @@ import { RecipeCarousel } from '@/components/public/recipe-carousel';
 import { toPersianDigits, ServingTypeValue, resolveItemCardTheme } from '@/lib/domain-utils';
 import { getCardThemeStyles, resolveSingleCardTheme } from '@/lib/card-theme';
 import { useCardPalette } from '@/lib/card-palette-context';
+import { DEFAULT_RECIPE_IMAGE, resolveAssetUrl } from '@/lib/media-url';
 import { ZoomIn } from 'lucide-react';
 import type { RecipeCardViewModel } from '@/server/queries/recipes';
 
@@ -292,7 +293,7 @@ export function RecipeDetailView({
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
               {recipe.gallery.map((item, idx) => {
                 const asset = item.asset || item;
-                const imgUrl = asset.url || (asset.storageKey ? `/uploads/${asset.storageKey}` : '/images/recipe-1.jpg');
+                const imgUrl = resolveAssetUrl(asset, DEFAULT_RECIPE_IMAGE) || DEFAULT_RECIPE_IMAGE;
                 return (
                   <div
                     key={item.id || idx}

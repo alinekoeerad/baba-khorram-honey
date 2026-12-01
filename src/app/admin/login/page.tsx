@@ -62,7 +62,7 @@ export default function AdminLoginPage() {
 
         {/* Error Alert */}
         {errorMessage && (
-          <div className="mb-6 p-4 bg-[#FEF2F2] border-s-4 border-[#9E3556] text-[#9E3556] text-sm leading-relaxed" role="alert">
+          <div className="mb-6 w-full max-w-full min-w-0 overflow-hidden p-4 bg-[#FEF2F2] border-s-4 border-[#9E3556] text-[#9E3556] text-sm leading-relaxed break-words [overflow-wrap:anywhere]" role="alert">
             {errorMessage}
           </div>
         )}

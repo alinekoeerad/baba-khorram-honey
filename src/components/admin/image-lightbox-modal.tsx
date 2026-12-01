@@ -11,9 +11,10 @@
  * - Dimensions & path info
  */
 
-import React, { useEffect } from 'react';
-import { X, ExternalLink, ZoomIn } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { X, ExternalLink, ZoomIn, ImageOff } from 'lucide-react';
 import { toPersianDigits } from '@/lib/domain-utils';
+import { normalizeStorageKeyUrl } from '@/lib/media-url';
 
 export interface ImageLightboxModalProps {
   isOpen: boolean;
@@ -32,6 +33,13 @@ export function ImageLightboxModal({
   caption,
   dimensions,
 }: ImageLightboxModalProps) {
+  const [imgFailed, setImgFailed] = useState(false);
+  const resolvedUrl = normalizeStorageKeyUrl(imageUrl) || imageUrl;
+
+  useEffect(() => {
+    setImgFailed(false);
+  }, [resolvedUrl, isOpen]);
+
   useEffect(() => {
     if (!isOpen) return;
 
@@ -51,7 +59,7 @@ export function ImageLightboxModal({
     };
   }, [isOpen, onClose]);
 
-  if (!isOpen || !imageUrl) return null;
+  if (!isOpen || !resolvedUrl) return null;
 
   return (
     <div
@@ -61,46 +69,34 @@ export function ImageLightboxModal({
       aria-modal="true"
       aria-label="بزرگنمایی تصویر"
     >
-      {/* 1. Fixed Top-Left Floating Close Button (Never pushed off-screen) */}
-      <button
-        type="button"
-        onClick={onClose}
-        className="fixed top-5 left-5 z-[110] flex items-center gap-2 bg-[#2B2017] hover:bg-red-700 text-white border-2 border-[#F59E0B] px-4 py-2.5 text-sm font-bold shadow-2xl transition-colors cursor-pointer rounded-none"
-        title="بستن (Esc)"
-        aria-label="بستن پنجره بزرگنمایی"
-      >
-        <X className="w-5 h-5 text-[#F59E0B]" strokeWidth={2.5} />
-        <span>بستن (Esc)</span>
-      </button>
-
       <div
-        className="relative flex flex-col items-center max-w-[95vw] max-h-[92vh] w-auto"
+        className="relative flex flex-col items-center max-w-[95vw] max-h-[92vh] w-full sm:w-auto min-w-0"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Top Control Bar */}
-        <div className="w-full flex items-center justify-between pb-2 text-white/90 gap-2">
-          <div className="flex flex-wrap items-center gap-2 text-xs">
-            <span className="bg-[#D97706] text-white px-2 py-0.5 font-bold rounded-none flex items-center gap-1">
+        <div className="w-full flex flex-wrap items-center justify-between pb-2.5 text-white/90 gap-2 min-w-0">
+          <div className="flex flex-wrap items-center gap-2 text-xs min-w-0">
+            <span className="bg-[#D97706] text-white px-2.5 py-1 font-bold rounded-none flex items-center gap-1 shrink-0">
               <ZoomIn className="w-3.5 h-3.5" />
-              <span>پیش‌نمایش باکیفیت تصویر</span>
+              <span>پیش‌نمایش تصویر</span>
             </span>
 
             {dimensions?.width && dimensions?.height && (
               <span className="bg-stone-900/90 text-stone-300 border border-stone-700 px-2 py-0.5 rounded-none font-mono text-[11px]" dir="ltr">
-                {toPersianDigits(dimensions.width)} × {toPersianDigits(dimensions.height)} px
+                {dimensions.width} × {dimensions.height} px
               </span>
             )}
 
             {dimensions?.bytes && (
               <span className="bg-stone-900/90 text-stone-300 border border-stone-700 px-2 py-0.5 rounded-none font-mono text-[11px]" dir="ltr">
-                {toPersianDigits(Math.round(dimensions.bytes / 1024))} KB
+                {Math.round(dimensions.bytes / 1024)} KB
               </span>
             )}
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 shrink-0">
             <a
-              href={imageUrl}
+              href={resolvedUrl}
               target="_blank"
               rel="noopener noreferrer"
               className="h-8 px-2.5 bg-stone-900/90 hover:bg-stone-800 text-stone-300 hover:text-white border border-stone-700 rounded-none text-xs font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
@@ -124,32 +120,32 @@ export function ImageLightboxModal({
         </div>
 
         {/* High-Resolution Centered Image Frame */}
-        <div className="relative border-2 border-[#D97706] bg-[#1A130E] flex items-center justify-center overflow-hidden rounded-none shadow-2xl">
-          {/* 2. Direct Corner Close Button on Image Frame */}
-          <button
-            type="button"
-            onClick={onClose}
-            className="absolute top-2 left-2 z-20 w-10 h-10 bg-black/80 hover:bg-red-600 text-white border border-white/30 flex items-center justify-center text-xl font-bold transition-colors cursor-pointer rounded-none shadow-lg"
-            title="بستن (Esc)"
-            aria-label="بستن پنجره"
-          >
-            ✕
-          </button>
-
-          <img
-            src={imageUrl}
-            alt={alt || caption || 'بزرگنمایی تصویر'}
-            className="max-w-[90vw] max-h-[78vh] object-contain rounded-none select-none block"
-          />
+        <div className="relative w-full border-2 border-[#D97706] bg-[#1A130E] flex items-center justify-center overflow-hidden rounded-none shadow-2xl min-h-[200px]">
+          {imgFailed ? (
+            <div className="flex flex-col items-center justify-center p-10 text-stone-300 gap-2 text-center">
+              <ImageOff className="w-10 h-10 text-[#D97706]/70" />
+              <p className="text-xs sm:text-sm font-bold">امکان بارگذاری تصویر وجود ندارد</p>
+              <p className="text-[11px] text-stone-400 font-mono break-all max-w-md" dir="ltr">
+                {resolvedUrl}
+              </p>
+            </div>
+          ) : (
+            <img
+              src={resolvedUrl}
+              alt={alt || caption || 'بزرگنمایی تصویر'}
+              onError={() => setImgFailed(true)}
+              className="max-w-[90vw] max-h-[75vh] object-contain rounded-none select-none block"
+            />
+          )}
         </div>
 
         {/* Caption & Path Details */}
-        <div className="w-full bg-[#1A130E] border-2 border-t-0 border-[#D97706] text-amber-100 px-3 py-2 text-xs flex flex-wrap items-center justify-between gap-2 rounded-none">
-          <span className="font-bold truncate max-w-md text-stone-200">
-            {caption || alt || 'تصویر بدون متن جایگزین'}
+        <div className="w-full bg-[#1A130E] border-2 border-t-0 border-[#D97706] text-amber-100 px-3.5 py-2.5 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2 rounded-none min-w-0 max-w-full">
+          <span className="font-bold text-stone-200 line-clamp-2 break-words [overflow-wrap:anywhere] min-w-0">
+            {caption || alt || 'تصویر بدون توضیح'}
           </span>
-          <span className="font-mono text-[11px] text-stone-400 truncate max-w-md select-all" dir="ltr">
-            {imageUrl}
+          <span className="font-mono text-[11px] text-stone-400 truncate max-w-full sm:max-w-xs select-all shrink-0" dir="ltr">
+            {resolvedUrl}
           </span>
         </div>
       </div>

@@ -12,10 +12,19 @@ import { headers } from 'next/headers';
 import { requireAdmin, AuthError, AdminAuthResult } from '@/server/auth/require-admin';
 import { recordAuditLog } from '@/server/services/audit-log-service';
 import { db, UserRecord, SessionRecord } from '@/server/db/client';
+import { actionFailure, AdminErrorCode } from '@/server/errors/normalize-error';
 
 export type ActionResult<TData> =
   | { success: true; data: TData }
-  | { success: false; error: string; fieldErrors?: Record<string, string[]>; status: number };
+  | {
+      success: false;
+      error: string;
+      errorCode?: AdminErrorCode;
+      fieldErrors?: Record<string, string[]>;
+      technicalDetails?: string;
+      status: number;
+      isConflict?: boolean;
+    };
 
 export interface ActionContext {
   user: UserRecord;
@@ -134,24 +143,7 @@ export function createAdminAction<TInput, TOutput>(options: AdminActionOptions<T
         data: result,
       };
     } catch (err: any) {
-      if (err instanceof AuthError) {
-        return {
-          success: false,
-          error: err.message,
-          status: err.status,
-        };
-      }
-
-      // Normalized generic error message (never leak stack trace or internal DB details)
-      const message = err?.message && !err.message.includes('Prisma') && !err.message.includes('SELECT')
-        ? err.message
-        : 'خطای غیرمنتظره‌ای در پردازش درخواست رخ داد.';
-
-      return {
-        success: false,
-        error: message,
-        status: 500,
-      };
+      return actionFailure(err);
     }
   };
 }

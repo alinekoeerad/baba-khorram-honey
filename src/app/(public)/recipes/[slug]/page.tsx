@@ -13,6 +13,7 @@
 import React from 'react';
 import { db } from '@/server/db/client';
 import { serializeJsonLd } from '@/lib/utils';
+import { resolveAssetUrl } from '@/lib/media-url';
 
 export const revalidate = 3600;
 
@@ -65,8 +66,9 @@ export async function generateMetadata({ params }: RecipePageProps): Promise<Met
     recipe.longDescription ||
     `طرز تهیه و دستور پخت اصیل ${recipe.nameFa} با عسل طبیعی باباخُرم`;
 
-  const mainImageUrl = recipe.mainImage
-    ? `${siteUrl}/uploads/${recipe.mainImage.storageKey}`
+  const resolvedMainPath = resolveAssetUrl(recipe.mainImage, (recipe as any).imageUrl);
+  const mainImageUrl = resolvedMainPath
+    ? (resolvedMainPath.startsWith('http') ? resolvedMainPath : `${siteUrl}${resolvedMainPath}`)
     : undefined;
 
   return {
@@ -110,8 +112,9 @@ export default async function RecipeDetailPage({ params, searchParams }: RecipeP
 
   // 3. Build JSON-LD (schema.org/Recipe per Brief Section 13)
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://babakhorram.com';
-  const mainImageUrl = recipe.mainImage
-    ? `${siteUrl}/uploads/${recipe.mainImage.storageKey}`
+  const resolvedMainPath = resolveAssetUrl(recipe.mainImage, (recipe as any).imageUrl);
+  const mainImageUrl = resolvedMainPath
+    ? (resolvedMainPath.startsWith('http') ? resolvedMainPath : `${siteUrl}${resolvedMainPath}`)
     : undefined;
 
   const categoryNames = recipe.categories

@@ -23,6 +23,7 @@ import { MultiImageUploader } from '@/components/admin/multi-image-uploader';
 import { createRecipeAction, updateRecipeAction } from '@/server/actions/recipe-actions';
 import type { MediaAssetRecord } from '@/server/db/client';
 import { useToast } from '@/components/admin/toast-provider';
+import { AdminErrorAlert, useAdminError } from '@/components/admin/admin-error-alert';
 import { recipeInputSchema } from '@/server/validation';
 import { AlertTriangle, ArrowUp, ArrowDown, Plus } from 'lucide-react';
 
@@ -124,6 +125,7 @@ export function RecipeForm({ initialData, categories, products = [], isEdit = fa
 
   // UI state
   const [notification, setNotification] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
+  const { error: errorState, clearError, setErrorFromResult, setErrorFromException } = useAdminError();
   const [conflictError, setConflictError] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [isDirty, setIsDirty] = useState(false);
@@ -291,6 +293,8 @@ export function RecipeForm({ initialData, categories, products = [], isEdit = fa
     }
 
     setFieldErrors({});
+    clearError();
+    setNotification(null);
 
     startTransition(async () => {
       try {
@@ -307,6 +311,7 @@ export function RecipeForm({ initialData, categories, products = [], isEdit = fa
 
         if (res.success && res.data) {
           setConflictError(false);
+          clearError();
           setIsDirty(false);
           toast.success(uiStringsFa.adminRecipes.savedSuccess);
           setNotification({ type: 'success', message: uiStringsFa.adminRecipes.savedSuccess });
@@ -315,30 +320,24 @@ export function RecipeForm({ initialData, categories, products = [], isEdit = fa
           } else {
             router.refresh();
           }
-        } else {
-          if ((res as any).isConflict) {
+        } else if (!res.success) {
+          if (res.isConflict) {
             setConflictError(true);
           }
           const errorMsg = res.error || 'خطا در ذخیره‌سازی اطلاعات دستور';
           toast.error(errorMsg);
-          setNotification({
-            type: 'error',
-            message: errorMsg,
-          });
+          setErrorFromResult(res, errorMsg);
         }
       } catch (err: any) {
-        const errorMsg = err?.message || 'خطا در ارتباط با سرور هنگام ذخیره دستور';
-        toast.error(errorMsg);
-        setNotification({
-          type: 'error',
-          message: errorMsg,
-        });
+        const fallback = 'خطا در ارتباط با سرور هنگام ذخیره دستور';
+        toast.error(fallback);
+        setErrorFromException(err, fallback);
       }
     });
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-8 max-w-5xl">
+    <form onSubmit={handleSubmit} className="space-y-8 max-w-5xl w-full min-w-0">
       {/* Header and Actions */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-[#EFE9E0] pb-4">
         <div>
@@ -405,15 +404,10 @@ export function RecipeForm({ initialData, categories, products = [], isEdit = fa
         </div>
       )}
 
-      {/* Notification Banner */}
-      {notification && (
-        <div
-          className={`p-4 text-xs leading-relaxed border-s-4 ${
-            notification.type === 'success'
-              ? 'bg-[#F0FDF4] border-[#3F8F3B] text-[#3F8F3B]'
-              : 'bg-[#FEF2F2] border-[#9E3556] text-[#9E3556]'
-          }`}
-        >
+      {/* Error & Notification Banners */}
+      <AdminErrorAlert error={errorState} onDismiss={clearError} />
+      {notification && notification.type === 'success' && (
+        <div className="p-4 text-xs leading-relaxed border-s-4 bg-[#F0FDF4] border-[#3F8F3B] text-[#3F8F3B] break-words [overflow-wrap:anywhere] min-w-0 max-w-full">
           {notification.message}
         </div>
       )}

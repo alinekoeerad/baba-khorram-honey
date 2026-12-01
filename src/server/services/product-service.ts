@@ -13,6 +13,49 @@ import { resolveSlugCollision, normalizeSearchText } from '@/lib/domain-utils';
 import { uiStringsFa } from '@/content/ui-strings.fa';
 import { deletePhysicalImageFile, deleteMediaAsset } from '@/server/services/media-service';
 import { findMediaAssetReferences } from '@/server/services/media-reference-tracker';
+import {
+  normalizePrismaCreateData,
+  normalizePrismaUpdateData,
+  type NormalizePrismaOptions,
+} from '@/server/db/prisma-normalizer';
+
+const PRODUCT_PRISMA_OPTIONS: NormalizePrismaOptions<ProductInput & { searchText?: string }> = {
+  nullableStringKeys: [
+    'nameOriginal',
+    'shortDescription',
+    'description',
+    'foodNature',
+    'vitamins',
+    'harvestSeason',
+    'harvestPlace',
+    'color',
+    'usageWarning',
+    'mainImageId',
+  ],
+  omitKeys: ['galleryAssetIds'],
+  relations: {
+    benefits: {
+      kind: 'nested',
+      mapItem: (b: any, idx: number) => ({
+        text: typeof b === 'string' ? b.trim() : String(b?.text || '').trim(),
+        sortOrder: b?.sortOrder ?? idx,
+      }),
+    },
+    options: {
+      kind: 'nested',
+      mapItem: (opt: any, idx: number) => ({
+        label: String(opt.label || '').trim(),
+        isAvailable: opt.isAvailable ?? true,
+        sortOrder: opt.sortOrder ?? idx,
+      }),
+    },
+    categoryIds: {
+      kind: 'join',
+      targetKey: 'categories',
+      foreignKey: 'categoryId',
+    },
+  },
+};
 
 export class ConcurrencyConflictError extends Error {
   constructor(message = 'این مورد از زمان باز شدن توسط کاربر دیگری ویرایش شده است.') {
@@ -142,6 +185,8 @@ export class ProductService {
       where: { id },
       include: {
         categories: true,
+        benefits: { orderBy: { sortOrder: 'asc' } },
+        options: { orderBy: { sortOrder: 'asc' } },
         mainImage: true,
         gallery: { include: { asset: true }, orderBy: { sortOrder: 'asc' } },
       },
@@ -189,38 +234,18 @@ export class ProductService {
       categoryNames,
     });
 
-    const created = await db.product.create({
-      data: {
-        nameFa: validated.nameFa,
-        nameOriginal: validated.nameOriginal || null,
-        slug: validated.slug,
-        status: validated.status,
-        isAvailable: validated.isAvailable,
-        isFeatured: validated.isFeatured,
-        cardTheme: validated.cardTheme,
-        sortOrder: validated.sortOrder,
-        shortDescription: validated.shortDescription || null,
-        description: validated.description || null,
-        foodNature: validated.foodNature || null,
-        vitamins: validated.vitamins || null,
-        harvestSeason: validated.harvestSeason || null,
-        harvestPlace: validated.harvestPlace || null,
-        color: validated.color || null,
-        usageWarning: validated.usageWarning || null,
-        benefits: validated.benefits,
-        options: validated.options.map((opt, idx) => ({
-          id: opt.id || `opt_${Date.now()}_${idx}`,
-          label: opt.label,
-          isAvailable: opt.isAvailable,
-          sortOrder: opt.sortOrder ?? idx,
-        })),
-        categoryIds: validated.categoryIds,
-        categorySlug: categories[0]?.id?.replace('cat_', '') || 'honey-types',
-        mainImageId: validated.mainImageId || null,
+    const createData = normalizePrismaCreateData(
+      {
+        ...validated,
         focalPoint: validated.focalPoint || 'center',
         searchText,
-      } as any,
-      include: { categories: true, mainImage: true },
+      },
+      PRODUCT_PRISMA_OPTIONS
+    );
+
+    const created = await db.product.create({
+      data: createData as any,
+      include: { categories: true, benefits: true, options: true, mainImage: true },
     });
 
     if (validated.galleryAssetIds && validated.galleryAssetIds.length > 0) {
@@ -262,6 +287,8 @@ export class ProductService {
     expectedUpdatedAt?: string | Date,
     userId?: string
   ) {
+    const validatedPartial = productInputSchema.partial().parse(rawInput);
+
     const existing = await db.product.findUniqueOrThrow({
       where: { id },
       include: { categories: true, benefits: true, options: true },
@@ -369,34 +396,39 @@ export class ProductService {
       }
     }
 
-    const updated = await db.product.update({
-      where: { id },
-      data: {
+    const updateData = normalizePrismaUpdateData(
+      {
+        ...validatedPartial,
         nameFa,
         nameOriginal,
         slug: newSlug,
-        status: rawInput.status ?? existing.status,
-        isAvailable: rawInput.isAvailable ?? existing.isAvailable,
-        isFeatured: rawInput.isFeatured ?? existing.isFeatured,
-        cardTheme: rawInput.cardTheme ?? existing.cardTheme,
-        sortOrder: rawInput.sortOrder ?? existing.sortOrder,
-        shortDescription: rawInput.shortDescription !== undefined ? rawInput.shortDescription : existing.shortDescription,
-        description: rawInput.description !== undefined ? rawInput.description : existing.description,
+        status: validatedPartial.status ?? existing.status,
+        isAvailable: validatedPartial.isAvailable ?? existing.isAvailable,
+        isFeatured: validatedPartial.isFeatured ?? existing.isFeatured,
+        cardTheme: validatedPartial.cardTheme ?? existing.cardTheme,
+        sortOrder: validatedPartial.sortOrder ?? existing.sortOrder,
+        shortDescription: validatedPartial.shortDescription !== undefined ? validatedPartial.shortDescription : existing.shortDescription,
+        description: validatedPartial.description !== undefined ? validatedPartial.description : existing.description,
         foodNature,
         vitamins,
         harvestSeason,
         harvestPlace,
         color,
         usageWarning,
-        benefits,
-        options,
-        categoryIds,
-        categorySlug: categories[0]?.id?.replace('cat_', '') || (existing as any).categorySlug || 'honey-types',
-        mainImageId: rawInput.mainImageId !== undefined ? rawInput.mainImageId : existing.mainImageId,
-        focalPoint: rawInput.focalPoint !== undefined ? rawInput.focalPoint : ((existing as any).focalPoint || 'center'),
+        benefits: validatedPartial.benefits !== undefined ? validatedPartial.benefits : undefined,
+        options: validatedPartial.options !== undefined ? validatedPartial.options : undefined,
+        categoryIds: validatedPartial.categoryIds !== undefined ? validatedPartial.categoryIds : undefined,
+        mainImageId: validatedPartial.mainImageId !== undefined ? validatedPartial.mainImageId : existing.mainImageId,
+        focalPoint: validatedPartial.focalPoint !== undefined ? validatedPartial.focalPoint : ((existing as any).focalPoint || 'center'),
         searchText,
-      } as any,
-      include: { categories: true, mainImage: true },
+      },
+      PRODUCT_PRISMA_OPTIONS
+    );
+
+    const updated = await db.product.update({
+      where: { id },
+      data: updateData as any,
+      include: { categories: true, benefits: true, options: true, mainImage: true },
     });
 
     if (rawInput.galleryAssetIds !== undefined) {
@@ -461,28 +493,51 @@ export class ProductService {
   static async duplicateProduct(id: string, userId?: string) {
     const source = await db.product.findUniqueOrThrow({
       where: { id },
-      include: { options: true, benefits: true },
+      include: { options: true, benefits: true, categories: true },
     });
 
     const allProducts = await db.product.findMany();
     const existingSlugs = allProducts.map((p: any) => p.slug);
     const newSlug = resolveSlugCollision(`${source.slug}-copy`, new Set(existingSlugs));
 
-    const duplicated = await db.product.create({
-      data: {
-        ...source,
-        id: undefined,
+    const sourceCategoryIds = Array.isArray((source as any).categoryIds)
+      ? (source as any).categoryIds
+      : (source.categories || []).map((c: any) => c.categoryId);
+
+    const duplicateData = normalizePrismaCreateData(
+      {
         nameFa: `${source.nameFa} (کپی)`,
+        nameOriginal: source.nameOriginal,
         slug: newSlug,
         status: 'DRAFT',
+        isAvailable: source.isAvailable,
         isFeatured: false,
+        cardTheme: source.cardTheme || 'AUTO',
+        sortOrder: source.sortOrder ?? 0,
+        shortDescription: source.shortDescription,
+        description: source.description,
+        foodNature: source.foodNature,
+        vitamins: source.vitamins,
+        harvestSeason: source.harvestSeason,
+        harvestPlace: source.harvestPlace,
+        color: source.color,
+        usageWarning: source.usageWarning,
+        benefits: ((source as any).benefits || []).map((b: any) => (typeof b === 'string' ? b : b.text)),
         options: ((source as any).options || []).map((o: any, idx: number) => ({
-          ...o,
-          id: `opt_${Date.now()}_${idx}`,
+          label: o.label,
+          isAvailable: o.isAvailable ?? true,
+          sortOrder: o.sortOrder ?? idx,
         })),
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
-      } as any,
+        categoryIds: sourceCategoryIds,
+        mainImageId: source.mainImageId,
+        focalPoint: (source as any).focalPoint || 'center',
+        searchText: source.searchText || '',
+      },
+      PRODUCT_PRISMA_OPTIONS
+    );
+
+    const duplicated = await db.product.create({
+      data: duplicateData as any,
     });
 
     ProductService.revalidateAllProductPaths(duplicated.slug, duplicated.id);

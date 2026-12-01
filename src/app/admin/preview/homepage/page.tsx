@@ -76,16 +76,16 @@ export default async function AdminHomepagePreviewPage() {
   return (
     <div className="flex flex-col w-full min-h-screen text-right">
       {/* Sticky Top Preview Banner */}
-      <div className="sticky top-0 z-50 bg-[#1C120C] text-white border-b-2 border-[#F59E0B] px-4 py-3 shadow-xl flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-none bg-[#F59E0B] text-[#332115] flex items-center justify-center font-black">
+      <div className="sticky top-0 z-50 bg-[#1C120C] text-white border-b-2 border-[#F59E0B] px-4 py-3 shadow-xl flex flex-wrap items-center justify-between gap-3 min-w-0">
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="w-8 h-8 rounded-none bg-[#F59E0B] text-[#332115] flex items-center justify-center font-black shrink-0">
             <Eye className="w-5 h-5" />
           </div>
-          <div>
+          <div className="min-w-0">
             <div className="font-black text-sm text-[#FBBF24]">
-              حالت پیش‌نمایش مدیر (Admin Homepage Preview)
+              حالت پیش‌نمایش مدیر صفحه اصلی
             </div>
-            <div className="text-[11px] text-white/80 font-bold">
+            <div className="text-[11px] text-white/80 font-bold break-words">
               در این حالت تمامی بخش‌ها اعم از «پیش‌نویس» و «غیرفعال» همراه با سکشن‌های فعال به ترتیب رندر شده‌اند.
             </div>
           </div>
@@ -93,7 +93,7 @@ export default async function AdminHomepagePreviewPage() {
 
         <Link
           href="/admin/homepage"
-          className="flex items-center gap-1.5 px-4 py-1.5 rounded-none bg-white/10 hover:bg-white/20 text-xs font-black text-white transition-colors cursor-pointer"
+          className="flex items-center gap-1.5 px-4 py-1.5 rounded-none bg-white/10 hover:bg-white/20 text-xs font-black text-white transition-colors cursor-pointer shrink-0"
         >
           <ArrowRight className="w-4 h-4" />
           <span>بازگشت به پنل مدیریت</span>

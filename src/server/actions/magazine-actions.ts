@@ -14,6 +14,7 @@ import {
   reorderMagazineArticles,
   toggleMagazineArticleStatus,
 } from '@/server/services/magazine-service';
+import { actionFailure, actionSuccess } from '@/server/errors/normalize-error';
 
 export async function createMagazineArticleAction(rawInput: unknown) {
   try {
@@ -25,10 +26,10 @@ export async function createMagazineArticleAction(rawInput: unknown) {
     revalidatePath(`/magazine/${data.slug}`);
     revalidatePath('/sitemap.xml');
     revalidatePath('/');
-    return { success: true, data };
-  } catch (err: any) {
+    return actionSuccess(data);
+  } catch (err: unknown) {
     console.error('createMagazineArticleAction error:', err);
-    return { success: false, error: err.message || 'خطا در ثبت مقاله مجله علمی.' };
+    return actionFailure(err, 'خطا در ثبت مقاله مجله علمی.');
   }
 }
 
@@ -43,10 +44,10 @@ export async function updateMagazineArticleAction(id: string, rawInput: unknown)
     revalidatePath(`/magazine/${data.slug}`);
     revalidatePath('/sitemap.xml');
     revalidatePath('/');
-    return { success: true, data };
-  } catch (err: any) {
+    return actionSuccess(data);
+  } catch (err: unknown) {
     console.error('updateMagazineArticleAction error:', err);
-    return { success: false, error: err.message || 'خطا در ویرایش مقاله مجله علمی.' };
+    return actionFailure(err, 'خطا در ویرایش مقاله مجله علمی.');
   }
 }
 
@@ -59,10 +60,10 @@ export async function deleteMagazineArticleAction(id: string) {
     revalidatePath('/magazine');
     revalidatePath('/sitemap.xml');
     revalidatePath('/');
-    return { success: true, data };
-  } catch (err: any) {
+    return actionSuccess(data);
+  } catch (err: unknown) {
     console.error('deleteMagazineArticleAction error:', err);
-    return { success: false, error: err.message || 'خطا در حذف مقاله مجله علمی.' };
+    return actionFailure(err, 'خطا در حذف مقاله مجله علمی.');
   }
 }
 
@@ -78,10 +79,10 @@ export async function toggleMagazineArticleStatusAction(
     revalidatePath('/magazine');
     revalidatePath('/sitemap.xml');
     revalidatePath('/');
-    return { success: true, data };
-  } catch (err: any) {
+    return actionSuccess(data);
+  } catch (err: unknown) {
     console.error('toggleMagazineArticleStatusAction error:', err);
-    return { success: false, error: err.message || 'خطا در تغییر وضعیت مقاله.' };
+    return actionFailure(err, 'خطا در تغییر وضعیت مقاله.');
   }
 }
 
@@ -93,9 +94,9 @@ export async function reorderMagazineArticlesAction(rawInput: unknown) {
 
     revalidatePath('/magazine');
     revalidatePath('/');
-    return { success: true };
-  } catch (err: any) {
+    return actionSuccess();
+  } catch (err: unknown) {
     console.error('reorderMagazineArticlesAction error:', err);
-    return { success: false, error: err.message || 'خطا در مرتب‌سازی مقالات مجله علمی.' };
+    return actionFailure(err, 'خطا در مرتب‌سازی مقالات مجله علمی.');
   }
 }

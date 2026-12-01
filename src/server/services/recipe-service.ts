@@ -14,6 +14,49 @@ import { ConcurrencyConflictError } from '@/server/services/product-service';
 import { uiStringsFa } from '@/content/ui-strings.fa';
 import { deletePhysicalImageFile, deleteMediaAsset } from '@/server/services/media-service';
 import { findMediaAssetReferences } from '@/server/services/media-reference-tracker';
+import {
+  normalizePrismaCreateData,
+  normalizePrismaUpdateData,
+  type NormalizePrismaOptions,
+} from '@/server/db/prisma-normalizer';
+
+const RECIPE_PRISMA_OPTIONS: NormalizePrismaOptions<RecipeInput & { searchText?: string }> = {
+  nullableStringKeys: [
+    'nameOriginal',
+    'country',
+    'yieldText',
+    'shortDescription',
+    'longDescription',
+    'mainImageId',
+  ],
+  omitKeys: ['galleryAssetIds', 'recommendedProductIds'],
+  relations: {
+    ingredients: {
+      kind: 'nested',
+      mapItem: (ing: any, idx: number) => ({
+        name: String(ing.name || '').trim(),
+        quantityText: ing.quantityText ? String(ing.quantityText).trim() : null,
+        unit: ing.unit ? String(ing.unit).trim() : null,
+        equivalentText: ing.equivalentText ? String(ing.equivalentText).trim() : null,
+        isOptional: Boolean(ing.isOptional),
+        note: ing.note ? String(ing.note).trim() : null,
+        sortOrder: ing.sortOrder ?? idx,
+      }),
+    },
+    steps: {
+      kind: 'nested',
+      mapItem: (st: any, idx: number) => ({
+        text: typeof st === 'string' ? st.trim() : String(st.text || '').trim(),
+        sortOrder: st?.sortOrder ?? idx,
+      }),
+    },
+    categoryIds: {
+      kind: 'join',
+      targetKey: 'categories',
+      foreignKey: 'categoryId',
+    },
+  },
+};
 
 export interface RecipeListFilters {
   search?: string;
@@ -120,6 +163,8 @@ export class RecipeService {
       where: { id },
       include: {
         categories: true,
+        ingredients: { orderBy: { sortOrder: 'asc' } },
+        steps: { orderBy: { sortOrder: 'asc' } },
         mainImage: true,
         gallery: { include: { asset: true }, orderBy: { sortOrder: 'asc' } },
       },
@@ -167,34 +212,18 @@ export class RecipeService {
       categoryNames,
     });
 
-    const created = await db.recipe.create({
-      data: {
-        nameFa: validated.nameFa,
-        nameOriginal: validated.nameOriginal || null,
-        slug: validated.slug,
-        country: validated.country || null,
-        servingTypes: validated.servingTypes,
-        yieldText: validated.yieldText || null,
-        shortDescription: validated.shortDescription || null,
-        longDescription: validated.longDescription || null,
-        status: validated.status,
-        isFeatured: validated.isFeatured,
-        cardTheme: validated.cardTheme,
-        sortOrder: validated.sortOrder,
-        ingredients: validated.ingredients.map((ing, idx) => ({
-          ...ing,
-          sortOrder: ing.sortOrder ?? idx,
-        })),
-        steps: validated.steps.map((st, idx) => ({
-          ...st,
-          sortOrder: st.sortOrder ?? idx,
-        })),
-        categoryIds: validated.categoryIds,
-        mainImageId: validated.mainImageId || null,
+    const createData = normalizePrismaCreateData(
+      {
+        ...validated,
         focalPoint: validated.focalPoint || 'center',
         searchText,
-      } as any,
-      include: { categories: true, mainImage: true },
+      },
+      RECIPE_PRISMA_OPTIONS
+    );
+
+    const created = await db.recipe.create({
+      data: createData as any,
+      include: { categories: true, ingredients: true, steps: true, mainImage: true },
     });
 
     if (validated.galleryAssetIds && validated.galleryAssetIds.length > 0) {
@@ -236,6 +265,8 @@ export class RecipeService {
     expectedUpdatedAt?: string | Date,
     userId?: string
   ) {
+    const validatedPartial = recipeInputSchema.partial().parse(rawInput);
+
     const existing = await db.recipe.findUniqueOrThrow({
       where: { id },
       include: { categories: true, ingredients: true, steps: true },
@@ -341,9 +372,9 @@ export class RecipeService {
       }
     }
 
-    const updated = await db.recipe.update({
-      where: { id },
-      data: {
+    const updateData = normalizePrismaUpdateData(
+      {
+        ...validatedPartial,
         nameFa,
         nameOriginal,
         slug: newSlug,
@@ -352,18 +383,24 @@ export class RecipeService {
         yieldText,
         shortDescription,
         longDescription,
-        status: rawInput.status ?? existing.status,
-        isFeatured: rawInput.isFeatured ?? existing.isFeatured,
-        cardTheme: rawInput.cardTheme ?? existing.cardTheme,
-        sortOrder: rawInput.sortOrder ?? existing.sortOrder,
-        ingredients,
-        steps,
-        categoryIds,
-        mainImageId: rawInput.mainImageId !== undefined ? rawInput.mainImageId : existing.mainImageId,
-        focalPoint: rawInput.focalPoint !== undefined ? rawInput.focalPoint : ((existing as any).focalPoint || 'center'),
+        status: validatedPartial.status ?? existing.status,
+        isFeatured: validatedPartial.isFeatured ?? existing.isFeatured,
+        cardTheme: validatedPartial.cardTheme ?? existing.cardTheme,
+        sortOrder: validatedPartial.sortOrder ?? existing.sortOrder,
+        ingredients: validatedPartial.ingredients !== undefined ? validatedPartial.ingredients : undefined,
+        steps: validatedPartial.steps !== undefined ? validatedPartial.steps : undefined,
+        categoryIds: validatedPartial.categoryIds !== undefined ? validatedPartial.categoryIds : undefined,
+        mainImageId: validatedPartial.mainImageId !== undefined ? validatedPartial.mainImageId : existing.mainImageId,
+        focalPoint: validatedPartial.focalPoint !== undefined ? validatedPartial.focalPoint : ((existing as any).focalPoint || 'center'),
         searchText,
-      } as any,
-      include: { categories: true, mainImage: true },
+      },
+      RECIPE_PRISMA_OPTIONS
+    );
+
+    const updated = await db.recipe.update({
+      where: { id },
+      data: updateData as any,
+      include: { categories: true, ingredients: true, steps: true, mainImage: true },
     });
 
     if (rawInput.galleryAssetIds !== undefined) {
@@ -402,23 +439,45 @@ export class RecipeService {
    * Duplicates an existing recipe into a new draft.
    */
   static async duplicateRecipe(id: string, userId?: string) {
-    const source = await db.recipe.findUniqueOrThrow({ where: { id } });
+    const source = await db.recipe.findUniqueOrThrow({
+      where: { id },
+      include: { ingredients: true, steps: true, categories: true },
+    });
 
     const allRecipes = await db.recipe.findMany();
     const existingSlugs = allRecipes.map((r: any) => r.slug);
     const newSlug = resolveSlugCollision(`${source.slug}-copy`, new Set(existingSlugs));
 
-    const duplicated = await db.recipe.create({
-      data: {
-        ...source,
-        id: undefined,
+    const sourceCategoryIds = Array.isArray((source as any).categoryIds)
+      ? (source as any).categoryIds
+      : (source.categories || []).map((c: any) => c.categoryId);
+
+    const duplicateData = normalizePrismaCreateData(
+      {
         nameFa: `${source.nameFa} (کپی)`,
+        nameOriginal: source.nameOriginal,
         slug: newSlug,
+        country: source.country,
+        servingTypes: source.servingTypes || ['COLD'],
+        yieldText: source.yieldText,
+        shortDescription: source.shortDescription,
+        longDescription: source.longDescription,
         status: 'DRAFT',
         isFeatured: false,
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
-      } as any,
+        cardTheme: source.cardTheme || 'AUTO',
+        sortOrder: source.sortOrder ?? 0,
+        ingredients: source.ingredients || [],
+        steps: source.steps || [],
+        categoryIds: sourceCategoryIds,
+        mainImageId: source.mainImageId,
+        focalPoint: (source as any).focalPoint || 'center',
+        searchText: source.searchText || '',
+      },
+      RECIPE_PRISMA_OPTIONS
+    );
+
+    const duplicated = await db.recipe.create({
+      data: duplicateData as any,
     });
 
     RecipeService.revalidateAllRecipePaths(duplicated.slug, duplicated.id);

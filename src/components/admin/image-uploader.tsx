@@ -17,6 +17,9 @@ import { uploadMediaAction, updateMediaAltAction, updateMediaFocalPointAction } 
 import type { MediaAssetRecord } from '@/server/db/client';
 import { uiStringsFa } from '@/content/ui-strings.fa';
 import { ImageLightboxModal } from './image-lightbox-modal';
+import { AdminErrorAlert } from './admin-error-alert';
+import { SafeImg } from '@/components/ui/safe-img';
+import { normalizeStorageKeyUrl, DEFAULT_PRODUCT_IMAGE } from '@/lib/media-url';
 import { ZoomIn, Focus } from 'lucide-react';
 
 export interface ImageUploaderProps {
@@ -81,17 +84,17 @@ export function ImageUploader({
   // Determine active display URL
   const activeImageUrl = (() => {
     if (isRemoved) return null;
-    if (typeof value === 'string' && value.trim()) return value.trim();
+    if (typeof value === 'string' && value.trim()) return normalizeStorageKeyUrl(value) || value.trim();
     if (value && typeof value === 'object') {
       if ('url' in value && typeof value.url === 'string' && value.url.trim()) {
-        return value.url.trim();
+        return normalizeStorageKeyUrl(value.url) || value.url.trim();
       }
       if ('storageKey' in value && typeof value.storageKey === 'string' && value.storageKey.trim()) {
-        return `/uploads/${value.storageKey.trim()}`;
+        return normalizeStorageKeyUrl(value.storageKey);
       }
     }
     if (currentImageUrl && typeof currentImageUrl === 'string' && currentImageUrl.trim()) {
-      return currentImageUrl.trim();
+      return normalizeStorageKeyUrl(currentImageUrl) || currentImageUrl.trim();
     }
     return null;
   })();
@@ -293,8 +296,9 @@ export function ImageUploader({
                 }
               }}
             >
-              <img
+              <SafeImg
                 src={activeImageUrl}
+                fallbackSrc={DEFAULT_PRODUCT_IMAGE}
                 alt={altText || (typeof value === 'object' && value?.alt ? value.alt : '') || label || 'تصویر فعال'}
                 className="w-full h-full object-cover rounded-none transition-all duration-300 group-hover:scale-105"
                 style={{ objectPosition: focalPoint }}
@@ -309,7 +313,7 @@ export function ImageUploader({
               </span>
             </div>
 
-            <div className="flex-1 space-y-3 text-xs">
+            <div className="flex-1 min-w-0 max-w-full space-y-3 text-xs">
               <div className="flex flex-wrap items-center gap-1.5 pb-1">
                 <span className="bg-emerald-50 text-emerald-800 border border-emerald-200 font-mono font-bold px-2 py-0.5 text-[10px] rounded-none">
                   {value && typeof value === 'object' && 'storageKey' in value ? 'فرمت WebP بهینه‌شده' : 'تصویر فعال شاخص'}
@@ -327,8 +331,8 @@ export function ImageUploader({
               </div>
 
               {value && typeof value === 'object' && 'storageKey' in value && value.storageKey && (
-                <div className="text-[#5C5248]">
-                  شناسه ذخیره‌سازی: <span className="font-mono text-[11px] select-all" dir="ltr">{value.storageKey}</span>
+                <div className="text-[#5C5248] min-w-0 max-w-full">
+                  شناسه ذخیره‌سازی: <span className="font-mono text-[11px] select-all break-all" dir="ltr">{value.storageKey}</span>
                 </div>
               )}
 
@@ -438,11 +442,7 @@ export function ImageUploader({
       )}
 
       {/* Error Message */}
-      {error && (
-        <div className="p-3 bg-[#FEF2F2] border-s-4 border-[#9E3556] text-[#9E3556] text-xs leading-relaxed rounded-none" role="alert">
-          {error}
-        </div>
-      )}
+      <AdminErrorAlert error={error} onDismiss={() => setError(null)} />
 
       {/* Click-to-Zoom Lightbox Modal */}
       {activeImageUrl && (
