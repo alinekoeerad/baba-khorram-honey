@@ -70,16 +70,23 @@ export function resolveAssetUrl(asset: any, fallbackUrl?: string | null): string
  */
 export function normalizeEntityMediaForView<T extends Record<string, any>>(
   entity: T,
-  kind: 'product' | 'recipe',
+  _kind: 'product' | 'recipe',
   resolvedFallbackUrl?: string | null
 ): T {
-  const defaultImg = kind === 'product' ? DEFAULT_PRODUCT_IMAGE : DEFAULT_RECIPE_IMAGE;
   const effectiveUrl =
     resolveAssetUrl(entity.mainImage) ||
     normalizeStorageKeyUrl((entity as any).imageUrl) ||
     normalizeStorageKeyUrl((entity as any).image) ||
     resolvedFallbackUrl ||
-    defaultImg;
+    null;
+
+  if (!effectiveUrl) {
+    return {
+      ...entity,
+      mainImage: null,
+      imageUrl: null,
+    };
+  }
 
   const normalizedMainImage =
     entity.mainImage && typeof entity.mainImage === 'object'

@@ -192,14 +192,12 @@ export function ContentCard({
   const isProduct = itemType === 'product' || (itemType === undefined && href.startsWith('/products'));
   const rawSlug = slug || href.split('/').pop() || '';
 
-  const defaultFallback = isProduct ? DEFAULT_PRODUCT_IMAGE : DEFAULT_RECIPE_IMAGE;
-
   const assetUrl = resolveAssetUrl(imageAsset);
 
   const directUrl =
     assetUrl ||
     resolveAssetUrl(imageUrl) ||
-    defaultFallback;
+    null;
 
   const effectiveAsset = imageAsset
     ? {

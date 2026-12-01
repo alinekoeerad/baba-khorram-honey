@@ -54,9 +54,9 @@ export default async function RecipePreviewPage({
           `/images/recipes/${recipe.slug}.webp`,
           `/images/recipes/${recipe.slug}.jpg`,
         ],
-        DEFAULT_RECIPE_IMAGE
+        null
       )
-    : DEFAULT_RECIPE_IMAGE;
+    : null;
 
   const normalizedRecipe = normalizeEntityMediaForView(recipe, 'recipe', slugFallback);
 

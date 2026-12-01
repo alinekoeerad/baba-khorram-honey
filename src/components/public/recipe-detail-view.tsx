@@ -127,7 +127,7 @@ export function RecipeDetailView({
               style={{ color: themeStyles.bg }}
               className="hover:underline underline-offset-4 transition-colors font-black"
             >
-              دستورها و دسرها
+              رسپی با عسل
             </Link>
             <span style={{ color: themeStyles.bg, opacity: 0.7 }} aria-hidden="true">/</span>
             <span
@@ -146,7 +146,7 @@ export function RecipeDetailView({
             <InteractiveMediaGallery
               mainImage={recipe.mainImage}
               gallery={recipe.gallery}
-              fallbackImageUrl={(recipe as any).imageUrl || '/images/recipe-1.jpg'}
+              fallbackImageUrl={(recipe as any).imageUrl || undefined}
               title={recipe.nameFa}
               aspectRatio="dynamic"
             />
@@ -293,16 +293,20 @@ export function RecipeDetailView({
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
               {recipe.gallery.map((item, idx) => {
                 const asset = item.asset || item;
-                const imgUrl = resolveAssetUrl(asset, DEFAULT_RECIPE_IMAGE) || DEFAULT_RECIPE_IMAGE;
+                const imgUrl = resolveAssetUrl(asset);
                 return (
                   <div
                     key={item.id || idx}
-                    onClick={() => setLightboxSlide({ url: imgUrl, alt: asset.alt || recipe.nameFa, width: asset.width, height: asset.height })}
-                    className="aspect-square bg-[#FAF7F2] border-2 border-white/30 overflow-hidden shadow-md rounded-none relative group cursor-zoom-in"
-                    role="button"
-                    tabIndex={0}
-                    title="کلیک برای بزرگنمایی تصویر"
+                    onClick={() => {
+                      if (!imgUrl) return;
+                      setLightboxSlide({ url: imgUrl, alt: asset.alt || recipe.nameFa, width: asset.width, height: asset.height });
+                    }}
+                    className={`aspect-square bg-[#FAF7F2] border-2 border-white/30 overflow-hidden shadow-md rounded-none relative group ${imgUrl ? 'cursor-zoom-in' : ''}`}
+                    role={imgUrl ? 'button' : undefined}
+                    tabIndex={imgUrl ? 0 : undefined}
+                    title={imgUrl ? 'کلیک برای بزرگنمایی تصویر' : undefined}
                     onKeyDown={(e) => {
+                      if (!imgUrl) return;
                       if (e.key === 'Enter' || e.key === ' ') {
                         e.preventDefault();
                         setLightboxSlide({ url: imgUrl, alt: asset.alt || recipe.nameFa, width: asset.width, height: asset.height });

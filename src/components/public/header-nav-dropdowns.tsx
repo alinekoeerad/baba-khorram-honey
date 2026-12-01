@@ -262,13 +262,13 @@ export function HeaderNavDropdowns({ pathname, publishedProductSlugs }: HeaderNa
 
       {divider}
 
-      {/* 3. دستورها و دسرها */}
+      {/* 3. رسپی با عسل */}
       <Link
         href="/recipes"
         onClick={closeAll}
         className={linkClass(pathname.startsWith('/recipes'))}
       >
-        دستورها و دسرها
+        رسپی با عسل
       </Link>
 
       {divider}
@@ -419,13 +419,13 @@ export function HeaderNavDropdowns({ pathname, publishedProductSlugs }: HeaderNa
 
       {divider}
 
-      {/* 6. تماس با ما */}
+      {/* 6. درباره ما */}
       <Link
-        href="/contact"
+        href="/about"
         onClick={closeAll}
-        className={linkClass(pathname.startsWith('/contact'))}
+        className={linkClass(pathname.startsWith('/about'))}
       >
-        تماس با ما
+        درباره ما
       </Link>
 
       {divider}

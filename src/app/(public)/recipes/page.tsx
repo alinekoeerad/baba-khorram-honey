@@ -38,18 +38,25 @@ export async function generateMetadata({
   searchParams,
 }: RecipesPageProps): Promise<Metadata> {
   const { category, serving, q } = await searchParams;
-  const categories = await getPublicCategories('RECIPE');
+  const rawCategories = await getPublicCategories('RECIPE');
+  const categories = rawCategories.filter(
+    (c: any) => c.slug !== 'cake-and-pastry' && !String(c.name || '').includes('کیک و شیرینی')
+  );
   const activeCategory = categories.find((c: any) => c.slug === category);
+  const isDrinksCategory =
+    category === 'drinks' ||
+    category === 'drink' ||
+    Boolean(activeCategory?.name?.includes('نوشیدنی'));
 
-  let title = 'دسرهای عسل باباخُرم';
+  let title = 'رسپی با عسل باباخُرم';
   if (activeCategory) {
-    title = `${activeCategory.name} | دسرهای عسل باباخُرم`;
-  } else if (serving === 'hot') {
-    title = 'دسرهای گرم با عسل | باباخُرم';
-  } else if (serving === 'cold') {
-    title = 'دسرهای سرد و خنک با عسل | باباخُرم';
+    title = `${activeCategory.name} | رسپی با عسل باباخُرم`;
+  } else if (isDrinksCategory && serving === 'hot') {
+    title = 'نوشیدنی‌های گرم با عسل | باباخُرم';
+  } else if (isDrinksCategory && serving === 'cold') {
+    title = 'نوشیدنی‌های سرد و خنک با عسل | باباخُرم';
   } else if (q) {
-    title = `جستجو: ${q} | دسرهای عسل باباخُرم`;
+    title = `جستجو: ${q} | رسپی با عسل باباخُرم`;
   }
 
   const description =
@@ -87,22 +94,30 @@ export async function generateMetadata({
 }
 
 export default async function RecipesPage({ searchParams }: RecipesPageProps) {
-  const { category, serving = 'cold', q } = await searchParams;
+  const { category, serving, q } = await searchParams;
 
-  // 1. Fetch categories for chips
-  const categories = await getPublicCategories('RECIPE');
+  // 1. Fetch categories for chips (hide cake-and-pastry from UI without deleting DB records)
+  const rawCategories = await getPublicCategories('RECIPE');
+  const categories = rawCategories.filter(
+    (c: any) => c.slug !== 'cake-and-pastry' && !String(c.name || '').includes('کیک و شیرینی')
+  );
   const activeCategory = categories.find((c: any) => c.slug === category);
+  const isDrinksCategory =
+    category === 'drinks' ||
+    category === 'drink' ||
+    Boolean(activeCategory?.name?.includes('نوشیدنی'));
+  const effectiveServing = isDrinksCategory ? (serving === 'hot' ? 'hot' : 'cold') : undefined;
 
-  // 2. Fetch first 20 recipes matching filters (default serving: cold)
+  // 2. Fetch first 20 recipes matching filters (serving filter only applies to drinks)
   const result = await getPublicRecipes({
     categorySlug: category,
-    serving,
+    serving: effectiveServing,
     q,
     take: 20,
   });
   const recipesList = result.items || (Array.isArray(result) ? result : []);
 
-  const pageTitle = activeCategory ? activeCategory.name : 'دسرهای عسل باباخُرم';
+  const pageTitle = activeCategory ? activeCategory.name : 'رسپی با عسل باباخُرم';
 
   return (
     <WoodBackground className="py-12 sm:py-20 min-h-screen text-[#3F2A1D]">
@@ -138,7 +153,7 @@ export default async function RecipesPage({ searchParams }: RecipesPageProps) {
           totalCount={result.total}
           categories={categories}
           selectedCategorySlug={category}
-          selectedServing={serving}
+          selectedServing={effectiveServing}
           initialQuery={q}
         />
       </Container>

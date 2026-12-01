@@ -47,9 +47,9 @@ export default async function ProductPreviewPage({
   const slugFallback = product.slug
     ? resolveExistingSlugFallback(
         [`/images/products/${product.slug}.webp`, `/images/products/${product.slug}.jpg`],
-        DEFAULT_PRODUCT_IMAGE
+        null
       )
-    : DEFAULT_PRODUCT_IMAGE;
+    : null;
 
   const normalizedProduct = normalizeEntityMediaForView(product, 'product', slugFallback);
 

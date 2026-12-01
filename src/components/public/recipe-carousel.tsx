@@ -54,9 +54,19 @@ import { DottedArrowIcon } from '@/components/ui/dotted-arrow-icon';
 export function RecipeCarousel({
   recipes,
   noBackground = false,
+  title = 'ترکیبات و دسرهای سلامت‌بخش',
+  subtitle = 'دستورهای غذایی سنتی، معجون‌ها و نوشیدنی‌های شگفت‌انگیز با طعم اصیل عسل',
+  viewAllHref = '/recipes',
+  viewAllLabel = 'مشاهده تمام دستورها',
+  compact = false,
 }: {
   recipes: RecipeItem[];
   noBackground?: boolean;
+  title?: string;
+  subtitle?: string;
+  viewAllHref?: string;
+  viewAllLabel?: string;
+  compact?: boolean;
 }) {
   const palette = useCardPalette();
   const N = recipes.length;
@@ -120,26 +130,27 @@ export function RecipeCarousel({
       } else {
         el.scrollBy({ left: isRtl ? -step : step, behavior: 'smooth' });
       }
-    }, 5000);
+    }, compact ? 6000 : 5000);
 
     return () => clearInterval(timer);
-  }, [isPaused, N]);
+  }, [isPaused, N, compact]);
 
   if (N === 0) return null;
 
   const content = (
     <Container>
       {/* Section Header with High-Contrast Dark Title and Subtitle */}
-      <div className="text-center max-w-2xl mx-auto mb-10 sm:mb-16 space-y-3 px-2">
+      <div className={`text-center max-w-2xl mx-auto px-2 ${compact ? 'mb-5 sm:mb-7 space-y-1.5' : 'mb-10 sm:mb-16 space-y-3'}`}>
         <h2
-          id="recipes-heading"
-          className="text-2xl sm:text-4xl lg:text-5xl font-black text-[#2B2017] drop-shadow-md tracking-tight"
+          className={`${compact ? 'text-xl sm:text-3xl lg:text-4xl' : 'text-2xl sm:text-4xl lg:text-5xl'} font-black text-[#2B2017] drop-shadow-md tracking-tight`}
         >
-          ترکیبات و دسرهای سلامت‌بخش
+          {title}
         </h2>
-        <p className="text-[#5C5248] font-bold text-sm sm:text-base lg:text-lg">
-          دستورهای غذایی سنتی، معجون‌ها و نوشیدنی‌های شگفت‌انگیز با طعم اصیل عسل
-        </p>
+        {subtitle && (
+          <p className="text-[#5C5248] font-bold text-xs sm:text-sm lg:text-base">
+            {subtitle}
+          </p>
+        )}
       </div>
 
       {/* Carousel Outer Wrapper */}
@@ -277,21 +288,110 @@ export function RecipeCarousel({
       </div>
 
       {/* View All Button */}
-      <div className="text-center mt-10 sm:mt-12">
-        <PillButton variant="gold" size="lg" href="/recipes">
-          مشاهده تمام دستورها
+      <div className={`text-center ${compact ? 'mt-6 sm:mt-8' : 'mt-10 sm:mt-12'}`}>
+        <PillButton variant="gold" size={compact ? 'md' : 'lg'} href={viewAllHref}>
+          {viewAllLabel}
         </PillButton>
       </div>
     </Container>
   );
 
+  const sectionPadding = compact ? 'py-8 sm:py-10 lg:py-12' : 'py-14 sm:py-20 lg:py-24';
+
   if (noBackground) {
-    return <section className="py-14 sm:py-20 lg:py-24 border-none overflow-hidden">{content}</section>;
+    return <section className={`${sectionPadding} border-none overflow-hidden`}>{content}</section>;
   }
 
   return (
-    <WoodBackground className="py-14 sm:py-20 lg:py-24 border-none overflow-hidden">
+    <WoodBackground className={`${sectionPadding} border-none overflow-hidden`}>
       {content}
     </WoodBackground>
   );
+}
+
+function recipeMatchesCategory(recipe: any, slugs: string[], keywords: string[]): boolean {
+  const cats = Array.isArray(recipe?.categories) ? recipe.categories : [];
+  for (const c of cats) {
+    if (typeof c === 'string') {
+      const lower = c.toLowerCase();
+      if (slugs.some((s) => lower.includes(s)) || keywords.some((k) => c.includes(k))) return true;
+    } else if (c && typeof c === 'object') {
+      const slug = String(c.category?.slug || c.slug || '').toLowerCase();
+      const name = String(c.category?.name || c.name || '');
+      if (slugs.some((s) => slug === s || slug.includes(s)) || keywords.some((k) => name.includes(k))) {
+        return true;
+      }
+    }
+  }
+  const catIds = Array.isArray(recipe?.categoryIds) ? recipe.categoryIds : [];
+  for (const id of catIds) {
+    const lower = String(id).toLowerCase();
+    if (slugs.some((s) => lower.includes(s))) return true;
+  }
+  return false;
+}
+
+export function ThreeRecipeCarousels({
+  recipes,
+  noBackground = false,
+}: {
+  recipes: RecipeItem[];
+  noBackground?: boolean;
+}) {
+  const breakfasts = useMemo(
+    () => recipes.filter((r) => recipeMatchesCategory(r, ['breakfast'], ['صبحانه'])),
+    [recipes]
+  );
+  const desserts = useMemo(
+    () => recipes.filter((r) => recipeMatchesCategory(r, ['dessert', 'desserts'], ['دسر'])),
+    [recipes]
+  );
+  const drinks = useMemo(
+    () => recipes.filter((r) => recipeMatchesCategory(r, ['drink', 'drinks'], ['نوشیدنی'])),
+    [recipes]
+  );
+
+  const inner = (
+    <div className="space-y-2 sm:space-y-4">
+      {breakfasts.length > 0 && (
+        <RecipeCarousel
+          recipes={breakfasts}
+          noBackground={true}
+          title="صبحانه‌ها"
+          subtitle="شروع پرانرژی روز با صبحانه‌های مقوی و عسل طبیعی"
+          viewAllHref="/recipes?category=breakfast"
+          viewAllLabel="مشاهده همه صبحانه‌ها"
+          compact={true}
+        />
+      )}
+      {desserts.length > 0 && (
+        <RecipeCarousel
+          recipes={desserts}
+          noBackground={true}
+          title="دسرها"
+          subtitle="دسرهای خانگی و سالم با طعم اصیل عسل"
+          viewAllHref="/recipes?category=desserts"
+          viewAllLabel="مشاهده همه دسرها"
+          compact={true}
+        />
+      )}
+      {drinks.length > 0 && (
+        <RecipeCarousel
+          recipes={drinks}
+          noBackground={true}
+          title="نوشیدنی‌ها"
+          subtitle="نوشیدنی‌های خنک و دمنوش‌های گرم با عسل باباخُرم"
+          viewAllHref="/recipes?category=drinks"
+          viewAllLabel="مشاهده همه نوشیدنی‌ها"
+          compact={true}
+        />
+      )}
+    </div>
+  );
+
+  if (noBackground) {
+    return inner;
+  }
+
+  return <WoodBackground className="py-6 sm:py-10 border-none overflow-hidden">{inner}</WoodBackground>;
 }

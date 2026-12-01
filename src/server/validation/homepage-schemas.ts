@@ -29,6 +29,7 @@ export const linkTypeEnum = z.enum([
   'PRODUCT',
   'RECIPE',
   'CATEGORY',
+  'ABOUT_PAGE',
   'CONTACT_PAGE',
   'INTERNAL_PATH',
 ]);
@@ -67,6 +68,8 @@ export function resolveControlledLink(link?: ControlledLink | null): { href: str
       return { href: '/products', label: link.label?.trim() || 'مشاهده محصولات' };
     case 'RECIPES_PAGE':
       return { href: '/recipes', label: link.label?.trim() || 'مشاهده دستورها' };
+    case 'ABOUT_PAGE':
+      return { href: '/about', label: link.label?.trim() || 'درباره ما' };
     case 'CONTACT_PAGE':
       return { href: '/contact', label: link.label?.trim() || 'تماس با ما' };
     case 'PRODUCT':

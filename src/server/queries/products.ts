@@ -203,9 +203,9 @@ export async function getPublicProducts(filters: PublicProductFilters = {}) {
     const slugFallback = p.slug
       ? resolveExistingSlugFallback(
           [`/images/products/${p.slug}.webp`, `/images/products/${p.slug}.jpg`],
-          DEFAULT_PRODUCT_IMAGE
+          null
         )
-      : DEFAULT_PRODUCT_IMAGE;
+      : null;
 
     const resolvedImageUrl =
       mainImageUrl ||
@@ -436,9 +436,9 @@ export async function getPublicProductBySlug(slug: string) {
         const relSlugFallback = p.slug
           ? resolveExistingSlugFallback(
               [`/images/products/${p.slug}.webp`, `/images/products/${p.slug}.jpg`],
-              DEFAULT_PRODUCT_IMAGE
+              null
             )
-          : DEFAULT_PRODUCT_IMAGE;
+          : null;
 
         const resolvedRelUrl =
           relMainImageUrl ||

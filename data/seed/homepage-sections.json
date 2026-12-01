@@ -9,16 +9,16 @@
     "internalName": "هیرو صفحه اصلی (معرفی برند)",
     "content": {
       "schemaVersion": 1,
-      "title": "عسل خالص و طبیعی باباخُرم",
-      "subtitle": "برداشت مستقیم از بهترین مراتع ییلاقی ارسباران، با حفظ ۱۰۰٪ خواص زیستی و دارویی",
+      "title": "عسل باباخُرم",
+      "subtitle": "",
       "images": [
         {
           "desktopImageId": "ast_1792493943862_y0nfb",
           "desktopImageUrl": "/uploads/photo_35-1792493943119-794c24-1280.webp",
           "tabletImageId": null,
           "tabletImageUrl": null,
-          "mobileImageId": "ast_1792493960829_pcxdc",
-          "mobileImageUrl": "/uploads/gemini_generated_image_x64k4wx64k4wx64k-1792493959117-da1a59-1536.webp",
+          "mobileImageId": null,
+          "mobileImageUrl": null,
           "url": "/uploads/photo_35-1792493943119-794c24-1280.webp",
           "alt": "شهد زرین و کندوهای عسل طبیعی باباخُرم",
           "deviceTarget": "all",
@@ -29,8 +29,8 @@
           "desktopImageUrl": "/uploads/gemini_generated_image_ozjepeozjepeozje-1792493973491-bb1551-2752.webp",
           "tabletImageId": null,
           "tabletImageUrl": null,
-          "mobileImageId": "ast_1792493980352_4zrrw",
-          "mobileImageUrl": "/uploads/photo_32-1792493979733-9e5435-852.webp",
+          "mobileImageId": null,
+          "mobileImageUrl": null,
           "url": "/uploads/gemini_generated_image_ozjepeozjepeozje-1792493973491-bb1551-2752.webp",
           "alt": "مراتع سرسبز کوهستانی و زنبورداری سنتی",
           "deviceTarget": "all",
@@ -41,8 +41,8 @@
           "desktopImageUrl": "/uploads/gemini_generated_image_wj83xlwj83xlwj83-1792493990229-81734b-2752.webp",
           "tabletImageId": null,
           "tabletImageUrl": null,
-          "mobileImageId": "ast_1792493997187_joqwn",
-          "mobileImageUrl": "/uploads/photo_33-1792493996568-88169a-852.webp",
+          "mobileImageId": null,
+          "mobileImageUrl": null,
           "url": "/uploads/gemini_generated_image_wj83xlwj83xlwj83-1792493990229-81734b-2752.webp",
           "alt": "زنبورداران پرتلاش و متعهد باباخُرم",
           "deviceTarget": "all",
@@ -53,8 +53,8 @@
           "desktopImageUrl": "/uploads/gemini_generated_image_4icnaf4icnaf4icn-1792494005141-bb990f-2752.webp",
           "tabletImageId": null,
           "tabletImageUrl": null,
-          "mobileImageId": "ast_1792494011378_0gwrg",
-          "mobileImageUrl": "/uploads/photo_34-1792494010818-896d08-852.webp",
+          "mobileImageId": null,
+          "mobileImageUrl": null,
           "url": "/uploads/gemini_generated_image_4icnaf4icnaf4icn-1792494005141-bb990f-2752.webp",
           "alt": "برداشت مستقیم عسل خالص از شان",
           "deviceTarget": "all",
@@ -65,8 +65,8 @@
           "desktopImageUrl": "/uploads/photo_36-1792494019333-5c939a-1024.webp",
           "tabletImageId": null,
           "tabletImageUrl": null,
-          "mobileImageId": "ast_1792494028753_77bgs",
-          "mobileImageUrl": "/uploads/gemini_generated_image_yvj030yvj030yvj0-1792494027174-db9a35-1536.webp",
+          "mobileImageId": null,
+          "mobileImageUrl": null,
           "url": "/uploads/photo_36-1792494019333-5c939a-1024.webp",
           "alt": "کلونی‌های فعال زنبور عسل در طبیعت بکر",
           "deviceTarget": "all",
@@ -77,8 +77,8 @@
           "desktopImageUrl": "/uploads/photo_38-1792494114207-8c4e95-1280.webp",
           "tabletImageId": null,
           "tabletImageUrl": null,
-          "mobileImageId": "ast_1792494123674_hdoob",
-          "mobileImageUrl": "/uploads/gemini_generated_image_tdwwntdwwntdwwnt-1792494122118-923132-1536.webp",
+          "mobileImageId": null,
+          "mobileImageUrl": null,
           "url": "/uploads/photo_38-1792494114207-8c4e95-1280.webp",
           "alt": "شهد ناب و طبیعی دامنه کوهستان",
           "deviceTarget": "all",
@@ -86,7 +86,7 @@
         }
       ]
     },
-    "updatedAt": "2026-11-10T14:19:26.484Z"
+    "updatedAt": "2026-12-02T00:00:00.000Z"
   },
   {
     "id": "sec_beekeeping_2",
@@ -95,7 +95,7 @@
     "status": "ACTIVE",
     "sortOrder": 2,
     "background": "NONE",
-    "internalName": "معرفی زنبورستان و تولید پایدار",
+    "internalName": "معرفی مجموعه عسل باباخُرم",
     "content": {
       "type": "IMAGE_TEXT",
       "template": "image-text-rect",
@@ -104,111 +104,26 @@
         "url": "/images/hero/feature-honey.jpg",
         "alt": "عسل اصیل و طبیعی باباخُرم"
       },
-      "kicker": "تولید پایدار و اخلاق‌مدار",
-      "title": "هماهنگی با طبیعت، احترامی به زندگی زنبورها",
-      "body": "در زنبورستان باباخُرم، سلامت کندوها اولویت نخست ماست. ما هرگز از تغذیه مصنوعی با شربت شکر برای افزایش تولید استفاده نمی‌کنیم و عسل تنها پس از بلوغ کامل در شان‌ها برداشت می‌شود.\n\nمراتع بکر قره‌داغ با بیش از ۶۰۰ گونه گیاه دارویی، بستر طبیعی زندگی کلونی‌های ما هستند.",
+      "kicker": "",
+      "title": "تنوعی از دل طبیعت، تعهدی به کیفیت و اعتماد",
+      "body": "با نزدیک به یک دهه تجربه، عشق به کیفیت و احترام به انتخاب شما، در مسیر عرضه عسل و فرآورده‌های زنبورعسل گام برداشته‌ایم. با گردآوری مجموعه‌ای متنوع از عسل‌های مناطق مختلف ایران و ارائه محصولاتی همچون ژل رویال، گرده گل و بره‌موم، تلاش کرده‌ایم دنیایی متنوع از طعم‌ها و ویژگی‌های منحصربه‌فرد طبیعت را در اختیار شما قرار دهیم. کیفیت محصولات، آزمایش و بررسی پیش از عرضه و همراهی کارشناسان ما، بخشی از تعهد باباخُرم به اعتماد و رضایت شماست.",
       "cta": {
-        "type": "PRODUCTS_PAGE",
-        "label": "مشاهده محصولات ما"
+        "type": "ABOUT_PAGE",
+        "label": "بیشتر"
       },
       "imagePosition": "LEFT",
       "theme": "GREEN"
     },
-    "updatedAt": "2026-11-10T14:19:26.485Z"
-  },
-  {
-    "id": "sec_overlay_3",
-    "type": "FULL_IMAGE_OVERLAY",
-    "template": "overlay-center",
-    "status": "ACTIVE",
-    "sortOrder": 3,
-    "background": "NONE",
-    "internalName": "بنر اصالت و برداشت طبیعی کوهستان",
-    "content": {
-      "type": "FULL_IMAGE_OVERLAY",
-      "template": "overlay-center",
-      "schemaVersion": 1,
-      "image": {
-        "url": "/images/bees-banner.jpg",
-        "alt": "برداشت خالص و طبیعی عسل باباخُرم"
-      },
-      "kicker": "اصالت شهد کوهستان",
-      "heading": "عسل واقعی، برداشت مستقیم از کندوهای دامنه‌های سبلان و سهند",
-      "body": "تمامی محصولات ما بدون واسطه، به صورت کاملاً خام و دست‌نخورده از دل مراتع بکر کوهستانی بسته‌بندی شده و عطر و خواص طبیعی گیاهان را حفظ می‌کنند.",
-      "cta": {
-        "type": "CONTACT_PAGE",
-        "label": "ارتباط و مشاوره خرید"
-      },
-      "theme": "GOLD"
-    },
-    "updatedAt": "2026-11-10T14:19:26.486Z"
-  },
-  {
-    "id": "sec_gallery_4",
-    "type": "TEXT_GALLERY",
-    "template": "text-gallery-default",
-    "status": "ACTIVE",
-    "sortOrder": 4,
-    "background": "NONE",
-    "internalName": "گالری ویژگی‌ها و خواص درمانی",
-    "content": {
-      "type": "TEXT_GALLERY",
-      "template": "text-gallery-default",
-      "schemaVersion": 1,
-      "kicker": "تنوع اقلیمی و شفابخشی",
-      "title": "طعم اصیل گونه‌های گیاهی گوناگون",
-      "body": "از کوهپایه‌های پوشیده از آویشن دامنه‌های سبلان تا جنگل‌های بلوط و گون قره‌داغ، هر شیشه از عسل باباخُرم راوی عطر و خواص گل‌های منحصر‌به‌فرد یک اقلیم خاص است.\n\nرنگ، غلظت و طعم هر عسل بازتاب مستقیم شهد گیاهان همان فصل برداشت است.",
-      "cta": {
-        "type": "PRODUCTS_PAGE",
-        "label": "شناخت انواع عسل"
-      },
-      "images": [
-        {
-          "url": "/images/honey-jar.jpg",
-          "alt": "شیشه عسل طبیعی باباخُرم"
-        },
-        {
-          "url": "/images/recipe-1.jpg",
-          "alt": "عسل خام کوهستان"
-        },
-        {
-          "url": "/images/recipe-2.jpg",
-          "alt": "عسل آویشن طبیعی"
-        }
-      ]
-    },
-    "updatedAt": "2026-11-10T14:19:26.486Z"
-  },
-  {
-    "id": "sec_carousel_5",
-    "type": "CARD_CAROUSEL",
-    "template": "carousel-cards",
-    "status": "ACTIVE",
-    "sortOrder": 6,
-    "background": "WOOD",
-    "internalName": "گردونه دسرهای عسل (روی بافت چوب)",
-    "content": {
-      "type": "CARD_CAROUSEL",
-      "template": "carousel-cards",
-      "schemaVersion": 1,
-      "title": "ترکیبات و دسرهای سلامت‌بخش با عسل",
-      "source": "RECIPES",
-      "maxItems": 12,
-      "cta": {
-        "type": "RECIPES_PAGE",
-        "label": "مشاهده تمام دستورها"
-      }
-    },
-    "updatedAt": "2026-11-10T14:19:26.487Z"
+    "updatedAt": "2026-12-02T00:00:00.000Z"
   },
   {
     "id": "sec_carousel_products",
     "type": "CARD_CAROUSEL",
     "template": "carousel-cards",
     "status": "ACTIVE",
-    "sortOrder": 5,
+    "sortOrder": 3,
     "background": "WOOD",
-    "internalName": "گردونه محصولات ممتاز عسل (روی بافت چوب)",
+    "internalName": "شبکه محصولات ممتاز عسل (روی بافت چوب)",
     "content": {
       "type": "CARD_CAROUSEL",
       "template": "carousel-cards",
@@ -221,43 +136,65 @@
         "label": "مشاهده همه محصولات"
       }
     },
-    "updatedAt": "2026-11-10T14:19:26.487Z"
+    "updatedAt": "2026-12-02T00:00:00.000Z"
+  },
+  {
+    "id": "sec_carousel_5",
+    "type": "CARD_CAROUSEL",
+    "template": "carousel-cards",
+    "status": "ACTIVE",
+    "sortOrder": 4,
+    "background": "WOOD",
+    "internalName": "گردونه رسپی با عسل (روی بافت چوب)",
+    "content": {
+      "type": "CARD_CAROUSEL",
+      "template": "carousel-cards",
+      "schemaVersion": 1,
+      "title": "رسپی با عسل",
+      "source": "RECIPES",
+      "maxItems": 12,
+      "cta": {
+        "type": "RECIPES_PAGE",
+        "label": "مشاهده تمام دستورها"
+      }
+    },
+    "updatedAt": "2026-12-02T00:00:00.000Z"
   },
   {
     "id": "sec_blog_6",
     "type": "IMAGE_TEXT",
     "template": "image-text-circle",
     "status": "ACTIVE",
-    "sortOrder": 7,
+    "sortOrder": 5,
     "background": "WOOD",
-    "internalName": "وبلاگ و فرهنگ عسل طبیعی (روی بافت چوب - ادغام با ۵)",
+    "internalName": "فرآیند رس بستن یا کریستالیزه شدن عسل",
     "content": {
       "type": "IMAGE_TEXT",
       "template": "image-text-circle",
       "schemaVersion": 1,
       "image": {
-        "url": "/images/blog-honey.jpg",
-        "alt": "فواید عسل خام و آنزیم‌های فعال"
+        "url": "/images/products/astragalus.webp",
+        "alt": "فرآیند رس بستن یا کریستالیزه شدن عسل"
       },
       "kicker": "دانش عسل و سلامت",
-      "title": "چرا عسل حرارت‌ندیده برای بدن حیاتی است؟",
-      "body": "حرارت‌دادن عسل برای شفاف‌سازی تجاری، آنزیم دیاستاز و اینورتاز را به طور کامل از بین می‌برد. عسل خام باباخُرم مستقیماً از صافی توری عبور کرده و تمام آنزیم‌ها و گرده‌های مغذی آن حفظ شده است.",
+      "title": "فرآیند رس بستن یا کریستالیزه شدن عسل",
+      "body": "چرا برخی عسل‌ها زود سفت می‌شوند و برخی سال‌ها روان می‌مانند؟ آیا رس بستن نشانه تقلب است یا اصالت؟ با علم فیزیکوشیمی عسل، تفاوت عسل‌های روان و رس‌بسته و روش ایمن مایع کردن آن بدون آسیب به آنزیم‌ها آشنا شوید.",
       "cta": {
         "type": "INTERNAL_PATH",
-        "path": "/magazine",
+        "path": "/magazine/crystallization",
         "label": "مطالعه در مجله علمی"
       },
       "imagePosition": "RIGHT",
       "theme": "ORANGE"
     },
-    "updatedAt": "2026-11-26T12:00:00.000Z"
+    "updatedAt": "2026-12-02T00:00:00.000Z"
   },
   {
     "id": "sec_faq_8",
     "type": "FAQ_SECTION",
     "template": "faq-default",
     "status": "ACTIVE",
-    "sortOrder": 8,
+    "sortOrder": 6,
     "background": "NONE",
     "internalName": "سوالات متداول مشتریان",
     "content": {
@@ -265,6 +202,6 @@
       "template": "faq-default",
       "schemaVersion": 1
     },
-    "updatedAt": "2026-11-26T12:00:00.000Z"
+    "updatedAt": "2026-12-02T00:00:00.000Z"
   }
 ]

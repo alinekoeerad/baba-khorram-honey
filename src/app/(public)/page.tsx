@@ -15,8 +15,9 @@ import { WoodBackground } from '@/components/ui/wood-background';
 import { WoodGroup } from '@/components/ui/wood-group';
 import { Container } from '@/components/ui/container';
 import { HeroSlider } from '@/components/public/hero-slider';
-import { RecipeCarousel } from '@/components/public/recipe-carousel';
+import { RecipeCarousel, ThreeRecipeCarousels } from '@/components/public/recipe-carousel';
 import { ProductCarousel } from '@/components/public/product-carousel';
+import { ProductGridSection } from '@/components/public/product-grid-section';
 import { DynamicSectionRenderer } from '@/components/public/dynamic-section-renderer';
 import { ArtisanHeritageShowcase } from '@/components/public/artisan-heritage-showcase';
 import { HoneyFinder } from '@/components/public/honey-finder';
@@ -73,7 +74,7 @@ export default async function HomePage() {
   }
 
   try {
-    const recipesRes = await getPublicRecipes({ take: 12 });
+    const recipesRes = await getPublicRecipes({ take: 48 });
     dbRecipes = recipesRes.recipes || recipesRes.items || (Array.isArray(recipesRes) ? recipesRes : []);
   } catch {
     dbRecipes = [];
@@ -216,32 +217,13 @@ export default async function HomePage() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
       />
-      {/* 1. Hero Section (Slideshow with Blur-Fade & Ken Burns Zoom, NO buttons, NO dots) */}
+      {/* 1. Hero Section */}
       <HeroSlider />
 
-      {/* 2. Feature 1: Beekeeping (Static image, NO hover zoom animation, NO white frame/border) */}
-      <section className="py-14 sm:py-20 lg:py-24 bg-white" aria-labelledby="beekeeping-heading">
+      {/* 2. Brand Intro Section */}
+      <section className="py-14 sm:py-20 lg:py-24 bg-white" aria-labelledby="brand-intro-heading">
         <Container>
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 sm:gap-10 lg:gap-14 items-center">
-            {/* Text block (7 cols) */}
-            <div className="lg:col-span-7 space-y-5 sm:space-y-6 text-right">
-              <h2
-                id="beekeeping-heading"
-                className="text-2xl sm:text-4xl lg:text-5xl font-black text-[#2E6930] leading-snug sm:leading-normal"
-              >
-                تجلیل از صنعت زنبورداری
-              </h2>
-              <p className="text-sm sm:text-base lg:text-lg text-[#332115] leading-loose text-justify font-bold">
-                شورای ملی عسل متعهد به اشتراک‌گذاری داستان‌های الهام‌بخش زنبورداران و تولیدکنندگان عسل از سراسر جهان است؛ با تأکید ویژه بر تأثیر شگرف و مثبتی که صنعت زنبورداری بر توسعه جوامع محلی، سلامت محیط‌زیست و تضمین امنیت چرخه غذایی ما بر جای می‌گذارد.
-              </p>
-              <div className="pt-2">
-                <PillButton variant="green" size="lg" href="/products">
-                  کسب اطلاعات بیشتر
-                </PillButton>
-              </div>
-            </div>
-
-            {/* Image block (5 cols) */}
             <div className="lg:col-span-5 flex justify-center">
               <div className="w-full max-w-md lg:max-w-none overflow-hidden rounded-none shadow-md">
                 <img
@@ -254,62 +236,20 @@ export default async function HomePage() {
                 />
               </div>
             </div>
-          </div>
-        </Container>
-      </section>
 
-      {/* 3. Feature Showcase: Artisan Heritage & High-Altitude Beekeeping (SEC-05) */}
-      <ArtisanHeritageShowcase />
-
-      {/* 4. Feature 3: Versatility of Honey */}
-      <section className="py-14 sm:py-20 lg:py-28 bg-white overflow-hidden" aria-labelledby="versatility-heading">
-        <Container>
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 sm:gap-12 lg:gap-16 items-center">
-            {/* Visual Swapped Image (5 cols) */}
-            <div className="lg:col-span-5 flex justify-center relative">
-              <div className="relative w-64 sm:w-80 lg:w-88 flex items-center justify-center">
-                <img
-                  src="/images/blog-honey.jpg"
-                  alt="ظروف شیشه‌ای زیبا، موم زنبور و عسل طلایی در سینی چوبی سنتی"
-                  className="w-full h-auto object-contain drop-shadow-2xl z-10"
-                  loading="lazy"
-                  width={420}
-                  height={420}
-                />
-                <img
-                  src="/images/figure-image-right@2x.webp"
-                  alt=""
-                  aria-hidden="true"
-                  className="absolute -bottom-4 left-0 sm:-left-6 w-24 sm:w-36 h-auto opacity-90 z-20 pointer-events-none"
-                  loading="lazy"
-                  width={140}
-                  height={140}
-                />
-              </div>
-            </div>
-
-            {/* Text Wrap (7 cols) */}
-            <div className="lg:col-span-7 space-y-4 sm:space-y-5 text-right">
-              <div className="text-amber-500 flex items-center gap-2" aria-hidden="true">
-                <svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor">
-                  <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z" />
-                </svg>
-              </div>
-              <div className="text-lg sm:text-2xl font-black text-[#382A20]">
-                تنها ماده‌ای که از عهده
-              </div>
+            <div className="lg:col-span-7 space-y-5 sm:space-y-6 text-right">
               <h2
-                id="versatility-heading"
-                className="text-2xl sm:text-4xl lg:text-6xl font-black text-[#C86A00] leading-snug sm:leading-normal"
+                id="brand-intro-heading"
+                className="text-2xl sm:text-4xl lg:text-5xl font-black text-[#2E6930] leading-snug sm:leading-normal"
               >
-                هر کاری برمی‌آید
+                تنوعی از دل طبیعت، تعهدی به کیفیت و اعتماد
               </h2>
-              <p className="text-sm sm:text-base lg:text-lg text-[#332115] leading-loose text-justify font-bold">
-                عسل یک دستورالعمل تک‌مؤلفه‌ای و شگفت‌انگیز است که مستقیماً توسط زنبورها، شکوفه‌های گل و خودِ مادر طبیعت خلق شده است؛ بدون افزودنی، بدون دخالت مصنوعی و سرشار از آنتی‌اکسیدان‌ها و مواد معدنی حیاتی.
+              <p className="text-sm sm:text-base lg:text-lg text-[#4A423A] leading-loose text-justify font-medium">
+                با نزدیک به یک دهه تجربه، عشق به کیفیت و احترام به انتخاب شما، در مسیر عرضه عسل و فرآورده‌های زنبورعسل گام برداشته‌ایم. با گردآوری مجموعه‌ای متنوع از عسل‌های مناطق مختلف ایران و ارائه محصولاتی همچون ژل رویال، گرده گل و بره‌موم، تلاش کرده‌ایم دنیایی متنوع از طعم‌ها و ویژگی‌های منحصربه‌فرد طبیعت را در اختیار شما قرار دهیم. کیفیت محصولات، آزمایش و بررسی پیش از عرضه و همراهی کارشناسان ما، بخشی از تعهد باباخُرم به اعتماد و رضایت شماست.
               </p>
               <div className="pt-2">
-                <PillButton variant="gold" size="lg" href="/products">
-                  شناخت بیشتر عسل
+                <PillButton variant="green" size="lg" href="/about">
+                  بیشتر
                 </PillButton>
               </div>
             </div>
@@ -317,34 +257,27 @@ export default async function HomePage() {
         </Container>
       </section>
 
-      {/* 5. Interactive Honey Finder Widget (SEC-04) */}
-      {displayProducts.length > 0 && <HoneyFinder products={displayProducts} />}
-
-      {/* 
-        Consecutive Wood Sections (6, 7, 8):
-        Seamless merging via WoodGroup with no seams or duplicate backgrounds!
-      */}
+      {/* Consecutive Wood Sections: Products Grid, 3 Recipe Carousels, Crystallization */}
       <WoodGroup>
-        {/* 6. Recipe Showcase */}
-        {displayRecipes.length > 0 && (
-          <RecipeCarousel recipes={displayRecipes as any} noBackground={true} />
-        )}
-
-        {/* 7. Products Showcase */}
+        {/* 3. Honey Products 4-Column Grid */}
         {displayProducts.length > 0 && (
-          <ProductCarousel products={displayProducts as any} noBackground={true} />
+          <ProductGridSection products={displayProducts as any} noBackground={true} />
         )}
 
-        {/* 8. Blog Section: Honey Month with Warm Ivory / Gold Contrast */}
-        <section className="py-14 sm:py-20 lg:py-28 border-none overflow-hidden" aria-labelledby="blog-heading">
+        {/* 4. Three Separate Recipe Carousels (Breakfasts, Desserts, Drinks) */}
+        {displayRecipes.length > 0 && (
+          <ThreeRecipeCarousels recipes={displayRecipes as any} noBackground={true} />
+        )}
+
+        {/* 5. Honey Crystallization Section */}
+        <section className="py-14 sm:py-20 lg:py-28 border-none overflow-hidden" aria-labelledby="crystallization-heading">
           <Container>
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 sm:gap-12 lg:gap-16 items-center">
-              {/* Circular Framed Image */}
               <div className="lg:col-span-5 flex justify-center">
                 <div className="w-56 h-56 sm:w-80 sm:h-80 lg:w-92 lg:h-92 rounded-full overflow-hidden border-4 sm:border-8 border-white shadow-2xl">
                   <img
-                    src="/images/honey-jar.jpg"
-                    alt="شیشه عسل طبیعی کهربایی شفاف با قاشق چوبی مخصوص عسل"
+                    src="/images/products/astragalus.webp"
+                    alt="فرآیند رس بستن یا کریستالیزه شدن عسل"
                     className="w-full h-full object-cover object-center rounded-full"
                     loading="lazy"
                     width={350}
@@ -353,23 +286,22 @@ export default async function HomePage() {
                 </div>
               </div>
 
-              {/* Text Wrap with High Contrast Warm Ivory & Amber */}
               <div className="lg:col-span-7 space-y-4 sm:space-y-6 text-right">
                 <div className="text-xs sm:text-base font-black text-[#B45309] tracking-widest uppercase drop-shadow-xs">
-                  وبلاگ و دانستنی‌ها
+                  دانش عسل و سلامت
                 </div>
                 <h2
-                  id="blog-heading"
+                  id="crystallization-heading"
                   className="text-2xl sm:text-4xl lg:text-5xl font-black text-[#2B2017] leading-snug sm:leading-normal drop-shadow-xs"
                 >
-                  ماه ملی عسل (HONEY MONTH)
+                  فرآیند رس بستن یا کریستالیزه شدن عسل
                 </h2>
                 <p className="text-sm sm:text-base lg:text-lg text-[#5C5248] font-medium leading-loose text-justify">
-                  چه می‌شد اگر شیرین‌کننده دلخواه شما، چیزی فراتر از صرفاً یک ماده شیرین بود؟ عسل با خود شیرینی اصیل، طعمی متمایز و بافتی بی‌همتا را به قلب آشپزخانه شما می‌آورد؛ و این فقط آغاز یک سفر خوش‌طعم است. در این ماه ملی عسل، تمامی دلایل فوق‌العاده برای حضور عسل در پخت‌وپز روزمره را با هم جشن می‌گیریم.
+                  چرا برخی عسل‌ها زود سفت می‌شوند و برخی سال‌ها روان می‌مانند؟ آیا رس بستن نشانه تقلب است یا اصالت؟ با علم فیزیکوشیمی عسل، تفاوت عسل‌های روان و رس‌بسته و روش ایمن مایع کردن آن بدون آسیب به آنزیم‌ها آشنا شوید.
                 </p>
                 <div className="pt-2">
-                  <PillButton variant="gold" size="lg" href="/recipes">
-                    مطالعه مقالات و دستورها
+                  <PillButton variant="orange" size="lg" href="/magazine/crystallization">
+                    مطالعه در مجله علمی
                   </PillButton>
                 </div>
               </div>
@@ -378,10 +310,7 @@ export default async function HomePage() {
         </section>
       </WoodGroup>
 
-      {/* 9. Customer Reviews & Social Proof Testimonials (SEC-03) */}
-      <TestimonialsSection />
-
-      {/* 10. Honey FAQ Accordion Section (SEC-02) */}
+      {/* 6. Honey FAQ Accordion Section */}
       <FaqSection />
     </div>
   );

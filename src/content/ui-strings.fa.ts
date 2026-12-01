@@ -15,7 +15,7 @@ export const uiStringsFa = {
   navigation: {
     home: 'صفحه اصلی',
     products: 'محصولات ما',
-    recipes: 'دسرهای عسل',
+    recipes: 'رسپی با عسل',
     contact: 'ارتباط با ما',
     search: 'جستجو',
     cart: 'سبد خرید',

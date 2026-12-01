@@ -26,13 +26,13 @@ describe('Media URL & Fallback Normalization', () => {
     expect(resolveAssetUrl(null, DEFAULT_RECIPE_IMAGE)).toBe(DEFAULT_RECIPE_IMAGE);
   });
 
-  it('normalizes entity media identically for preview and public views', () => {
+  it('keeps mainImage and imageUrl null when no image is selected (never injects fake sample photos)', () => {
     const recipeNoImage = normalizeEntityMediaForView(
       { id: '1', slug: 'new-recipe', nameFa: 'دستور جدید', mainImage: null },
       'recipe'
     );
-    expect(recipeNoImage.imageUrl).toBe(DEFAULT_RECIPE_IMAGE);
-    expect(recipeNoImage.mainImage.url).toBe(DEFAULT_RECIPE_IMAGE);
+    expect(recipeNoImage.imageUrl).toBeNull();
+    expect(recipeNoImage.mainImage).toBeNull();
 
     const productWithStorageKey = normalizeEntityMediaForView(
       { id: '2', slug: 'thyme', nameFa: 'عسل آویشن', mainImage: { storageKey: 'uploads/thyme.webp' } },
@@ -45,6 +45,7 @@ describe('Media URL & Fallback Normalization', () => {
       { id: '3', slug: 'new-prod', nameFa: 'محصول جدید', mainImage: null },
       'product'
     );
-    expect(productNoImage.imageUrl).toBe(DEFAULT_PRODUCT_IMAGE);
+    expect(productNoImage.imageUrl).toBeNull();
+    expect(productNoImage.mainImage).toBeNull();
   });
 });

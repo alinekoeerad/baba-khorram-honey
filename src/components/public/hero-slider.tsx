@@ -119,8 +119,8 @@ const FOCAL_POINT_STYLE: Record<string, string> = {
 
 export function HeroSlider({
   images,
-  title = 'عسل خالص و طبیعی باباخُرم',
-  subtitle = 'برداشت مستقیم از بهترین مراتع ییلاقی ارسباران، با حفظ ۱۰۰٪ خواص زیستی و دارویی',
+  title = 'عسل باباخُرم',
+  subtitle = '',
 }: HeroSliderProps) {
   const [isMobile, setIsMobile] = useState<boolean | null>(null);
   const [currentSlide, setCurrentSlide] = useState(0);
@@ -249,8 +249,8 @@ export function HeroSlider({
         })}
       </div>
 
-      {/* Hero Content (Strictly Title, Subtitle, and Two Primary Buttons) */}
-      <div className="relative z-20 max-w-4xl mx-auto text-white space-y-6 sm:space-y-8">
+      {/* Hero Content (Title only per client request) */}
+      <div className="relative z-20 max-w-4xl mx-auto text-white space-y-4">
         <h1
           id="hero-heading"
           className="hero-title-white text-3xl sm:text-5xl lg:text-7xl font-black !text-white leading-snug sm:leading-normal"
@@ -273,16 +273,6 @@ export function HeroSlider({
             {subtitle}
           </p>
         )}
-
-        {/* Call to action buttons */}
-        <div className="pt-2 sm:pt-4 flex flex-col sm:flex-row items-center justify-center gap-4">
-          <PillButton variant="gold" size="lg" href="/products" className="shadow-2xl font-black text-base px-8 py-3.5">
-            خرید عسل طبیعی و خام
-          </PillButton>
-          <PillButton variant="orange" size="lg" href="/recipes" className="font-bold text-base px-6 py-3.5 shadow-xl">
-            دستورهای اختصاصی عسل
-          </PillButton>
-        </div>
       </div>
     </section>
   );

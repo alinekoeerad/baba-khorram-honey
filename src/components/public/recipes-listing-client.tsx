@@ -49,15 +49,20 @@ export function RecipesListingClient({
   totalCount,
   categories,
   selectedCategorySlug = '',
-  selectedServing = 'cold',
+  selectedServing,
   initialQuery = '',
 }: RecipesListingClientProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
 
+  const visibleCategories = useMemo(
+    () => categories.filter((c) => c.slug !== 'cake-and-pastry' && !c.name.includes('کیک و شیرینی')),
+    [categories]
+  );
+
   const [searchTerm, setSearchTerm] = useState(initialQuery);
   const [activeCategory, setActiveCategory] = useState(selectedCategorySlug);
-  const [serving, setServing] = useState<'cold' | 'hot'>(selectedServing);
+  const [serving, setServing] = useState<'cold' | 'hot' | undefined>(selectedServing);
   const [items, setItems] = useState<RecipeCardViewModel[]>(initialItems);
   const [cursor, setCursor] = useState<RecipeCursor | null>(initialCursor);
   const [hasMore, setHasMore] = useState(initialHasMore);
@@ -66,6 +71,11 @@ export function RecipesListingClient({
   const [isPending, startTransition] = useTransition();
 
   const initialBatchCount = 12;
+
+  const isDrinksCategory = useMemo(() => {
+    const cat = visibleCategories.find((c) => c.slug === activeCategory);
+    return activeCategory === 'drinks' || activeCategory === 'drink' || Boolean(cat?.name?.includes('نوشیدنی'));
+  }, [activeCategory, visibleCategories]);
 
   useEffect(() => {
     setItems(initialItems);
@@ -82,18 +92,18 @@ export function RecipesListingClient({
 
   // Save to client cache on receive
   useEffect(() => {
-    const cacheKey = `${activeCategory || 'all'}_${serving}`;
+    const cacheKey = `${activeCategory || 'all'}_${isDrinksCategory ? serving || 'cold' : 'all'}`;
     if (items.length > 0 && !searchTerm) {
       recipeListingCache.set(cacheKey, { items, cursor, hasMore });
     }
-  }, [items, cursor, hasMore, activeCategory, serving, searchTerm]);
+  }, [items, cursor, hasMore, activeCategory, serving, isDrinksCategory, searchTerm]);
 
 
-  const updateUrlParams = (newCategory?: string, newServing?: 'cold' | 'hot', newQ?: string) => {
+  const updateUrlParams = (newCategory?: string, newServing?: 'cold' | 'hot' | null, newQ?: string) => {
     const params = new URLSearchParams(searchParams?.toString() ?? '');
 
     const cat = newCategory !== undefined ? newCategory : activeCategory;
-    const srv = newServing !== undefined ? newServing : serving;
+    const srv = newServing === null ? undefined : newServing !== undefined ? newServing : serving;
     const q = newQ !== undefined ? newQ : searchTerm;
 
     if (cat && cat !== 'all' && cat !== 'همه') {
@@ -104,6 +114,8 @@ export function RecipesListingClient({
 
     if (srv) {
       params.set('serving', srv);
+    } else {
+      params.delete('serving');
     }
 
     if (q && q.trim().length > 0) {
@@ -130,8 +142,17 @@ export function RecipesListingClient({
 
   const handleCategoryClick = (categorySlug: string) => {
     setActiveCategory(categorySlug);
+    const matchedCat = visibleCategories.find((c) => c.slug === categorySlug);
+    const nextIsDrinks =
+      categorySlug === 'drinks' ||
+      categorySlug === 'drink' ||
+      Boolean(matchedCat?.name?.includes('نوشیدنی'));
+
+    const nextServing: 'cold' | 'hot' | null = nextIsDrinks ? (serving || 'cold') : null;
+    setServing(nextServing ?? undefined);
+
     if (!searchTerm.trim()) {
-      const cacheKey = `${categorySlug || 'all'}_${serving}`;
+      const cacheKey = `${categorySlug || 'all'}_${nextServing || 'all'}`;
       if (recipeListingCache.has(cacheKey)) {
         const cached = recipeListingCache.get(cacheKey)!;
         setItems(cached.items);
@@ -139,7 +160,7 @@ export function RecipesListingClient({
         setHasMore(cached.hasMore);
       }
     }
-    updateUrlParams(categorySlug, undefined, undefined);
+    updateUrlParams(categorySlug, nextServing, undefined);
   };
 
   const handleServingToggle = (newServing: 'cold' | 'hot') => {
@@ -161,7 +182,7 @@ export function RecipesListingClient({
     try {
       const res = await loadMoreRecipesAction({
         categorySlug: activeCategory || undefined,
-        serving,
+        serving: isDrinksCategory ? (serving || 'cold') : undefined,
         q: searchTerm.trim() || undefined,
         cursor,
         skip: cursor ? undefined : items.length,
@@ -208,7 +229,7 @@ export function RecipesListingClient({
       });
     }
 
-    if (serving) {
+    if (isDrinksCategory && serving) {
       list = list.filter((item: any) => {
         return matchesServingFilter(item.servingTypes, serving.toUpperCase() as 'COLD' | 'HOT');
       });
@@ -223,7 +244,7 @@ export function RecipesListingClient({
     }
 
     return list;
-  }, [items, activeCategory, serving, searchTerm]);
+  }, [items, activeCategory, isDrinksCategory, serving, searchTerm]);
 
   // Responsive grid columns detection (sm: 2, md: 3, lg: 4, xl: 5)
   const gridColumns = useGridColumns({
@@ -255,7 +276,7 @@ export function RecipesListingClient({
             type="text"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            placeholder="جستجو در دسرهای عسل باباخُرم..."
+            placeholder="جستجو در رسپی با عسل باباخُرم..."
             className="w-full h-12 pr-11 pl-10 rounded-none bg-[#FAF6EE] border border-[#DFD3C3] text-[#3F2A1D] placeholder-[#7A6553] text-sm sm:text-base focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#D9A441]/40 focus:border-[#C58A2A] transition-all shadow-xs"
             dir="rtl"
           />
@@ -272,33 +293,35 @@ export function RecipesListingClient({
           )}
         </div>
 
-        {/* Cold / Hot Serving Toggle */}
-        <div className="flex items-center justify-center">
-          <div className="inline-flex p-1.5 rounded-none bg-[#F5EFE6] border border-[#DFD3C3] shadow-xs">
-            <button
-              type="button"
-              onClick={() => handleServingToggle('cold')}
-              className={`px-6 py-2 rounded-none text-xs sm:text-sm font-bold transition-all cursor-pointer ${
-                serving === 'cold'
-                  ? 'bg-[#D9A441] text-[#2E1F14] shadow-sm font-black'
-                  : 'text-[#5C3A21] hover:text-[#3F2A1D]'
-              }`}
-            >
-              سرو سرد (خنک و تابستانی)
-            </button>
-            <button
-              type="button"
-              onClick={() => handleServingToggle('hot')}
-              className={`px-6 py-2 rounded-none text-xs sm:text-sm font-bold transition-all cursor-pointer ${
-                serving === 'hot'
-                  ? 'bg-[#C58A2A] text-white shadow-sm font-black'
-                  : 'text-[#5C3A21] hover:text-[#3F2A1D]'
-              }`}
-            >
-              سرو گرم (دمنوش و چای)
-            </button>
+        {/* Cold / Hot Serving Toggle (Only shown in Drinks tab) */}
+        {isDrinksCategory && (
+          <div className="flex items-center justify-center">
+            <div className="inline-flex p-1.5 rounded-none bg-[#F5EFE6] border border-[#DFD3C3] shadow-xs">
+              <button
+                type="button"
+                onClick={() => handleServingToggle('cold')}
+                className={`px-6 py-2 rounded-none text-xs sm:text-sm font-bold transition-all cursor-pointer ${
+                  (serving || 'cold') === 'cold'
+                    ? 'bg-[#D9A441] text-[#2E1F14] shadow-sm font-black'
+                    : 'text-[#5C3A21] hover:text-[#3F2A1D]'
+                }`}
+              >
+                سرو سرد (خنک و تابستانی)
+              </button>
+              <button
+                type="button"
+                onClick={() => handleServingToggle('hot')}
+                className={`px-6 py-2 rounded-none text-xs sm:text-sm font-bold transition-all cursor-pointer ${
+                  serving === 'hot'
+                    ? 'bg-[#C58A2A] text-white shadow-sm font-black'
+                    : 'text-[#5C3A21] hover:text-[#3F2A1D]'
+                }`}
+              >
+                سرو گرم (دمنوش و چای)
+              </button>
+            </div>
           </div>
-        </div>
+        )}
 
         {/* Category Chips ("همه" + active categories) */}
         <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3 pt-1">
@@ -313,7 +336,7 @@ export function RecipesListingClient({
           >
             همه دستورها
           </button>
-          {categories.map((cat) => (
+          {visibleCategories.map((cat) => (
             <button
               key={cat.id}
               type="button"
@@ -329,15 +352,17 @@ export function RecipesListingClient({
           ))}
         </div>
 
-        {/* Centered Divider with Serving Label per Brief Section 8 & 9 */}
-        <div className="relative flex items-center justify-center my-6">
-          <div className="absolute inset-0 flex items-center" aria-hidden="true">
-            <div className="w-full border-t border-[#DFD3C3]" />
+        {/* Centered Divider with Serving Label (Only shown in Drinks tab) */}
+        {isDrinksCategory && (
+          <div className="relative flex items-center justify-center my-6">
+            <div className="absolute inset-0 flex items-center" aria-hidden="true">
+              <div className="w-full border-t border-[#DFD3C3]" />
+            </div>
+            <div className="relative px-6 py-1.5 bg-[#FAF6EE] border border-[#D9A441]/50 text-[#5C3A21] font-black text-xs sm:text-sm shadow-xs">
+              {serving === 'hot' ? 'سرو گرم (دمنوش و چای مقوی)' : 'سرو سرد (نوشیدنی و دسر خنک)'}
+            </div>
           </div>
-          <div className="relative px-6 py-1.5 bg-[#FAF6EE] border border-[#D9A441]/50 text-[#5C3A21] font-black text-xs sm:text-sm shadow-xs">
-            {serving === 'hot' ? 'سرو گرم (دمنوش و چای مقوی)' : 'سرو سرد (نوشیدنی و دسر خنک)'}
-          </div>
-        </div>
+        )}
       </div>
 
       {/* 2. Results Container */}

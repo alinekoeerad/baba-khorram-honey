@@ -24,6 +24,7 @@ import {
   ChevronLeft,
   X,
   ExternalLink,
+  ImageOff,
 } from 'lucide-react';
 
 export interface GallerySlide {
@@ -106,13 +107,16 @@ export function InteractiveMediaGallery({
       });
     }
 
-    if (list.length === 0) {
-      list.push({
-        url: fallbackImageUrl || DEFAULT_PRODUCT_IMAGE,
-        alt: title,
-        width: 800,
-        height: 800,
-      });
+    if (list.length === 0 && fallbackImageUrl) {
+      const normalizedFallback = normalizeStorageKeyUrl(fallbackImageUrl);
+      if (normalizedFallback) {
+        list.push({
+          url: normalizedFallback,
+          alt: title,
+          width: 800,
+          height: 800,
+        });
+      }
     }
 
     return list;
@@ -123,20 +127,23 @@ export function InteractiveMediaGallery({
   const [isMounted, setIsMounted] = useState(false);
   const [failedUrls, setFailedUrls] = useState<Record<string, boolean>>({});
 
-  const safeFallback = fallbackImageUrl || DEFAULT_PRODUCT_IMAGE;
+  const safeFallback = fallbackImageUrl ? normalizeStorageKeyUrl(fallbackImageUrl) : null;
   const getSafeSlideUrl = useCallback(
     (rawUrl?: string) => {
-      if (!rawUrl || failedUrls[rawUrl]) return safeFallback;
+      if (!rawUrl || failedUrls[rawUrl]) {
+        if (safeFallback && !failedUrls[safeFallback]) return safeFallback;
+        return null;
+      }
       return rawUrl;
     },
     [failedUrls, safeFallback]
   );
   const markUrlFailed = useCallback(
     (rawUrl?: string) => {
-      if (!rawUrl || rawUrl === safeFallback) return;
+      if (!rawUrl) return;
       setFailedUrls((prev) => (prev[rawUrl] ? prev : { ...prev, [rawUrl]: true }));
     },
-    [safeFallback]
+    []
   );
 
   useEffect(() => {
@@ -163,6 +170,7 @@ export function InteractiveMediaGallery({
   }, [slides.length, activeIndex]);
 
   const currentSlide = slides[activeIndex] || slides[0];
+  const activeSlideUrl = currentSlide ? getSafeSlideUrl(currentSlide.url) : null;
 
   const handlePrev = useCallback(() => {
     setActiveIndex((prev) => (prev - 1 + slides.length) % slides.length);
@@ -209,30 +217,40 @@ export function InteractiveMediaGallery({
             isDynamic
               ? 'h-[280px] sm:h-[340px] md:h-[400px] lg:h-[440px]'
               : `${aspectClass} max-h-[440px]`
-          } overflow-hidden flex items-center justify-center rounded-none relative group cursor-zoom-in bg-[#FAF8F5]`}
-          onClick={() => setIsLightboxOpen(true)}
-          role="button"
-          tabIndex={0}
-          aria-label="بزرگنمایی تصویر در اندازه اصلی"
+          } overflow-hidden flex items-center justify-center rounded-none relative group ${activeSlideUrl ? 'cursor-zoom-in' : ''} bg-[#FAF8F5]`}
+          onClick={() => {
+            if (activeSlideUrl) setIsLightboxOpen(true);
+          }}
+          role={activeSlideUrl ? 'button' : undefined}
+          tabIndex={activeSlideUrl ? 0 : undefined}
+          aria-label={activeSlideUrl ? 'بزرگنمایی تصویر در اندازه اصلی' : 'تصویر ثبت نشده'}
           onKeyDown={(e) => {
+            if (!activeSlideUrl) return;
             if (e.key === 'Enter' || e.key === ' ') {
               e.preventDefault();
               setIsLightboxOpen(true);
             }
           }}
         >
-          {/* Active Slide Hero Image (LCP Prioritized & Unoptimized to bypass server re-encoding) */}
-          <Image
-            key={currentSlide.id || currentSlide.storageKey || currentSlide.url || activeIndex}
-            src={getSafeSlideUrl(currentSlide.url)}
-            alt={currentSlide.alt || title}
-            width={currentSlide.width ?? 800}
-            height={currentSlide.height ?? 800}
-            unoptimized={true}
-            priority={activeIndex === 0}
-            onError={() => markUrlFailed(currentSlide.url)}
-            className="w-full h-full max-h-full max-w-full object-contain object-center p-2 sm:p-3 transition-transform duration-300 group-hover:scale-102 rounded-none select-none"
-          />
+          {/* Active Slide Hero Image or Clean Empty Placeholder */}
+          {activeSlideUrl ? (
+            <Image
+              key={currentSlide.id || currentSlide.storageKey || currentSlide.url || activeIndex}
+              src={activeSlideUrl}
+              alt={currentSlide.alt || title}
+              width={currentSlide.width ?? 800}
+              height={currentSlide.height ?? 800}
+              unoptimized={true}
+              priority={activeIndex === 0}
+              onError={() => markUrlFailed(currentSlide.url)}
+              className="w-full h-full max-h-full max-w-full object-contain object-center p-2 sm:p-3 transition-transform duration-300 group-hover:scale-102 rounded-none select-none"
+            />
+          ) : (
+            <div className="flex flex-col items-center justify-center p-6 text-center text-[#786455] gap-2 select-none">
+              <ImageOff className="w-10 h-10 text-[#D97706]/50" />
+              <span className="text-xs sm:text-sm font-bold">تصویر ثبت نشده است</span>
+            </div>
+          )}
 
           {/* Featured Badge */}
           {featuredBadge && (
@@ -249,10 +267,12 @@ export function InteractiveMediaGallery({
           )}
 
           {/* Hover Zoom Badge */}
-          <div className="absolute bottom-3 left-3 bg-[#2B2017]/80 hover:bg-[#2B2017] backdrop-blur-xs text-[#FDE68A] text-xs font-bold px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-none flex items-center gap-1.5 border border-[#F59E0B]/40 shadow-sm transition-all z-10 pointer-events-none">
-            <ZoomIn className="w-3.5 h-3.5 text-[#F59E0B]" />
-            <span>بزرگنمایی تصویر</span>
-          </div>
+          {activeSlideUrl && (
+            <div className="absolute bottom-3 left-3 bg-[#2B2017]/80 hover:bg-[#2B2017] backdrop-blur-xs text-[#FDE68A] text-xs font-bold px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-none flex items-center gap-1.5 border border-[#F59E0B]/40 shadow-sm transition-all z-10 pointer-events-none">
+              <ZoomIn className="w-3.5 h-3.5 text-[#F59E0B]" />
+              <span>بزرگنمایی تصویر</span>
+            </div>
+          )}
 
           {/* In-Frame Next/Prev Arrows (if multiple slides) */}
           {slides.length > 1 && (
@@ -304,15 +324,22 @@ export function InteractiveMediaGallery({
                 }`}
                 aria-label={`نمایش تصویر ${toPersianDigits(idx + 1)}`}
               >
-                <Image
-                  src={getSafeSlideUrl(slide.url)}
-                  alt={slide.alt || title}
-                  width={128}
-                  height={128}
-                  unoptimized={true}
-                  onError={() => markUrlFailed(slide.url)}
-                  className="w-full h-full object-contain object-center rounded-none"
-                />
+                {(() => {
+                  const thumbUrl = getSafeSlideUrl(slide.url);
+                  return thumbUrl ? (
+                    <Image
+                      src={thumbUrl}
+                      alt={slide.alt || title}
+                      width={128}
+                      height={128}
+                      unoptimized={true}
+                      onError={() => markUrlFailed(slide.url)}
+                      className="w-full h-full object-contain object-center rounded-none"
+                    />
+                  ) : (
+                    <ImageOff className="w-5 h-5 text-[#786455]/50" />
+                  );
+                })()}
               </button>
             );
           })}
@@ -320,7 +347,7 @@ export function InteractiveMediaGallery({
       )}
 
       {/* Fullscreen Lightbox Modal (Teleported to document.body to escape stacking contexts) */}
-      {isMounted && isLightboxOpen && createPortal(
+      {isMounted && isLightboxOpen && activeSlideUrl && createPortal(
         <div
           className="fixed inset-0 z-[99999] bg-black/92 backdrop-blur-md flex flex-col justify-between items-center p-3 sm:p-6 select-none animate-in fade-in duration-200"
           onClick={() => setIsLightboxOpen(false)}
@@ -345,9 +372,9 @@ export function InteractiveMediaGallery({
             </div>
 
             <div className="flex items-center gap-2 shrink-0">
-              {getSafeSlideUrl(currentSlide.url) && (
+              {activeSlideUrl && (
                 <a
-                  href={getSafeSlideUrl(currentSlide.url)}
+                  href={activeSlideUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="p-1.5 text-stone-400 hover:text-amber-400 hover:bg-stone-800 transition-colors rounded-none"
@@ -390,7 +417,7 @@ export function InteractiveMediaGallery({
             {/* Display High-Res Image Frame */}
             <div className="relative flex items-center justify-center">
               <img
-                src={getSafeSlideUrl(currentSlide.url)}
+                src={activeSlideUrl}
                 alt={currentSlide.alt || title}
                 onError={() => markUrlFailed(currentSlide.url)}
                 className="max-w-[88vw] max-h-[72vh] object-contain rounded-none border-2 border-stone-800 shadow-2xl bg-[#140E0A]"
@@ -435,12 +462,19 @@ export function InteractiveMediaGallery({
                         : 'border-stone-700 opacity-60 hover:opacity-100'
                     }`}
                   >
-                    <img
-                      src={getSafeSlideUrl(s.url)}
-                      alt={s.alt || ''}
-                      onError={() => markUrlFailed(s.url)}
-                      className="w-full h-full object-cover"
-                    />
+                    {(() => {
+                      const lbThumbUrl = getSafeSlideUrl(s.url);
+                      return lbThumbUrl ? (
+                        <img
+                          src={lbThumbUrl}
+                          alt={s.alt || ''}
+                          onError={() => markUrlFailed(s.url)}
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        <ImageOff className="w-4 h-4 text-stone-500 mx-auto" />
+                      );
+                    })()}
                   </button>
                 ))}
               </div>

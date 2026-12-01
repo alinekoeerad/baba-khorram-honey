@@ -362,7 +362,7 @@ export function SearchDrawer({ isOpen, onClose }: SearchDrawerProps) {
               {/* 2. Recipes Suggestions */}
               <div className="space-y-3">
                 <div className="flex items-center justify-between text-xs font-black text-stone-700 border-b border-stone-200 pb-1.5">
-                  <span>دسرهای عسل ({toPersianDigits(totalRecipes)})</span>
+                  <span>رسپی با عسل ({toPersianDigits(totalRecipes)})</span>
                   {totalRecipes > recipes.length && (
                     <Link
                       href={`/recipes?q=${encodeURIComponent(debouncedQuery)}`}

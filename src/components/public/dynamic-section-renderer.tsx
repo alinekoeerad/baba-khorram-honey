@@ -10,8 +10,9 @@ import { WoodBackground } from '@/components/ui/wood-background';
 import { Container } from '@/components/ui/container';
 import { PillButton } from '@/components/ui/pill-button';
 import { HeroSlider } from '@/components/public/hero-slider';
-import { RecipeCarousel } from '@/components/public/recipe-carousel';
+import { RecipeCarousel, ThreeRecipeCarousels } from '@/components/public/recipe-carousel';
 import { ProductCarousel } from '@/components/public/product-carousel';
+import { ProductGridSection } from '@/components/public/product-grid-section';
 import { ArtisanHeritageShowcase } from '@/components/public/artisan-heritage-showcase';
 import { HoneyFinder } from '@/components/public/honey-finder';
 import { TestimonialsSection } from '@/components/public/testimonials-section';
@@ -47,8 +48,8 @@ export function DynamicSectionRenderer({
     const images = Array.isArray(content.images) && content.images.length > 0
       ? content.images
       : [{ url: '/images/hero-1.jpg', alt: '' }];
-    const title = content.title || 'عسل خالص و طبیعی باباخُرم';
-    const subtitle = content.subtitle || 'برداشت مستقیم از بهترین مراتع ییلاقی ارسباران، با حفظ ۱۰۰٪ خواص زیستی و دارویی';
+    const title = content.title || 'عسل باباخُرم';
+    const subtitle = content.subtitle || '';
 
     return (
       <div id={`section-${section.id}`} className="w-full">
@@ -303,7 +304,7 @@ export function DynamicSectionRenderer({
       if (!products || products.length === 0) return null;
       return (
         <div id={`section-${section.id}`}>
-          <ProductCarousel products={products} noBackground={noBackground || isWood} />
+          <ProductGridSection products={products.slice(0, maxItems)} noBackground={noBackground || isWood} />
         </div>
       );
     }
@@ -311,7 +312,7 @@ export function DynamicSectionRenderer({
     if (!recipes || recipes.length === 0) return null;
     return (
       <div id={`section-${section.id}`}>
-        <RecipeCarousel recipes={recipes} noBackground={noBackground || isWood} />
+        <ThreeRecipeCarousels recipes={recipes} noBackground={noBackground || isWood} />
       </div>
     );
   }

@@ -14,6 +14,7 @@
 
 import React from 'react';
 import Link from 'next/link';
+import { Phone } from 'lucide-react';
 import { PublicChannelItem, PublicSiteSettings } from '@/server/queries/settings';
 import { ChannelIcon } from './channel-icon';
 
@@ -68,7 +69,7 @@ export function Footer({ settings, channels, publishedProductSlugs }: FooterProp
               </li>
               <li>
                 <Link href="/recipes" className="text-white hover:text-[#FBBF24] transition-colors">
-                  دستور پخت‌ها و دسرها
+                  رسپی با عسل
                 </Link>
               </li>
               <li>
@@ -79,6 +80,11 @@ export function Footer({ settings, channels, publishedProductSlugs }: FooterProp
               <li>
                 <Link href="/faq" className="text-white hover:text-[#FBBF24] transition-colors">
                   سوالات متداول
+                </Link>
+              </li>
+              <li>
+                <Link href="/about" className="text-white hover:text-[#FBBF24] transition-colors">
+                  درباره ما
                 </Link>
               </li>
               <li>
@@ -214,8 +220,17 @@ export function Footer({ settings, channels, publishedProductSlugs }: FooterProp
             </div>
           </Link>
 
-          {/* Social Links (Authentic honey.com Circle Icon Buttons) */}
-          <div className="flex items-center gap-2.5" aria-label="شبکه‌های اجتماعی">
+          {/* Social Links & Contact Page Shortcut */}
+          <div className="flex flex-wrap items-center justify-center gap-2.5" aria-label="شبکه‌های اجتماعی و تماس">
+            <Link
+              href="/contact"
+              aria-label="تماس با ما"
+              title="تماس با ما"
+              className="h-10 px-4 rounded-full bg-white/10 hover:bg-[#F59E0B] text-white hover:text-[#332115] flex items-center gap-2 text-xs font-black transition-all duration-200 hover:-translate-y-0.5 shadow-xs"
+            >
+              <Phone className="w-4 h-4" />
+              <span>تماس با ما</span>
+            </Link>
             {channels.map((ch) => (
               <a
                 key={ch.id}

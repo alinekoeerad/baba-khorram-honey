@@ -219,9 +219,9 @@ export async function getPublicRecipes(filters: PublicRecipeFilters = {}) {
             `/images/recipes/${r.slug}.webp`,
             `/images/recipes/${r.slug}.jpg`,
           ],
-          DEFAULT_RECIPE_IMAGE
+          null
         )
-      : DEFAULT_RECIPE_IMAGE;
+      : null;
 
     const mainImageUrl =
       normalizeStorageKeyUrl(r.mainImage?.url) ||
@@ -407,9 +407,9 @@ export async function getPublicRecipeBySlug(slug: string) {
             `/images/recipes/${recipe.slug}.webp`,
             `/images/recipes/${recipe.slug}.jpg`,
           ],
-          DEFAULT_RECIPE_IMAGE
+          null
         )
-      : DEFAULT_RECIPE_IMAGE;
+      : null;
 
     const resolvedRecipeImageUrl =
       normalizeStorageKeyUrl((recipe as any).imageUrl) ||
@@ -478,9 +478,9 @@ export async function getPublicRecipeBySlug(slug: string) {
                 `/images/recipes/${r.slug}.webp`,
                 `/images/recipes/${r.slug}.jpg`,
               ],
-              DEFAULT_RECIPE_IMAGE
+              null
             )
-          : DEFAULT_RECIPE_IMAGE;
+          : null;
 
         const relMainImageUrl =
           normalizeStorageKeyUrl(r.mainImage?.url) ||

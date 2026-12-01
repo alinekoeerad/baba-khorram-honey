@@ -13,6 +13,7 @@ import { checkRateLimit } from '@/lib/rate-limit';
 import { db, MediaAssetRecord } from '@/server/db/client';
 import { uiStringsFa } from '@/content/ui-strings.fa';
 import { isMediaAssetReferenced } from '@/server/services/media-reference-tracker';
+import { actionFailure } from '@/server/errors/normalize-error';
 
 export interface MediaActionResult {
   success: boolean;
@@ -80,15 +81,8 @@ export async function uploadMediaAction(formData: FormData): Promise<MediaAction
       success: true,
       data: asset,
     };
-  } catch (err: any) {
-    const errorMsg =
-      err?.message || uiStringsFa.adminMedia.processingError;
-
-    return {
-      success: false,
-      error: errorMsg,
-      status: 400,
-    };
+  } catch (err: unknown) {
+    return actionFailure(err, uiStringsFa.adminMedia.processingError);
   }
 }
 

@@ -143,7 +143,7 @@ export function ProductDetailView({
             <InteractiveMediaGallery
               mainImage={product.mainImage}
               gallery={product.gallery}
-              fallbackImageUrl={(product as any).imageUrl || '/images/honey-jar.jpg'}
+              fallbackImageUrl={(product as any).imageUrl || undefined}
               title={product.nameFa}
               aspectRatio="dynamic"
               featuredBadge={product.isFeatured ? 'منتخب باباخُرم' : null}

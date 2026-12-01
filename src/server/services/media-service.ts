@@ -15,7 +15,7 @@ import os from 'os';
 import crypto from 'crypto';
 import { spawnSync } from 'child_process';
 import { db, MediaAssetRecord } from '@/server/db/client';
-import { getStorageProvider } from '@/server/storage/storage-provider';
+import { getStorageProvider, resolveUploadBaseDir } from '@/server/storage/storage-provider';
 import { uiStringsFa } from '@/content/ui-strings.fa';
 
 export const MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024; // 10 MB
@@ -113,7 +113,7 @@ export async function deletePhysicalImageFile(
   const relativeSubdir = path.dirname(cleanKey); // e.g. '.' or 'recipes'
 
   const targetRoots = [
-    path.join(/*turbopackIgnore: true*/ process.cwd(), process.env.UPLOAD_DIR || 'uploads'),
+    resolveUploadBaseDir(),
     path.join(/*turbopackIgnore: true*/ process.cwd(), 'public', 'uploads'),
   ];
 
@@ -183,9 +183,18 @@ export async function processImage(
   buffer: Buffer,
   filePrefix: string
 ): Promise<ProcessedImageResult> {
-  const uploadDir = path.join(/*turbopackIgnore: true*/ process.cwd(), process.env.UPLOAD_DIR || 'uploads');
+  const uploadDir = resolveUploadBaseDir();
   if (!fs.existsSync(uploadDir)) {
-    fs.mkdirSync(uploadDir, { recursive: true });
+    try {
+      fs.mkdirSync(uploadDir, { recursive: true });
+    } catch (err: any) {
+      if (err?.code === 'EACCES' || err?.code === 'EPERM' || err?.code === 'EROFS') {
+        throw new Error(
+          `عدم دسترسی نوشتن در پوشه آپلود (${uploadDir}). لطفاً دسترسی پوشه یا مقدار UPLOAD_DIR را بررسی کنید.`
+        );
+      }
+      throw err;
+    }
   }
 
   // Ensure filePrefix has unique timestamp to bust browser & Next.js cache
@@ -268,7 +277,12 @@ export async function processImage(
       blurDataUrl,
     };
   } catch (sharpError: any) {
-    if (sharpError.message === uiStringsFa.adminMedia.dimensionTooLarge) {
+    if (
+      sharpError?.message === uiStringsFa.adminMedia.dimensionTooLarge ||
+      sharpError?.code === 'EACCES' ||
+      sharpError?.code === 'EPERM' ||
+      sharpError?.code === 'EROFS'
+    ) {
       throw sharpError;
     }
 

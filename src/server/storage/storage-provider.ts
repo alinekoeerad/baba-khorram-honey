@@ -22,20 +22,33 @@ export interface StorageProvider {
   getPublicUrl(key: string): string;
 }
 
+export function resolveUploadBaseDir(baseDir?: string): string {
+  const targetDir = (baseDir || process.env.UPLOAD_DIR || 'uploads').trim();
+  return path.isAbsolute(targetDir)
+    ? path.normalize(targetDir)
+    : path.resolve(/*turbopackIgnore: true*/ process.cwd(), targetDir);
+}
+
 export class LocalDiskStorage implements StorageProvider {
   private baseDir: string;
 
   constructor(baseDir?: string) {
-    const targetDir = baseDir || process.env.UPLOAD_DIR || 'uploads';
-    this.baseDir = path.isAbsolute(targetDir)
-      ? path.normalize(targetDir)
-      : path.resolve(/*turbopackIgnore: true*/ process.cwd(), targetDir);
+    this.baseDir = resolveUploadBaseDir(baseDir);
     this.ensureDirectory();
   }
 
   private ensureDirectory(): void {
     if (!fs.existsSync(this.baseDir)) {
-      fs.mkdirSync(this.baseDir, { recursive: true });
+      try {
+        fs.mkdirSync(this.baseDir, { recursive: true });
+      } catch (err: any) {
+        if (err?.code === 'EACCES' || err?.code === 'EPERM' || err?.code === 'EROFS') {
+          throw new Error(
+            `عدم دسترسی نوشتن در پوشه آپلود (${this.baseDir}). لطفاً دسترسی پوشه یا مقدار UPLOAD_DIR را بررسی کنید.`
+          );
+        }
+        throw err;
+      }
     }
   }
 

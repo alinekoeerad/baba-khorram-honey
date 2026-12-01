@@ -1,5 +1,6 @@
 import fs from 'fs';
 import path from 'path';
+import { resolveUploadBaseDir } from '@/server/storage/storage-provider';
 
 /**
  * Checks whether a local `/images/...` or `/uploads/...` URL actually exists on disk
@@ -20,10 +21,7 @@ export function localMediaFileExists(publicUrl: string | null | undefined): bool
 
   if (relative.startsWith('uploads/')) {
     const uploadRel = relative.replace(/^uploads\//, '');
-    const uploadBaseRaw = process.env.UPLOAD_DIR || 'uploads';
-    const uploadBase = path.isAbsolute(uploadBaseRaw)
-      ? path.normalize(uploadBaseRaw)
-      : path.resolve(/*turbopackIgnore: true*/ process.cwd(), uploadBaseRaw);
+    const uploadBase = resolveUploadBaseDir();
     const uploadCandidate = path.resolve(uploadBase, uploadRel);
     if (uploadCandidate.startsWith(uploadBase + path.sep) && fs.existsSync(/*turbopackIgnore: true*/ uploadCandidate)) {
       return true;
@@ -35,12 +33,12 @@ export function localMediaFileExists(publicUrl: string | null | undefined): bool
 
 /**
  * Resolves a valid slug-based fallback image if it actually exists on disk,
- * otherwise returns the provided default image path.
+ * otherwise returns the provided default image path (or null when none should be injected).
  */
 export function resolveExistingSlugFallback(
   candidates: Array<string | null | undefined>,
-  defaultFallback: string
-): string {
+  defaultFallback: string | null = null
+): string | null {
   for (const candidate of candidates) {
     if (candidate && localMediaFileExists(candidate)) {
       return candidate;

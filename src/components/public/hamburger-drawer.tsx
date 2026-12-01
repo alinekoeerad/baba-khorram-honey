@@ -28,6 +28,7 @@ import {
   ShoppingBag,
   UtensilsCrossed,
   Phone,
+  Info,
   MessageSquareQuote,
   Search,
   ChevronLeft,
@@ -134,7 +135,7 @@ export function HamburgerDrawer({
     },
     {
       href: '/recipes',
-      label: 'دستورها و دسرها',
+      label: 'رسپی با عسل',
       icon: UtensilsCrossed,
       description: 'آموزش نوشیدنی‌ها، صبحانه‌ها و دسرهای عسلی',
     },
@@ -149,6 +150,12 @@ export function HamburgerDrawer({
       label: 'سوالات متداول',
       icon: HelpCircle,
       description: 'تشخیص عسل اصل، طبع عسل، غلظت و تغییر طعم فصلی',
+    },
+    {
+      href: '/about',
+      label: 'درباره ما',
+      icon: Info,
+      description: 'آشنایی با مجموعه عسل باباخُرم و استانداردهای کیفیت',
     },
     {
       href: '/contact',
@@ -309,10 +316,12 @@ export function HamburgerDrawer({
             <div className="space-y-2">
               <div className="flex items-center gap-2 pb-1.5 border-b border-[#EFE9E0]">
                 <Utensils className="w-4 h-4 text-[#3F8F3B]" />
-                <span className="font-black text-sm text-[#2B2017]">دسته‌بندی‌های دسرهای عسل</span>
+                <span className="font-black text-sm text-[#2B2017]">دسته‌بندی‌های رسپی با عسل</span>
               </div>
               <div className="flex flex-wrap gap-1.5">
-                {recipeCategories.map((cat) => (
+                {recipeCategories
+                  .filter((cat) => cat.slug !== 'cake-and-pastry' && !cat.name.includes('کیک و شیرینی'))
+                  .map((cat) => (
                   <Link
                     key={cat.id}
                     href={"/recipes?category=" + cat.slug}
@@ -371,11 +380,13 @@ export function HamburgerDrawer({
                 onClick={onClose}
                 className="font-black text-base text-[#2B2017] hover:text-[#3F8F3B] transition-colors"
               >
-                دسرهای عسل (مشاهده همه)
+                رسپی با عسل
               </Link>
             </div>
             <ul className="space-y-1.5 pr-2">
-              {recipeCategories.map((cat) => (
+              {recipeCategories
+                .filter((cat) => cat.slug !== 'cake-and-pastry' && !cat.name.includes('کیک و شیرینی'))
+                .map((cat) => (
                 <li key={cat.id}>
                   <Link
                     href={`/recipes?category=${cat.slug}`}
@@ -386,7 +397,7 @@ export function HamburgerDrawer({
                   </Link>
                 </li>
               ))}
-              {recipeCategories.length === 0 && (
+              {recipeCategories.filter((cat) => cat.slug !== 'cake-and-pastry' && !cat.name.includes('کیک و شیرینی')).length === 0 && (
                 <li className="text-xs text-stone-400 py-1 font-bold">دسته‌بندی فعالی وجود ندارد.</li>
               )}
             </ul>
@@ -395,7 +406,7 @@ export function HamburgerDrawer({
 
         {/* Drawer Footer info */}
         <div className="p-4 border-t border-[#EFE9E0] bg-white text-center text-xs font-bold text-[#5C5248]">
-          عسل طبیعی و کوهستانی باباخُرم
+          فروشگاه عسل باباخُرم
         </div>
       </div>
     </div>

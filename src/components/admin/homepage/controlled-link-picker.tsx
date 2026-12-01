@@ -20,6 +20,7 @@ const LINK_TYPE_LABELS: Record<LinkType, string> = {
   HOME: 'صفحه اصلی',
   PRODUCTS_PAGE: 'کاتالوگ همه محصولات',
   RECIPES_PAGE: 'کاتالوگ همه دستورها',
+  ABOUT_PAGE: 'صفحه درباره ما',
   CONTACT_PAGE: 'صفحه تماس با ما',
   PRODUCT: 'محصول خاص (اسلاگ یا شناسه)',
   RECIPE: 'دستور پخت خاص (اسلاگ یا شناسه)',
