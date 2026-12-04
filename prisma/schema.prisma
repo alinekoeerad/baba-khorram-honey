@@ -470,6 +470,7 @@ model SiteSettings {
   eitaaBotToken  String?
   eitaaChatId    String?
   cardPalette    Json?
+  aboutContent   Json?
   isPlaceholder  Boolean  @default(true)
   updatedAt      DateTime @updatedAt
 
