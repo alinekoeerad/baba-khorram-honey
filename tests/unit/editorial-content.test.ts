@@ -55,10 +55,10 @@ describe('Editorial Content & Imported Breakfast Recipes', () => {
     }
   });
 
-  it('links all 27 monofloral nav items and 29 temperament items to real product slugs', () => {
+  it('links all 28 monofloral nav items and 29 temperament items to real product slugs', () => {
     const validProductSlugs = new Set(productsSeed.map((p) => p.slug));
 
-    expect(MONOFLORAL_HONEY_LINKS.length).toBe(27);
+    expect(MONOFLORAL_HONEY_LINKS.length).toBe(28);
     for (const link of MONOFLORAL_HONEY_LINKS) {
       const slug = link.href.replace('/products/', '');
       expect(validProductSlugs.has(slug)).toBe(true);

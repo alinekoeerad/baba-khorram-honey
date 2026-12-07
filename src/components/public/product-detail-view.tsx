@@ -53,6 +53,65 @@ const THEME_BREADCRUMB_COLORS: Record<string, { primary: string; hover: string; 
   },
 };
 
+const SECTION_HEADINGS = [
+  'مشخصات گیاه شناسی:',
+  'مشخصات گیاه‌شناسی:',
+  'مشخصات گیاهی:',
+  'موارد مصرف تخم جعفری:',
+  'موارد مصرف ریشه جعفری:',
+  'موارد مصرف برگ و ساقه جعفری:',
+  'موارد مصرف تخم گشنیز:',
+  'موارد مصرف برگ و ساقه گشنیز:',
+  'موارد مصرف:',
+  'خواص ریشه و پوست ساقه:',
+  'خواص برگ زرشک:',
+  'گون کتیرا:',
+  'نکات ضروری:',
+  'منابع:',
+];
+
+function renderStructuredDescription(text: string) {
+  const lines = text.split('\n');
+  return lines.map((rawLine, idx) => {
+    const line = rawLine.trim();
+    if (!line) return <div key={idx} className="h-2" />;
+
+    if (SECTION_HEADINGS.includes(line)) {
+      return (
+        <h3
+          key={idx}
+          className="pt-3 text-base sm:text-lg font-black text-[#B45309] border-b border-[#FDE68A] pb-1"
+        >
+          {line.replace(/:$/, '')}
+        </h3>
+      );
+    }
+
+    if (line.startsWith('طبع:')) {
+      return (
+        <p key={idx} className="text-[#332115] font-medium leading-loose">
+          <span className="font-black text-[#B45309]">طبع: </span>
+          <span className="font-bold">{line.slice('طبع:'.length).trim()}</span>
+        </p>
+      );
+    }
+
+    if (/^[۰-۹0-9]+[\.\)_]/.test(line)) {
+      return (
+        <p key={idx} className="text-[#332115] font-medium leading-loose pr-2">
+          {line}
+        </p>
+      );
+    }
+
+    return (
+      <p key={idx} className="text-[#332115] font-medium leading-loose">
+        {line}
+      </p>
+    );
+  });
+}
+
 export interface ProductDetailViewProps {
   product: {
     id: string;
@@ -248,8 +307,8 @@ export function ProductDetailView({
                   </p>
                 )}
                 {product.description && (
-                  <div className="whitespace-pre-line text-[#332115] font-medium leading-loose text-sm sm:text-base">
-                    {product.description}
+                  <div className="text-[#332115] font-medium leading-loose text-sm sm:text-base space-y-1">
+                    {renderStructuredDescription(product.description)}
                   </div>
                 )}
               </div>

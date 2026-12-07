@@ -27,8 +27,8 @@ describe('Data Parser Test Suite (Brief Section 16 & Task 7)', () => {
     );
   }
 
-  it('verifies exact total counts: 31 products and 37 recipes', () => {
-    expect(seedProducts.length).toBe(31);
+  it('verifies exact total counts: 32 products and 37 recipes', () => {
+    expect(seedProducts.length).toBe(32);
     expect(seedRecipes.length).toBe(37);
   });
 

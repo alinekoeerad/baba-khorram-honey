@@ -544,5 +544,19 @@
     "label": "بسته ۱۰۰ گرمی خالص",
     "isAvailable": true,
     "sortOrder": 1
+  },
+  {
+    "id": "opt_lavender_1kg",
+    "productId": "prd_lavender",
+    "label": "یک کیلوگرم (ظرف شیشه‌ای)",
+    "isAvailable": true,
+    "sortOrder": 0
+  },
+  {
+    "id": "opt_lavender_500g",
+    "productId": "prd_lavender",
+    "label": "نیم کیلوگرم (ظرف شیشه‌ای)",
+    "isAvailable": true,
+    "sortOrder": 1
   }
 ]

@@ -32,6 +32,7 @@ export const MONOFLORAL_HONEY_LINKS: NavSubLink[] = [
   { label: 'زعفران', href: '/products/saffron' },
   { label: 'شاه‌بلوط', href: '/products/chestnut' },
   { label: 'گاوپونه', href: '/products/oregano-cow' },
+  { label: 'اسطوخودوس', href: '/products/lavender' },
 ];
 
 export interface ProductDropdownItem extends NavSubLink {
