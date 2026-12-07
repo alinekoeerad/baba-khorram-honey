@@ -239,19 +239,35 @@ export async function getPublicProducts(filters: PublicProductFilters = {}) {
         }
       : null;
 
+    const plantFallback = p.slug
+      ? resolveExistingSlugFallback(
+          [`/images/products/plants/${p.slug}.webp`, `/images/products/plants/${p.slug}.jpg`],
+          null
+        )
+      : null;
+
     const firstGallery = (p.gallery && p.gallery.length > 0) ? (p.gallery[0]?.asset || p.gallery[0]) : null;
+    const firstGalleryUrl = firstGallery
+      ? (firstGallery.url || (firstGallery.storageKey ? (firstGallery.storageKey.startsWith('/') ? firstGallery.storageKey : `/uploads/${firstGallery.storageKey}`) : null))
+      : null;
+    const secondaryImageUrl = firstGalleryUrl || plantFallback;
     const secondaryImageAsset = firstGallery && firstGallery.id
       ? {
           id: firstGallery.id,
           storageKey: firstGallery.storageKey,
-          url: firstGallery.url || (firstGallery.storageKey ? (firstGallery.storageKey.startsWith('/') ? firstGallery.storageKey : `/uploads/${firstGallery.storageKey}`) : undefined),
+          url: firstGalleryUrl || undefined,
           width: firstGallery.width ?? 800,
           height: firstGallery.height ?? 600,
           blurDataUrl: firstGallery.blurDataUrl ?? null,
         }
-      : null;
-    const secondaryImageUrl = firstGallery
-      ? (firstGallery.url || (firstGallery.storageKey ? (firstGallery.storageKey.startsWith('/') ? firstGallery.storageKey : `/uploads/${firstGallery.storageKey}`) : null))
+      : plantFallback
+      ? {
+          id: `plant-${p.slug || p.id}`,
+          url: plantFallback,
+          width: 800,
+          height: 600,
+          blurDataUrl: null,
+        }
       : null;
 
     return {
@@ -391,6 +407,46 @@ export async function getPublicProductBySlug(slug: string) {
       };
     }
     (product as any).imageUrl = resolvedProductImageUrl;
+
+    const plantFallback = product.slug
+      ? resolveExistingSlugFallback(
+          [`/images/products/plants/${product.slug}.webp`, `/images/products/plants/${product.slug}.jpg`],
+          null
+        )
+      : null;
+
+    const existingGallery = Array.isArray(product.gallery) ? [...product.gallery] : [];
+    const firstGalleryAsset = existingGallery[0]?.asset || existingGallery[0];
+    const firstGalleryUrl = firstGalleryAsset
+      ? (firstGalleryAsset.url ||
+          (firstGalleryAsset.storageKey
+            ? (firstGalleryAsset.storageKey.startsWith('/')
+                ? firstGalleryAsset.storageKey
+                : `/uploads/${firstGalleryAsset.storageKey}`)
+            : null))
+      : null;
+
+    if (plantFallback) {
+      const alreadyInGallery = existingGallery.some((g: any) => {
+        const gUrl = g?.asset?.url || g?.url;
+        return gUrl === plantFallback;
+      });
+      if (!alreadyInGallery) {
+        existingGallery.push({
+          id: `plant-${product.slug}`,
+          sortOrder: existingGallery.length,
+          asset: {
+            url: plantFallback,
+            width: 1200,
+            height: 800,
+            blurDataUrl: null,
+            alt: `گیاه ${product.nameFa}`,
+          },
+        });
+      }
+    }
+    (product as any).gallery = existingGallery;
+    (product as any).plantImageUrl = plantFallback || firstGalleryUrl || null;
 
     // 2. Fetch related items (up to 4 published items sharing a category, hidden if none)
     const categoryIds = product.categories.map((c: any) => c.categoryId);

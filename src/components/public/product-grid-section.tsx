@@ -16,6 +16,8 @@ interface ProductGridItem {
   title?: string;
   slug: string;
   imageUrl?: string | null;
+  secondaryImageUrl?: string | null;
+  secondaryImageAsset?: any;
   imageAsset?: any;
   mainImage?: any;
   gallery?: any;
@@ -92,6 +94,18 @@ export function ProductGridSection({
             (p.slug ? `/images/products/${p.slug}.webp` : null) ||
             '/images/honey-jar.jpg';
 
+          const secondaryImageSrc =
+            p.secondaryImageUrl ||
+            p.secondaryImageAsset?.url ||
+            (p.gallery && p.gallery.length > 0
+              ? (p.gallery[0]?.asset?.url ||
+                  (p.gallery[0]?.asset?.storageKey
+                    ? (p.gallery[0].asset.storageKey.startsWith('/')
+                        ? p.gallery[0].asset.storageKey
+                        : `/uploads/${p.gallery[0].asset.storageKey}`)
+                    : null))
+              : null);
+
           const rawFocal = p.focalPoint || (p.imageAsset?.variants as any)?.focalPoint || 'center';
           const FOCAL_MAP: Record<string, string> = {
             top: 'object-top',
@@ -127,6 +141,38 @@ export function ProductGridSection({
                     priority={idx < 4}
                     className={`w-full h-full object-cover ${objectPositionClass} transform-gpu transition-transform duration-500 ease-[cubic-bezier(0.25,1,0.5,1)] group-hover:scale-110 will-change-transform rounded-none`}
                   />
+
+                  {/* Desktop Hover Crossfade to Plant Photo */}
+                  {secondaryImageSrc && (
+                    <div className="hidden sm:block absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500 ease-[cubic-bezier(0.25,1,0.5,1)] pointer-events-none overflow-hidden rounded-none">
+                      <Image
+                        src={secondaryImageSrc}
+                        alt={titleText}
+                        width={360}
+                        height={480}
+                        unoptimized={true}
+                        className={`w-full h-full object-cover ${objectPositionClass} transform-gpu transition-transform duration-500 ease-[cubic-bezier(0.25,1,0.5,1)] group-hover:scale-110 will-change-transform rounded-none`}
+                      />
+                    </div>
+                  )}
+
+                  {/* Circular Plant Origin Thumbnail Badge */}
+                  {secondaryImageSrc && (
+                    <div
+                      className="absolute bottom-2 left-2 w-10 h-10 sm:w-12 sm:h-12 rounded-full overflow-hidden border-2 border-white shadow-lg bg-[#FAF8F5] z-10 pointer-events-none transition-all duration-300 sm:group-hover:opacity-0 sm:group-hover:scale-90"
+                      aria-hidden="true"
+                    >
+                      <Image
+                        src={secondaryImageSrc}
+                        alt=""
+                        width={96}
+                        height={96}
+                        unoptimized={true}
+                        className="w-full h-full object-cover object-center"
+                      />
+                    </div>
+                  )}
+
                   <div
                     className="absolute inset-0 bg-gradient-to-t from-[#1A130E]/80 via-[#1A130E]/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 ease-[cubic-bezier(0.25,1,0.5,1)] pointer-events-none rounded-none"
                     aria-hidden="true"

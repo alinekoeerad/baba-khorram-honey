@@ -313,6 +313,23 @@ export function ContentCard({
               </div>
             )}
 
+            {/* Circular Plant Origin Thumbnail Badge */}
+            {secDirectUrl && (
+              <div
+                className="absolute bottom-1.5 left-1.5 w-9 h-9 rounded-full overflow-hidden border-2 border-white shadow-md bg-[#FAF8F5] z-10 pointer-events-none"
+                aria-hidden="true"
+              >
+                <Image
+                  src={secDirectUrl}
+                  alt=""
+                  width={72}
+                  height={72}
+                  unoptimized={true}
+                  className="w-full h-full object-cover object-center"
+                />
+              </div>
+            )}
+
             {/* Glassy Overlay on Hover */}
             <div
               className="absolute inset-0 bg-gradient-to-t from-[#1A130E]/80 via-[#1A130E]/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 ease-[cubic-bezier(0.25,1,0.5,1)] pointer-events-none rounded-none"
@@ -401,6 +418,23 @@ export function ContentCard({
               height={effectiveSecondaryAsset?.height ?? 1067}
               unoptimized={true}
               className={`w-full h-full object-cover ${objectPositionClass} transform-gpu transition-transform duration-500 ease-[cubic-bezier(0.25,1,0.5,1)] group-hover:scale-110 will-change-transform rounded-none`}
+            />
+          </div>
+        )}
+
+        {/* Circular Plant Origin Thumbnail Badge */}
+        {secDirectUrl && (
+          <div
+            className="absolute bottom-2.5 left-2.5 w-11 h-11 sm:w-12 sm:h-12 rounded-full overflow-hidden border-2 border-white shadow-lg bg-[#FAF8F5] z-10 pointer-events-none transition-all duration-300 sm:group-hover:opacity-0 sm:group-hover:scale-90"
+            aria-hidden="true"
+          >
+            <Image
+              src={secDirectUrl}
+              alt=""
+              width={96}
+              height={96}
+              unoptimized={true}
+              className="w-full h-full object-cover object-center"
             />
           </div>
         )}

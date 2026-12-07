@@ -20,6 +20,7 @@ import { InteractiveMediaGallery } from '@/components/public/interactive-media-g
 import { AddToCartSlot } from '@/components/public/add-to-cart-slot';
 import { MobileStickyBuyBar } from '@/components/public/mobile-sticky-buy-bar';
 import { ProductCarousel } from '@/components/public/product-carousel';
+import { PlantParallaxBanner } from '@/components/public/plant-parallax-banner';
 import { toPersianDigits, resolveItemCardTheme } from '@/lib/domain-utils';
 import { getCardThemeStyles, resolveSingleCardTheme } from '@/lib/card-theme';
 import { useCardPalette } from '@/lib/card-palette-context';
@@ -131,6 +132,7 @@ export interface ProductDetailViewProps {
     color?: string | null;
     usageWarning?: string | null;
     mainImage?: any;
+    plantImageUrl?: string | null;
     categories?: any[];
     benefits?: Array<string | { id?: string; text?: string; sortOrder?: number }>;
     options?: any[];
@@ -163,37 +165,77 @@ export function ProductDetailView({
     : (product.cardTheme && product.cardTheme !== 'AUTO' ? product.cardTheme : resolveSingleCardTheme(product, palette));
   const themeStyles = getCardThemeStyles(effectiveThemeKey, palette);
 
+  const mainImgUrl =
+    (product as any).imageUrl ||
+    product.mainImage?.url ||
+    (product.mainImage?.storageKey
+      ? product.mainImage.storageKey.startsWith('/')
+        ? product.mainImage.storageKey
+        : `/uploads/${product.mainImage.storageKey}`
+      : null);
+
+  const firstGalleryAsset = product.gallery?.[0]?.asset || (product.gallery?.[0] as any);
+  const firstGalleryUrl = firstGalleryAsset
+    ? firstGalleryAsset.url ||
+      (firstGalleryAsset.storageKey
+        ? firstGalleryAsset.storageKey.startsWith('/')
+          ? firstGalleryAsset.storageKey
+          : `/uploads/${firstGalleryAsset.storageKey}`
+        : null)
+    : null;
+
+  const candidatePlantUrl = product.plantImageUrl || firstGalleryUrl || null;
+  const plantBannerUrl =
+    candidatePlantUrl && candidatePlantUrl !== mainImgUrl ? candidatePlantUrl : null;
+
+  const plantBannerTitle =
+    product.shortDescription?.split('—')[0]?.trim() ||
+    `گیاه ${product.nameFa.replace(/^عسل\s+/, '')}`;
+
   return (
-    <WoodBackground className="py-10 sm:py-16 min-h-screen">
-      <Container>
-        {/* Breadcrumb Navigation - Transparent with dynamic theme primary color matching its card 100% */}
-        <nav
-          aria-label="مسیر راهنما"
-          className="flex items-center gap-2 text-xs sm:text-sm font-black mb-8 bg-transparent"
-        >
-          <Link
-            href="/"
-            style={{ color: themeStyles.bg }}
-            className="hover:underline underline-offset-4 transition-colors font-black"
+    <WoodBackground className={plantBannerUrl ? 'pb-10 sm:pb-16 min-h-screen' : 'py-10 sm:py-16 min-h-screen'}>
+      {plantBannerUrl && (
+        <PlantParallaxBanner
+          imageUrl={plantBannerUrl}
+          title={plantBannerTitle}
+          productName={product.nameFa}
+          foodNature={product.foodNature}
+          harvestPlace={product.harvestPlace}
+          harvestSeason={product.harvestSeason}
+        />
+      )}
+
+      <Container className={plantBannerUrl ? 'pt-8 sm:pt-12' : ''}>
+        {/* Breadcrumb Navigation (shown here when no top plant banner is present) */}
+        {!plantBannerUrl && (
+          <nav
+            aria-label="مسیر راهنما"
+            className="flex items-center gap-2 text-xs sm:text-sm font-black mb-8 bg-transparent"
           >
-            صفحه اصلی
-          </Link>
-          <span style={{ color: themeStyles.bg, opacity: 0.7 }} aria-hidden="true">/</span>
-          <Link
-            href="/products"
-            style={{ color: themeStyles.bg }}
-            className="hover:underline underline-offset-4 transition-colors font-black"
-          >
-            محصولات
-          </Link>
-          <span style={{ color: themeStyles.bg, opacity: 0.7 }} aria-hidden="true">/</span>
-          <span
-            style={{ color: themeStyles.bg }}
-            className="truncate max-w-[240px] font-black"
-          >
-            {product.nameFa}
-          </span>
-        </nav>
+            <Link
+              href="/"
+              style={{ color: themeStyles.bg }}
+              className="hover:underline underline-offset-4 transition-colors font-black"
+            >
+              صفحه اصلی
+            </Link>
+            <span style={{ color: themeStyles.bg, opacity: 0.7 }} aria-hidden="true">/</span>
+            <Link
+              href="/products"
+              style={{ color: themeStyles.bg }}
+              className="hover:underline underline-offset-4 transition-colors font-black"
+            >
+              محصولات
+            </Link>
+            <span style={{ color: themeStyles.bg, opacity: 0.7 }} aria-hidden="true">/</span>
+            <span
+              style={{ color: themeStyles.bg }}
+              className="truncate max-w-[240px] font-black"
+            >
+              {product.nameFa}
+            </span>
+          </nav>
+        )}
 
         {/* Two-Column Balanced Hero Showcase: Gallery (Right) & Purchasing Card (Left) */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
