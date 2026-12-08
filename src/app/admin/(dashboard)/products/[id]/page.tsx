@@ -4,6 +4,7 @@ import { requireAdmin } from '@/server/auth/require-admin';
 import { ProductService } from '@/server/services/product-service';
 import { CategoryService } from '@/server/services/category-service';
 import { ProductForm } from '@/components/admin/product-form';
+import { resolveExistingSlugFallback } from '@/server/media/resolve-existing-media';
 
 export const dynamic = 'force-dynamic';
 
@@ -52,6 +53,36 @@ export default async function EditProductPage({
       height: m.height ?? null,
       bytes: m.bytes ?? 0,
     };
+  }
+
+  const staticMainUrl = product.slug
+    ? resolveExistingSlugFallback(
+        [`/images/products/${product.slug}.webp`, `/images/products/${product.slug}.jpg`],
+        null
+      )
+    : null;
+  if (!product.mainImage && staticMainUrl) {
+    plainProduct.imageUrl = staticMainUrl;
+  }
+
+  const staticPlantUrl = product.slug
+    ? resolveExistingSlugFallback(
+        [`/images/products/plants/${product.slug}.webp`, `/images/products/plants/${product.slug}.jpg`],
+        null
+      )
+    : null;
+  plainProduct.gallery = Array.isArray(plainProduct.gallery) ? plainProduct.gallery : [];
+  if (staticPlantUrl && !plainProduct.gallery.some((g: any) => g.url === staticPlantUrl)) {
+    plainProduct.gallery.push({
+      id: '',
+      url: staticPlantUrl,
+      alt: `تصویر گیاه ${product.nameFa} (تصویر پیش‌فرض)`,
+      storageKey: null,
+      width: null,
+      height: null,
+      bytes: 0,
+      isStaticFallback: true,
+    });
   }
 
   const plainCategories = JSON.parse(JSON.stringify(categories));

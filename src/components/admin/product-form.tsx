@@ -101,7 +101,8 @@ export function ProductForm({ initialData, categories, isEdit = false }: Product
           createdById: asset.createdById || null,
           createdAt: asset.createdAt ? new Date(asset.createdAt) : new Date(),
           updatedAt: asset.updatedAt ? new Date(asset.updatedAt) : new Date(),
-        } as MediaAssetRecord;
+          isStaticFallback: Boolean(asset.isStaticFallback || g.isStaticFallback),
+        } as MediaAssetRecord & { isStaticFallback?: boolean };
       })
       .filter((img: any): img is MediaAssetRecord => Boolean(img && (img.id || img.storageKey || img.url)));
   });
@@ -220,7 +221,7 @@ export function ProductForm({ initialData, categories, isEdit = false }: Product
       categoryIds: selectedCategoryIds,
       mainImageId: mainImage?.id || null,
       focalPoint,
-      galleryAssetIds: galleryImages.map((img) => img.id).filter(Boolean),
+      galleryAssetIds: galleryImages.filter((img: any) => !img.isStaticFallback && img.id).map((img) => img.id),
     };
 
     // Client-side Zod validation with inline error mapping
