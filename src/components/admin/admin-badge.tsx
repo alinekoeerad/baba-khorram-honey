@@ -11,7 +11,9 @@ export type AdminStatus =
   | 'NEW'
   | 'READ'
   | 'REVIEWED'
-  | 'RESOLVED';
+  | 'RESOLVED'
+  | 'DISABLED'
+  | 'INACTIVE';
 
 interface AdminBadgeProps {
   status: AdminStatus | string;
@@ -82,6 +84,18 @@ export function AdminBadge({ status, label, className = '' }: AdminBadgeProps) {
       bg: 'bg-emerald-50',
       text: 'text-emerald-700',
       border: 'border-emerald-200',
+    },
+    DISABLED: {
+      label: 'غیرفعال',
+      bg: 'bg-stone-100',
+      text: 'text-stone-600',
+      border: 'border-stone-300',
+    },
+    INACTIVE: {
+      label: 'غیرفعال',
+      bg: 'bg-stone-100',
+      text: 'text-stone-600',
+      border: 'border-stone-300',
     },
   };
 

@@ -33,6 +33,7 @@ import {
   PhoneCall,
   Search,
   ShoppingCart,
+  Settings,
   Plus,
   Trash2,
   Edit2,
@@ -44,6 +45,14 @@ import {
   Send,
   Bot,
 } from 'lucide-react';
+import {
+  AdminPageHeader,
+  ADMIN_BTN_PRIMARY,
+  ADMIN_CARD,
+  ADMIN_TAB_CONTAINER,
+  ADMIN_TAB_ACTIVE,
+  ADMIN_TAB_INACTIVE,
+} from '@/components/admin/admin-page-header';
 import { ConfirmModal } from '@/components/admin/confirm-modal';
 import { ImageUploader } from '@/components/admin/image-uploader';
 import { useToast } from '@/components/admin/toast-provider';
@@ -274,32 +283,28 @@ export function SettingsManager({
 
   return (
     <div className="space-y-6 pb-16 sm:pb-0">
-      {/* Header & Save Action */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#D5C7B8]">
-        <div>
-          <h1 className="text-2xl font-black text-[#2B2017]">تنظیمات سایت و ارتباطات</h1>
-          <p className="text-sm text-[#5C5248] mt-1">
-            مدیریت مشخصات هویتی، آدرس‌ها، کانال‌های دریافت سفارش و درگاه سبد خرید
-          </p>
-        </div>
-        <button
-          onClick={handleSaveSettings}
-          disabled={isPending}
-          className="inline-flex items-center justify-center gap-2 bg-[#F59E0B] hover:bg-[#D97706] text-white px-6 py-2.5 rounded-none font-bold shadow-xs transition-colors disabled:opacity-50 whitespace-nowrap shrink-0 cursor-pointer w-full sm:w-auto"
-        >
-          {isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-          <span>ذخیره تنظیمات</span>
-        </button>
-      </div>
+      <AdminPageHeader
+        title="تنظیمات سایت و ارتباطات"
+        description="مدیریت مشخصات هویتی، آدرس‌ها، کانال‌های دریافت سفارش و درگاه سبد خرید"
+        icon={<Settings className="w-4 h-4" />}
+        actions={
+          <button
+            onClick={handleSaveSettings}
+            disabled={isPending}
+            className={`${ADMIN_BTN_PRIMARY} w-full sm:w-auto`}
+          >
+            {isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+            <span>ذخیره تنظیمات</span>
+          </button>
+        }
+      />
 
       {/* Tabs Bar */}
-      <div className="flex gap-2 border-b border-[#D5C7B8] overflow-x-auto pb-1">
+      <div className={ADMIN_TAB_CONTAINER}>
         <button
           onClick={() => setActiveTab('general')}
-          className={`flex items-center gap-2 px-5 py-3 rounded-none text-sm font-bold transition-all border-b-2 whitespace-nowrap shrink-0 min-w-max cursor-pointer ${
-            activeTab === 'general'
-              ? 'border-[#F59E0B] text-[#D97706] bg-amber-50/50'
-              : 'border-transparent text-[#5C5248] hover:text-[#2B2017]'
+          className={`flex items-center gap-2 px-4 py-2 rounded-none text-xs transition-all whitespace-nowrap shrink-0 min-w-max cursor-pointer ${
+            activeTab === 'general' ? ADMIN_TAB_ACTIVE : ADMIN_TAB_INACTIVE
           }`}
         >
           <Globe className="w-4 h-4" />
@@ -307,10 +312,8 @@ export function SettingsManager({
         </button>
         <button
           onClick={() => setActiveTab('contact')}
-          className={`flex items-center gap-2 px-5 py-3 rounded-none text-sm font-bold transition-all border-b-2 whitespace-nowrap shrink-0 min-w-max cursor-pointer ${
-            activeTab === 'contact'
-              ? 'border-[#F59E0B] text-[#D97706] bg-amber-50/50'
-              : 'border-transparent text-[#5C5248] hover:text-[#2B2017]'
+          className={`flex items-center gap-2 px-4 py-2 rounded-none text-xs transition-all whitespace-nowrap shrink-0 min-w-max cursor-pointer ${
+            activeTab === 'contact' ? ADMIN_TAB_ACTIVE : ADMIN_TAB_INACTIVE
           }`}
         >
           <PhoneCall className="w-4 h-4" />
@@ -318,10 +321,8 @@ export function SettingsManager({
         </button>
         <button
           onClick={() => setActiveTab('seo')}
-          className={`flex items-center gap-2 px-5 py-3 rounded-none text-sm font-bold transition-all border-b-2 whitespace-nowrap shrink-0 min-w-max cursor-pointer ${
-            activeTab === 'seo'
-              ? 'border-[#F59E0B] text-[#D97706] bg-amber-50/50'
-              : 'border-transparent text-[#5C5248] hover:text-[#2B2017]'
+          className={`flex items-center gap-2 px-4 py-2 rounded-none text-xs transition-all whitespace-nowrap shrink-0 min-w-max cursor-pointer ${
+            activeTab === 'seo' ? ADMIN_TAB_ACTIVE : ADMIN_TAB_INACTIVE
           }`}
         >
           <Search className="w-4 h-4" />
@@ -329,10 +330,8 @@ export function SettingsManager({
         </button>
         <button
           onClick={() => setActiveTab('cart')}
-          className={`flex items-center gap-2 px-5 py-3 rounded-none text-sm font-bold transition-all border-b-2 whitespace-nowrap shrink-0 min-w-max cursor-pointer ${
-            activeTab === 'cart'
-              ? 'border-[#F59E0B] text-[#D97706] bg-amber-50/50'
-              : 'border-transparent text-[#5C5248] hover:text-[#2B2017]'
+          className={`flex items-center gap-2 px-4 py-2 rounded-none text-xs transition-all whitespace-nowrap shrink-0 min-w-max cursor-pointer ${
+            activeTab === 'cart' ? ADMIN_TAB_ACTIVE : ADMIN_TAB_INACTIVE
           }`}
         >
           <ShoppingCart className="w-4 h-4" />
@@ -340,10 +339,8 @@ export function SettingsManager({
         </button>
         <button
           onClick={() => setActiveTab('messengers')}
-          className={`flex items-center gap-2 px-5 py-3 rounded-none text-sm font-bold transition-all border-b-2 whitespace-nowrap shrink-0 min-w-max cursor-pointer ${
-            activeTab === 'messengers'
-              ? 'border-[#F59E0B] text-[#D97706] bg-amber-50/50'
-              : 'border-transparent text-[#5C5248] hover:text-[#2B2017]'
+          className={`flex items-center gap-2 px-4 py-2 rounded-none text-xs transition-all whitespace-nowrap shrink-0 min-w-max cursor-pointer ${
+            activeTab === 'messengers' ? ADMIN_TAB_ACTIVE : ADMIN_TAB_INACTIVE
           }`}
         >
           <Bot className="w-4 h-4" />
@@ -351,20 +348,18 @@ export function SettingsManager({
         </button>
         <button
           onClick={() => setActiveTab('palette')}
-          className={`flex items-center gap-2 px-5 py-3 rounded-none text-sm font-bold transition-all border-b-2 whitespace-nowrap shrink-0 min-w-max cursor-pointer ${
-            activeTab === 'palette'
-              ? 'border-[#F59E0B] text-[#D97706] bg-amber-50/50'
-              : 'border-transparent text-[#5C5248] hover:text-[#2B2017]'
+          className={`flex items-center gap-2 px-4 py-2 rounded-none text-xs transition-all whitespace-nowrap shrink-0 min-w-max cursor-pointer ${
+            activeTab === 'palette' ? ADMIN_TAB_ACTIVE : ADMIN_TAB_INACTIVE
           }`}
         >
-          <span className="w-3.5 h-3.5 rounded-full bg-gradient-to-tr from-emerald-600 via-amber-500 to-rose-600 inline-block shrink-0" />
+          <span className="w-3.5 h-3.5 rounded-none bg-gradient-to-tr from-emerald-600 via-amber-500 to-rose-600 inline-block shrink-0" />
           <span>پالت و رنگ‌های کارت</span>
         </button>
       </div>
 
       {/* Tab 1: General */}
       {activeTab === 'general' && (
-        <div className="bg-white border border-[#D5C7B8] rounded-none p-6 shadow-sm space-y-6">
+        <div className={`${ADMIN_CARD} p-6 space-y-6`}>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div>
               <label className="block text-sm font-bold text-[#2B2017] mb-2">

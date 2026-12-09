@@ -5,9 +5,11 @@
  */
 
 import React from 'react';
+import { ShoppingBag } from 'lucide-react';
 import { requireAdmin } from '@/server/auth/require-admin';
 import { db } from '@/server/db/client';
 import { OrdersManagerClient } from '@/components/admin/orders-manager-client';
+import { AdminPageHeader } from '@/components/admin/admin-page-header';
 
 export const dynamic = 'force-dynamic';
 
@@ -20,18 +22,12 @@ export default async function AdminOrdersPage() {
   });
 
   return (
-    <div className="space-y-8">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-[#EFE9E0] pb-6">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-black text-[#332115] tracking-tight">
-            مدیریت سفارشات عسل باباخُرم
-          </h1>
-          <p className="text-sm text-[#5C5248] mt-1.5 font-medium">
-            بررسی، هماهنگی ارسال، پیگیری فاکتورها و تغییر وضعیت سفارش‌های ثبت‌شده مشتریان
-          </p>
-        </div>
-      </div>
+    <div className="space-y-6">
+      <AdminPageHeader
+        title="مدیریت سفارشات عسل باباخُرم"
+        description="بررسی، هماهنگی ارسال، پیگیری فاکتورها و تغییر وضعیت سفارش‌های ثبت‌شده مشتریان"
+        icon={<ShoppingBag className="w-4 h-4" />}
+      />
 
       {/* Interactive Orders Table & Manager */}
       <OrdersManagerClient initialOrders={orders} />

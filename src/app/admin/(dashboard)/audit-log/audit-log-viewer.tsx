@@ -10,6 +10,12 @@ import type { AuditLogEntry } from '@/server/services/audit-log-service';
 import { uiStringsFa } from '@/content/ui-strings.fa';
 import { Shield, Filter, RotateCcw, Loader2, Download } from 'lucide-react';
 import { exportToCsv } from '@/lib/csv-export';
+import {
+  AdminPageHeader,
+  ADMIN_BTN_SECONDARY,
+  ADMIN_CARD,
+  ADMIN_INPUT,
+} from '@/components/admin/admin-page-header';
 
 interface AuditLogViewerProps {
   initialLogs: AuditLogEntry[];
@@ -127,36 +133,31 @@ export function AuditLogViewer({
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#EFE9E0]">
-        <div>
-          <h1 className="text-2xl font-black text-[#2B2017] flex items-center gap-2">
-            <Shield className="w-6 h-6 text-[#D97706]" />
-            <span>گزارش وقایع و ردپای امنیتی (Audit Log)</span>
-          </h1>
-          <p className="text-sm text-[#5C5248] mt-1">
-            ثبت تمامی تغییرات، ورودها و اقدامات مدیریتی بدون ذخیره اطلاعات حساس (مجموع: {totalCount} رویداد)
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={handleExportCsv}
-          className="inline-flex items-center gap-2 px-4 py-2 border border-[#EFE9E0] bg-white hover:bg-amber-50 text-xs font-bold text-[#2B2017] transition-colors shadow-xs rounded-none"
-        >
-          <Download className="w-4 h-4 text-[#D97706]" />
-          <span>خروجی اکسل (CSV)</span>
-        </button>
-      </div>
+      <AdminPageHeader
+        title="گزارش وقایع و ردپای امنیتی (Audit Log)"
+        description={`ثبت تمامی تغییرات، ورودها و اقدامات مدیریتی بدون ذخیره اطلاعات حساس (مجموع: ${totalCount} رویداد)`}
+        icon={<Shield className="w-4 h-4" />}
+        actions={
+          <button
+            type="button"
+            onClick={handleExportCsv}
+            className={ADMIN_BTN_SECONDARY}
+          >
+            <Download className="w-4 h-4 text-[#D97706]" />
+            <span>خروجی اکسل (CSV)</span>
+          </button>
+        }
+      />
 
       {/* Filter Bar */}
-      <div className="bg-white border border-[#EFE9E0] rounded-none p-5 shadow-xs space-y-4">
+      <div className={`${ADMIN_CARD} p-5 space-y-4`}>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
           <div>
             <label className="block text-xs font-bold text-[#5C5248] mb-1.5">کاربر / مدیر</label>
             <select
               value={selectedUser}
               onChange={(e) => setSelectedUser(e.target.value)}
-              className="w-full bg-[#FDFBF8] border border-[#EFE9E0] rounded-none px-3 py-2 text-xs focus:outline-none focus:border-[#F59E0B]"
+              className={`${ADMIN_INPUT} w-full`}
             >
               <option value="">همه کاربران</option>
               {users.map((u) => (
@@ -172,7 +173,7 @@ export function AuditLogViewer({
             <select
               value={selectedAction}
               onChange={(e) => setSelectedAction(e.target.value)}
-              className="w-full bg-[#FDFBF8] border border-[#EFE9E0] rounded-none px-3 py-2 text-xs focus:outline-none focus:border-[#F59E0B]"
+              className={`${ADMIN_INPUT} w-full`}
             >
               <option value="">همه عملیات‌ها</option>
               {actions.map((a) => (
@@ -188,7 +189,7 @@ export function AuditLogViewer({
             <select
               value={selectedEntity}
               onChange={(e) => setSelectedEntity(e.target.value)}
-              className="w-full bg-[#FDFBF8] border border-[#EFE9E0] rounded-none px-3 py-2 text-xs focus:outline-none focus:border-[#F59E0B]"
+              className={`${ADMIN_INPUT} w-full`}
             >
               <option value="">همه موجودیت‌ها</option>
               {entities.map((ent) => (

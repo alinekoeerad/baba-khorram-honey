@@ -280,6 +280,7 @@ export function SectionForm({ initialData, isNew = false }: SectionFormProps) {
   const [content, setContent] = useState<Record<string, any>>(initialData?.content || {});
 
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [activeTab, setActiveTab] = useState<'content' | 'general'>('content');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
@@ -571,8 +572,39 @@ export function SectionForm({ initialData, isNew = false }: SectionFormProps) {
         </div>
       )}
 
+      {/* Clean Sharp Tab Bar */}
+      <div className="bg-white border border-[#D5C7B8] rounded-none p-1.5 shadow-xs flex flex-wrap gap-1.5" role="tablist" aria-label="بخش‌های فرم سکشن">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'content'}
+          onClick={() => setActiveTab('content')}
+          className={`flex-1 sm:flex-none px-4 py-2.5 rounded-none text-xs font-black transition-all cursor-pointer ${
+            activeTab === 'content'
+              ? 'bg-[#332115] text-[#FBBF24] shadow-xs'
+              : 'text-[#5C5248] hover:bg-[#FAF6EE] hover:text-[#2B2017]'
+          }`}
+        >
+          محتوا و تصاویر سکشن
+        </button>
+
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'general'}
+          onClick={() => setActiveTab('general')}
+          className={`flex-1 sm:flex-none px-4 py-2.5 rounded-none text-xs font-black transition-all cursor-pointer ${
+            activeTab === 'general'
+              ? 'bg-[#332115] text-[#FBBF24] shadow-xs'
+              : 'text-[#5C5248] hover:bg-[#FAF6EE] hover:text-[#2B2017]'
+          }`}
+        >
+          تنظیمات کلی و پس‌زمینه
+        </button>
+      </div>
+
       {/* 1. General Section Configuration */}
-      <div className="p-6 bg-white border border-[#D5C7B8] rounded-none shadow-sm space-y-6">
+      <div className={`p-6 bg-white border border-[#D5C7B8] rounded-none shadow-sm space-y-6 ${activeTab === 'general' ? '' : 'hidden'}`}>
         <h3 className="font-black text-base text-[#2B2017] border-b border-stone-100 pb-3">
           تنظیمات عمومی سکشن
         </h3>
@@ -637,7 +669,7 @@ export function SectionForm({ initialData, isNew = false }: SectionFormProps) {
       </div>
 
       {/* 2. Type-Specific Content Form */}
-      <div className="p-6 bg-white border border-[#D5C7B8] rounded-none shadow-sm space-y-6">
+      <div className={`p-6 bg-white border border-[#D5C7B8] rounded-none shadow-sm space-y-6 ${activeTab === 'content' ? '' : 'hidden'}`}>
         <h3 className="font-black text-base text-[#2B2017] border-b border-stone-100 pb-3">
           محتوا و تنظیمات سکشن ({type})
         </h3>
@@ -1916,7 +1948,7 @@ export function SectionForm({ initialData, isNew = false }: SectionFormProps) {
         <button
           type="submit"
           disabled={isSubmitting}
-          className="flex items-center gap-2 px-8 py-3 bg-[#F59E0B] hover:bg-[#D97706] text-white font-black text-sm rounded-none transition-all shadow-md hover:shadow-lg disabled:opacity-50 cursor-pointer whitespace-nowrap min-w-max"
+          className="flex items-center gap-2 px-8 py-3 bg-[#332115] hover:bg-[#4A301F] text-[#FBBF24] font-black text-sm rounded-none transition-all shadow-xs disabled:opacity-50 cursor-pointer whitespace-nowrap min-w-max"
         >
           {isSubmitting ? (
             <>

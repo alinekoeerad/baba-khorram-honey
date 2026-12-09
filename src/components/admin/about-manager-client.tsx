@@ -15,7 +15,16 @@ import {
   ShieldCheck,
   Sparkles,
   Trash2,
+  Info,
 } from 'lucide-react';
+import {
+  AdminPageHeader,
+  ADMIN_BTN_PRIMARY,
+  ADMIN_BTN_SECONDARY,
+  ADMIN_TAB_CONTAINER,
+  ADMIN_TAB_ACTIVE,
+  ADMIN_TAB_INACTIVE,
+} from './admin-page-header';
 import { ImageUploader } from './image-uploader';
 import { AdminErrorAlert } from './admin-error-alert';
 import { useToast } from './toast-provider';
@@ -48,6 +57,7 @@ export function AboutManagerClient({
 }) {
   const { showSuccess, showError } = useToast();
   const [content, setContent] = useState<AboutPageContent>(initialContent);
+  const [activeTab, setActiveTab] = useState<'intro' | 'store' | 'sections' | 'footer'>('intro');
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
 
@@ -153,53 +163,74 @@ export function AboutManagerClient({
 
   return (
     <form onSubmit={handleSave} className="space-y-6 pb-12">
-      {/* Top Action Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-4 bg-white p-5 border border-[#E6DCD0] shadow-xs">
-        <div>
-          <h1 className="text-xl sm:text-2xl font-black text-[#2B2017]">
-            مدیریت صفحه درباره ما
-          </h1>
-          <p className="text-xs sm:text-sm text-[#7A6553] font-medium mt-1">
-            ویرایش کامل متن‌ها، تصویر فروشگاه، بخش‌های معرفی، دکمه‌ها و تنظیمات سئو صفحه /about
-          </p>
-        </div>
+      <AdminPageHeader
+        title="مدیریت صفحه درباره ما"
+        description="ویرایش کامل متن‌ها، تصویر فروشگاه، بخش‌های معرفی، دکمه‌ها و تنظیمات سئو صفحه /about"
+        icon={<Info className="w-4 h-4" />}
+        actions={
+          <>
+            <a
+              href="/about"
+              target="_blank"
+              rel="noopener noreferrer"
+              className={ADMIN_BTN_SECONDARY}
+            >
+              <ExternalLink className="w-4 h-4" />
+              <span>مشاهده صفحه درباره ما</span>
+            </a>
 
-        <div className="flex flex-wrap items-center gap-2.5">
-          <a
-            href="/about"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 px-4 py-2.5 text-xs font-black border border-[#D9A441] text-[#B45309] bg-[#FFFDF9] hover:bg-[#FAF5EB] transition-colors"
-          >
-            <ExternalLink className="w-4 h-4" />
-            <span>مشاهده صفحه درباره ما</span>
-          </a>
+            <button
+              type="button"
+              disabled={isPending}
+              onClick={handleResetDefaults}
+              className={ADMIN_BTN_SECONDARY}
+            >
+              <RotateCcw className="w-4 h-4" />
+              <span>بازگردانی به پیش‌فرض</span>
+            </button>
 
-          <button
-            type="button"
-            disabled={isPending}
-            onClick={handleResetDefaults}
-            className="inline-flex items-center gap-1.5 px-4 py-2.5 text-xs font-bold border border-stone-300 text-stone-700 bg-white hover:bg-stone-50 transition-colors cursor-pointer disabled:opacity-50"
-          >
-            <RotateCcw className="w-4 h-4" />
-            <span>بازگردانی به پیش‌فرض</span>
-          </button>
-
-          <button
-            type="submit"
-            disabled={isPending}
-            className="inline-flex items-center gap-2 px-5 py-2.5 text-xs sm:text-sm font-black bg-[#3F8F3B] hover:bg-[#357A31] text-white transition-colors cursor-pointer disabled:opacity-50 shadow-xs"
-          >
-            <Save className="w-4 h-4" />
-            <span>{isPending ? 'در حال ذخیره...' : 'ذخیره تغییرات'}</span>
-          </button>
-        </div>
-      </div>
+            <button
+              type="submit"
+              disabled={isPending}
+              className={ADMIN_BTN_PRIMARY}
+            >
+              <Save className="w-4 h-4" />
+              <span>{isPending ? 'در حال ذخیره...' : 'ذخیره تغییرات'}</span>
+            </button>
+          </>
+        }
+      />
 
       {error && <AdminErrorAlert error={error} />}
 
+      {/* Clean Sharp Tab Bar */}
+      <div className={`${ADMIN_TAB_CONTAINER} flex-wrap`} role="tablist" aria-label="بخش‌های صفحه درباره ما">
+        {[
+          { key: 'intro', label: 'سربرگ و مقدمه' },
+          { key: 'store', label: 'تصویر فروشگاه' },
+          { key: 'sections', label: `بخش‌های محتوایی (${content.sections.length})` },
+          { key: 'footer', label: 'دکمه‌ها و سئو' },
+        ].map((tab) => {
+          const isActive = activeTab === tab.key;
+          return (
+            <button
+              key={tab.key}
+              type="button"
+              role="tab"
+              aria-selected={isActive}
+              onClick={() => setActiveTab(tab.key as any)}
+              className={`flex-1 sm:flex-none px-4 py-2 rounded-none text-xs transition-all cursor-pointer ${
+                isActive ? ADMIN_TAB_ACTIVE : ADMIN_TAB_INACTIVE
+              }`}
+            >
+              {tab.label}
+            </button>
+          );
+        })}
+      </div>
+
       {/* 1. Header & Intro */}
-      <section className="bg-white border border-[#E6DCD0] p-5 sm:p-6 space-y-4">
+      <section className={`bg-white border border-[#E6DCD0] p-5 sm:p-6 space-y-4 rounded-none ${activeTab === 'intro' ? '' : 'hidden'}`}>
         <div className="flex items-center gap-2 border-b border-[#EFE9E0] pb-3">
           <Award className="w-5 h-5 text-[#B45309]" />
           <h2 className="text-base sm:text-lg font-black text-[#2B2017]">
@@ -255,7 +286,7 @@ export function AboutManagerClient({
       </section>
 
       {/* 2. Store Image Section */}
-      <section className="bg-white border border-[#E6DCD0] p-5 sm:p-6 space-y-5">
+      <section className={`bg-white border border-[#E6DCD0] p-5 sm:p-6 space-y-5 rounded-none ${activeTab === 'store' ? '' : 'hidden'}`}>
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EFE9E0] pb-3">
           <div className="flex items-center gap-2">
             <Sparkles className="w-5 h-5 text-[#B45309]" />
@@ -367,7 +398,7 @@ export function AboutManagerClient({
       </section>
 
       {/* 3. Content Sections */}
-      <section className="bg-white border border-[#E6DCD0] p-5 sm:p-6 space-y-5">
+      <section className={`bg-white border border-[#E6DCD0] p-5 sm:p-6 space-y-5 rounded-none ${activeTab === 'sections' ? '' : 'hidden'}`}>
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EFE9E0] pb-3">
           <div className="flex items-center gap-2">
             <BookOpen className="w-5 h-5 text-[#B45309]" />
@@ -490,7 +521,7 @@ export function AboutManagerClient({
       </section>
 
       {/* 4. Bottom Actions & SEO */}
-      <section className="bg-white border border-[#E6DCD0] p-5 sm:p-6 space-y-5">
+      <section className={`bg-white border border-[#E6DCD0] p-5 sm:p-6 space-y-5 rounded-none ${activeTab === 'footer' ? '' : 'hidden'}`}>
         <div className="flex items-center gap-2 border-b border-[#EFE9E0] pb-3">
           <Compass className="w-5 h-5 text-[#B45309]" />
           <h2 className="text-base sm:text-lg font-black text-[#2B2017]">

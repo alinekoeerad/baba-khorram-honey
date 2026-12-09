@@ -25,7 +25,7 @@ import type { MediaAssetRecord } from '@/server/db/client';
 import { useToast } from '@/components/admin/toast-provider';
 import { AdminErrorAlert, useAdminError } from '@/components/admin/admin-error-alert';
 import { recipeInputSchema } from '@/server/validation';
-import { AlertTriangle, ArrowUp, ArrowDown, Plus } from 'lucide-react';
+import { AlertTriangle, ArrowUp, ArrowDown, Plus, Eye, FileText, ListChecks, Image as ImageIcon } from 'lucide-react';
 
 export interface RecipeFormProps {
   initialData?: any;
@@ -128,6 +128,7 @@ export function RecipeForm({ initialData, categories, products = [], isEdit = fa
   const { error: errorState, clearError, setErrorFromResult, setErrorFromException } = useAdminError();
   const [conflictError, setConflictError] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const [activeTab, setActiveTab] = useState<'basic' | 'steps' | 'media'>('basic');
   const [isDirty, setIsDirty] = useState(false);
   const originalSlug = initialData?.slug;
   const isSlugChanged = isEdit && slug !== originalSlug;
@@ -368,7 +369,7 @@ export function RecipeForm({ initialData, categories, products = [], isEdit = fa
           <button
             type="submit"
             disabled={isPending}
-            className="px-5 py-2 bg-[#FBBF24] hover:bg-[#F59E0B] text-[#332115] font-bold text-xs shadow-xs transition-colors cursor-pointer disabled:opacity-50"
+            className="px-5 py-2.5 bg-[#332115] hover:bg-[#4A301F] text-[#FBBF24] font-black text-xs rounded-none shadow-xs transition-colors cursor-pointer disabled:opacity-50"
           >
             {isPending ? uiStringsFa.adminForms.saving : uiStringsFa.adminForms.save}
           </button>
@@ -429,6 +430,59 @@ export function RecipeForm({ initialData, categories, products = [], isEdit = fa
         </div>
       )}
 
+      {/* Clean Sharp Tab Bar */}
+      <div className="bg-white border border-[#E5D5C5] rounded-none p-1.5 shadow-xs flex flex-wrap gap-1.5" role="tablist" aria-label="بخش‌های فرم رسپی">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'basic'}
+          onClick={() => setActiveTab('basic')}
+          className={`flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-none text-xs font-black transition-all cursor-pointer ${
+            activeTab === 'basic'
+              ? 'bg-[#332115] text-[#FBBF24] shadow-xs'
+              : 'text-[#5C5248] hover:bg-[#FAF6EE] hover:text-[#2B2017]'
+          }`}
+        >
+          <FileText className="w-4 h-4" />
+          <span>اطلاعات پایه و دسته‌بندی</span>
+          {(fieldErrors.nameFa || fieldErrors.slug) && (
+            <span className="w-2 h-2 rounded-none bg-rose-500" aria-hidden="true" />
+          )}
+        </button>
+
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'steps'}
+          onClick={() => setActiveTab('steps')}
+          className={`flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-none text-xs font-black transition-all cursor-pointer ${
+            activeTab === 'steps'
+              ? 'bg-[#332115] text-[#FBBF24] shadow-xs'
+              : 'text-[#5C5248] hover:bg-[#FAF6EE] hover:text-[#2B2017]'
+          }`}
+        >
+          <ListChecks className="w-4 h-4" />
+          <span>مواد اولیه و مراحل تهیه</span>
+        </button>
+
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'media'}
+          onClick={() => setActiveTab('media')}
+          className={`flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-none text-xs font-black transition-all cursor-pointer ${
+            activeTab === 'media'
+              ? 'bg-[#332115] text-[#FBBF24] shadow-xs'
+              : 'text-[#5C5248] hover:bg-[#FAF6EE] hover:text-[#2B2017]'
+          }`}
+        >
+          <ImageIcon className="w-4 h-4" />
+          <span>تصاویر و گالری</span>
+        </button>
+      </div>
+
+      {/* Tab 1: Basic Info, Status & Categories */}
+      <div className={activeTab === 'basic' ? 'space-y-6' : 'hidden'}>
       {/* Section 1: Identity & Serving Types */}
       <div className="bg-white border border-[#EFE9E0] p-4 sm:p-6 shadow-xs space-y-4">
         <h2 className="text-sm font-bold text-[#332115] border-b border-[#EFE9E0] pb-2">
@@ -731,6 +785,10 @@ export function RecipeForm({ initialData, categories, products = [], isEdit = fa
         </div>
       </div>
 
+      </div>
+
+      {/* Tab 2: Ingredients & Steps */}
+      <div className={activeTab === 'steps' ? 'space-y-6' : 'hidden'}>
       {/* Section 4: Ingredients Editor (Add at end, edit, delete, NO reorder) */}
       <div className="bg-white border border-[#EFE9E0] p-4 sm:p-6 shadow-xs space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-[#EFE9E0] pb-2 gap-1">
@@ -928,6 +986,10 @@ export function RecipeForm({ initialData, categories, products = [], isEdit = fa
         </button>
       </div>
 
+      </div>
+
+      {/* Tab 3: Media & Gallery */}
+      <div className={activeTab === 'media' ? 'space-y-6' : 'hidden'}>
       {/* Section 6: Media Uploaders */}
       <div className="bg-white border border-[#EFE9E0] p-4 sm:p-6 shadow-xs space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[#EFE9E0] pb-2">
@@ -985,9 +1047,10 @@ export function RecipeForm({ initialData, categories, products = [], isEdit = fa
           }}
         />
       </div>
+      </div>
 
       {/* Sticky Action Footer [ADM-WORKFLOW-02] */}
-      <div className="sticky bottom-0 bg-white/95 backdrop-blur-xs border-t border-[#EFE9E0] p-3 sm:p-4 shadow-lg flex flex-col sm:flex-row justify-between items-center gap-2.5 sm:gap-0 z-20">
+      <div className="sticky bottom-0 bg-white/95 backdrop-blur-xs border-t border-[#EFE9E0] rounded-none p-3 sm:p-4 shadow-lg flex flex-col sm:flex-row justify-between items-center gap-2.5 sm:gap-0 z-20">
         <div className="flex items-center gap-2 text-xs w-full sm:w-auto justify-between sm:justify-start">
           {isDirty ? (
             <span className="text-amber-700 font-bold flex items-center gap-1.5">
@@ -999,16 +1062,26 @@ export function RecipeForm({ initialData, categories, products = [], isEdit = fa
           )}
         </div>
         <div className="flex items-center gap-2.5 w-full sm:w-auto">
+          {isEdit && initialData?.id && (
+            <Link
+              href={`/admin/preview/recipes/${initialData.id}`}
+              target="_blank"
+              className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-xs font-bold text-[#B45309] bg-[#FFFBEB] hover:bg-[#FEF3C7] border border-[#FDE68A] rounded-none transition-colors"
+            >
+              <Eye className="w-3.5 h-3.5" />
+              <span>پیش‌نمایش</span>
+            </Link>
+          )}
           <Link
             href="/admin/recipes"
-            className="flex-1 sm:flex-none text-center px-4 py-2 text-xs font-bold text-[#5C5248] hover:bg-[#EFE9E0] border border-[#EFE9E0] transition-colors"
+            className="flex-1 sm:flex-none text-center px-4 py-2 text-xs font-bold text-[#5C5248] hover:bg-[#EFE9E0] border border-[#EFE9E0] rounded-none transition-colors"
           >
             {uiStringsFa.adminForms.cancel}
           </Link>
           <button
             type="submit"
             disabled={isPending}
-            className="flex-1 sm:flex-none px-6 py-2 bg-[#FBBF24] hover:bg-[#F59E0B] text-[#332115] font-bold text-xs shadow-xs transition-colors cursor-pointer disabled:opacity-50 text-center"
+            className="flex-1 sm:flex-none px-6 py-2.5 bg-[#332115] hover:bg-[#4A301F] text-[#FBBF24] font-black text-xs rounded-none shadow-xs transition-colors cursor-pointer disabled:opacity-50 text-center"
           >
             {isPending ? uiStringsFa.adminForms.saving : uiStringsFa.adminForms.save}
           </button>

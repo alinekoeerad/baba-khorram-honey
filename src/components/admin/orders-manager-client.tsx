@@ -34,6 +34,8 @@ import {
   MapPin,
   FileText,
   Printer,
+  Eye,
+  X,
 } from 'lucide-react';
 import { useToast } from '@/components/admin/toast-provider';
 import { ConfirmModal } from '@/components/admin/confirm-modal';
@@ -136,6 +138,7 @@ export function OrdersManagerClient({
     isOpen: false,
   });
   const [printModalOrder, setPrintModalOrder] = useState<OrderItem | null>(null);
+  const [drawerOrder, setDrawerOrder] = useState<OrderItem | null>(null);
 
   // Filter items
   const filtered = orders.filter((o) => {
@@ -244,39 +247,86 @@ export function OrdersManagerClient({
 
   return (
     <div className="space-y-6">
-      {/* Live Stats Summary Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white border border-[#EFE9E0] p-5 shadow-xs">
+      {/* Live Stats Summary Cards (Single Unified Clickable Filters) */}
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+        <button
+          type="button"
+          onClick={() => setStatusFilter('ALL')}
+          className={`text-right p-4 shadow-xs transition-all cursor-pointer rounded-none ${
+            statusFilter === 'ALL'
+              ? 'border-2 border-[#332115] bg-[#FAF6EE]'
+              : 'bg-white border border-[#EFE9E0] hover:border-[#D5C7B8]'
+          }`}
+        >
           <div className="text-xs font-bold text-[#5C5248]">کل سفارش‌ها</div>
-          <div className="text-2xl sm:text-3xl font-black text-[#332115] mt-2 font-mono">
+          <div className="text-2xl font-black text-[#332115] mt-1.5 font-mono">
             {toPersianDigits(counts.all)}
           </div>
-        </div>
+        </button>
 
-        <div className="bg-white border border-[#EFE9E0] p-5 shadow-xs">
+        <button
+          type="button"
+          onClick={() => setStatusFilter('NEW')}
+          className={`text-right p-4 shadow-xs transition-all cursor-pointer rounded-none ${
+            statusFilter === 'NEW'
+              ? 'border-2 border-rose-600 bg-rose-50/40'
+              : 'bg-white border border-[#EFE9E0] hover:border-rose-300'
+          }`}
+        >
           <div className="text-xs font-bold text-rose-700">جدید (در انتظار هماهنگی)</div>
-          <div className="text-2xl sm:text-3xl font-black text-rose-700 mt-2 font-mono">
+          <div className="text-2xl font-black text-rose-700 mt-1.5 font-mono">
             {toPersianDigits(counts.new)}
           </div>
-        </div>
+        </button>
 
-        <div className="bg-white border border-[#EFE9E0] p-5 shadow-xs">
+        <button
+          type="button"
+          onClick={() => setStatusFilter('CONTACTED')}
+          className={`text-right p-4 shadow-xs transition-all cursor-pointer rounded-none ${
+            statusFilter === 'CONTACTED'
+              ? 'border-2 border-[#D97706] bg-amber-50/40'
+              : 'bg-white border border-[#EFE9E0] hover:border-amber-300'
+          }`}
+        >
           <div className="text-xs font-bold text-[#D97706]">هماهنگ شده</div>
-          <div className="text-2xl sm:text-3xl font-black text-[#D97706] mt-2 font-mono">
+          <div className="text-2xl font-black text-[#D97706] mt-1.5 font-mono">
             {toPersianDigits(counts.contacted)}
           </div>
-        </div>
+        </button>
 
-        <div className="bg-white border border-[#EFE9E0] p-5 shadow-xs">
+        <button
+          type="button"
+          onClick={() => setStatusFilter('SHIPPED')}
+          className={`text-right p-4 shadow-xs transition-all cursor-pointer rounded-none ${
+            statusFilter === 'SHIPPED'
+              ? 'border-2 border-[#3F8F3B] bg-emerald-50/40'
+              : 'bg-white border border-[#EFE9E0] hover:border-emerald-300'
+          }`}
+        >
           <div className="text-xs font-bold text-[#3F8F3B]">ارسال شده</div>
-          <div className="text-2xl sm:text-3xl font-black text-[#3F8F3B] mt-2 font-mono">
+          <div className="text-2xl font-black text-[#3F8F3B] mt-1.5 font-mono">
             {toPersianDigits(counts.shipped)}
           </div>
-        </div>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setStatusFilter('CANCELLED')}
+          className={`text-right p-4 shadow-xs transition-all cursor-pointer rounded-none col-span-2 sm:col-span-1 ${
+            statusFilter === 'CANCELLED'
+              ? 'border-2 border-stone-600 bg-stone-100/70'
+              : 'bg-white border border-[#EFE9E0] hover:border-stone-400'
+          }`}
+        >
+          <div className="text-xs font-bold text-stone-600">لغو شده</div>
+          <div className="text-2xl font-black text-stone-700 mt-1.5 font-mono">
+            {toPersianDigits(counts.cancelled)}
+          </div>
+        </button>
       </div>
 
-      {/* Search and Filters Bar */}
-      <div className="bg-white border border-[#EFE9E0] p-4 shadow-xs space-y-4">
+      {/* Search Bar */}
+      <div className="bg-white border border-[#E6DCD0] p-4 shadow-xs rounded-none">
         <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
           {/* Search Input */}
           <div className="relative flex-1">
@@ -286,7 +336,7 @@ export function OrdersManagerClient({
               placeholder="جستجو بر اساس کد سفارش، نام مشتری، شماره موبایل یا محصول..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full h-10 pe-10 ps-3 bg-[#FAF7F2] border border-[#EFE9E0] text-xs text-[#2B2017] rounded-none focus:outline-none focus:border-[#D97706] focus:bg-white transition-colors"
+              className="w-full h-10 pe-10 ps-3 bg-[#FAF8F5] border border-[#D5C7B8] text-xs sm:text-sm text-[#2B2017] rounded-none focus:outline-none focus:border-[#D97706] focus:bg-white transition-colors"
             />
           </div>
 
@@ -299,71 +349,6 @@ export function OrdersManagerClient({
               پاک کردن جستجو
             </button>
           )}
-        </div>
-
-        {/* Status Filter Tabs */}
-        <div className="flex items-center gap-2 pt-2 border-t border-[#EFE9E0] overflow-x-auto pb-1.5 sm:pb-0 sm:flex-wrap">
-          <span className="text-xs font-bold text-[#5C5248] ms-1 shrink-0">وضعیت:</span>
-
-          <button
-            type="button"
-            onClick={() => setStatusFilter('ALL')}
-            className={`px-3 py-1.5 text-xs font-bold transition-all rounded-none cursor-pointer border whitespace-nowrap shrink-0 ${
-              statusFilter === 'ALL'
-                ? 'bg-[#332115] text-white border-[#332115] shadow-xs'
-                : 'bg-white text-[#5C5248] border-[#EFE9E0] hover:bg-stone-50'
-            }`}
-          >
-            همه ({toPersianDigits(counts.all)})
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setStatusFilter('NEW')}
-            className={`px-3 py-1.5 text-xs font-bold transition-all rounded-none cursor-pointer border whitespace-nowrap shrink-0 ${
-              statusFilter === 'NEW'
-                ? 'bg-rose-700 text-white border-rose-700 shadow-xs'
-                : 'bg-white text-rose-700 border-rose-200 hover:bg-rose-50'
-            }`}
-          >
-            جدید / در انتظار هماهنگی ({toPersianDigits(counts.new)})
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setStatusFilter('CONTACTED')}
-            className={`px-3 py-1.5 text-xs font-bold transition-all rounded-none cursor-pointer border whitespace-nowrap shrink-0 ${
-              statusFilter === 'CONTACTED'
-                ? 'bg-amber-600 text-white border-amber-600 shadow-xs'
-                : 'bg-white text-amber-800 border-amber-200 hover:bg-amber-50'
-            }`}
-          >
-            هماهنگ شده ({toPersianDigits(counts.contacted)})
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setStatusFilter('SHIPPED')}
-            className={`px-3 py-1.5 text-xs font-bold transition-all rounded-none cursor-pointer border whitespace-nowrap shrink-0 ${
-              statusFilter === 'SHIPPED'
-                ? 'bg-emerald-700 text-white border-emerald-700 shadow-xs'
-                : 'bg-white text-emerald-800 border-emerald-200 hover:bg-emerald-50'
-            }`}
-          >
-            ارسال شده ({toPersianDigits(counts.shipped)})
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setStatusFilter('CANCELLED')}
-            className={`px-3 py-1.5 text-xs font-bold transition-all rounded-none cursor-pointer border whitespace-nowrap shrink-0 ${
-              statusFilter === 'CANCELLED'
-                ? 'bg-stone-600 text-white border-stone-600 shadow-xs'
-                : 'bg-white text-stone-600 border-stone-200 hover:bg-stone-50'
-            }`}
-          >
-            لغو شده ({toPersianDigits(counts.cancelled)})
-          </button>
         </div>
       </div>
 
@@ -458,6 +443,16 @@ export function OrdersManagerClient({
                         <option value="CANCELLED">لغو شده</option>
                       </select>
                     </div>
+
+                    {/* Quick View Drawer */}
+                    <button
+                      type="button"
+                      onClick={() => setDrawerOrder(order)}
+                      className="h-8 px-3 inline-flex items-center gap-1.5 bg-[#332115] hover:bg-[#4A3120] text-[#FBBF24] text-xs font-black transition-colors cursor-pointer rounded-none"
+                    >
+                      <Eye className="w-3.5 h-3.5" />
+                      <span>جزئیات سریع</span>
+                    </button>
 
                     {/* Copy Invoice */}
                     <button
@@ -654,6 +649,143 @@ export function OrdersManagerClient({
           isOpen={Boolean(printModalOrder)}
           onClose={() => setPrintModalOrder(null)}
         />
+      )}
+
+      {/* Slide-over Order Details Drawer (Sharp 90-deg Corners) */}
+      {drawerOrder && (
+        <div className="fixed inset-0 z-50 flex justify-end" role="dialog" aria-modal="true" aria-label={`جزئیات سفارش ${drawerOrder.code}`}>
+          <div
+            className="fixed inset-0 bg-black/55 backdrop-blur-xs"
+            onClick={() => setDrawerOrder(null)}
+          />
+          <div className="relative z-10 w-full max-w-lg h-full bg-white border-s-2 border-[#D9A441] shadow-2xl flex flex-col rounded-none">
+            {/* Drawer Header */}
+            <div className="p-4 sm:p-5 border-b border-[#EFE9E0] bg-[#332115] text-white flex items-center justify-between">
+              <div>
+                <div className="text-[11px] text-[#FBBF24] font-bold">جزئیات سفارش</div>
+                <div className="text-base font-black font-mono mt-0.5">{drawerOrder.code}</div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setDrawerOrder(null)}
+                className="p-2 text-white/80 hover:text-white hover:bg-white/10 rounded-none cursor-pointer"
+                aria-label="بستن"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* Drawer Body */}
+            <div className="flex-1 overflow-y-auto p-5 space-y-5 text-right">
+              {/* 1-Click Status Switcher */}
+              <div className="space-y-2">
+                <div className="text-xs font-black text-[#332115]">تغییر سریع وضعیت سفارش:</div>
+                <div className="grid grid-cols-2 gap-2">
+                  {[
+                    { key: 'NEW', label: 'جدید / در انتظار' },
+                    { key: 'CONTACTED', label: 'هماهنگ شده' },
+                    { key: 'SHIPPED', label: 'ارسال شده' },
+                    { key: 'CANCELLED', label: 'لغو شده' },
+                  ].map((st) => (
+                    <button
+                      key={st.key}
+                      type="button"
+                      disabled={isPending}
+                      onClick={() => {
+                        handleStatusChange(drawerOrder.id, st.key as any);
+                        setDrawerOrder((prev) => (prev ? { ...prev, status: st.key as any } : null));
+                      }}
+                      className={`px-3 py-2 text-xs font-bold border rounded-none transition-colors cursor-pointer ${
+                        drawerOrder.status === st.key
+                          ? 'bg-[#FBBF24] border-[#D97706] text-[#332115] font-black'
+                          : 'bg-[#FAF6EE] border-[#EFE9E0] text-[#5C5248] hover:bg-stone-100'
+                      }`}
+                    >
+                      {st.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Customer Info */}
+              <div className="p-4 bg-[#FAF8F5] border border-[#EFE9E0] space-y-2.5 text-xs rounded-none">
+                <div className="font-black text-sm text-[#2B2017] border-b border-[#EFE9E0] pb-2">
+                  مشخصات مشتری
+                </div>
+                <div className="flex justify-between gap-2">
+                  <span className="text-[#5C5248]">نام:</span>
+                  <strong className="text-[#2B2017]">{drawerOrder.customerName}</strong>
+                </div>
+                <div className="flex justify-between gap-2 items-center">
+                  <span className="text-[#5C5248]">شماره تماس:</span>
+                  <a
+                    href={`tel:${normalizeDigits(drawerOrder.customerMobile).replace(/[^0-9+]/g, '')}`}
+                    className="inline-flex items-center gap-1.5 font-mono font-bold text-[#B45309] hover:underline"
+                  >
+                    <Phone className="w-3.5 h-3.5" />
+                    <span>{toPersianDigits(drawerOrder.customerMobile)}</span>
+                  </a>
+                </div>
+                {(drawerOrder.customerCity || drawerOrder.customerAddress) && (
+                  <div className="pt-1 border-t border-[#EFE9E0]">
+                    <span className="text-[#5C5248] block mb-1">نشانی:</span>
+                    <p className="text-[#2B2017] font-medium leading-relaxed">
+                      {[drawerOrder.customerCity, drawerOrder.customerAddress].filter(Boolean).join(' - ')}
+                    </p>
+                  </div>
+                )}
+                {drawerOrder.customerNotes && (
+                  <div className="pt-1 border-t border-[#EFE9E0]">
+                    <span className="text-[#5C5248] block mb-1">توضیحات مشتری:</span>
+                    <p className="text-[#2B2017] leading-relaxed">{drawerOrder.customerNotes}</p>
+                  </div>
+                )}
+              </div>
+
+              {/* Ordered Items */}
+              <div className="space-y-2">
+                <div className="text-xs font-black text-[#332115]">اقلام سفارش:</div>
+                <div className="border border-[#EFE9E0] divide-y divide-[#EFE9E0] rounded-none">
+                  {(drawerOrder.lines || []).map((line, i) => (
+                    <div key={i} className="p-3 flex items-center justify-between gap-3 text-xs bg-white">
+                      <div>
+                        <div className="font-bold text-[#2B2017]">{line.productNameFa}</div>
+                        <div className="text-[11px] text-[#5C5248] mt-0.5">{line.optionLabel}</div>
+                      </div>
+                      <span className="px-2.5 py-1 bg-[#FAF6EE] border border-[#EFE9E0] font-mono font-black text-[#332115] rounded-none">
+                        {toPersianDigits(line.qty)} عدد
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            {/* Drawer Footer */}
+            <div className="p-4 border-t border-[#EFE9E0] bg-[#FAF8F5] flex items-center gap-2.5">
+              <button
+                type="button"
+                onClick={() => handleCopyInvoice(drawerOrder)}
+                className="flex-1 py-2.5 px-3 bg-white hover:bg-[#FEF3C7] border border-[#D97706] text-[#B45309] text-xs font-black rounded-none cursor-pointer inline-flex items-center justify-center gap-1.5"
+              >
+                <Copy className="w-3.5 h-3.5" />
+                <span>کپی متن فاکتور</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const target = drawerOrder;
+                  setDrawerOrder(null);
+                  setPrintModalOrder(target);
+                }}
+                className="flex-1 py-2.5 px-3 bg-[#332115] hover:bg-[#4A3120] text-[#FBBF24] text-xs font-black rounded-none cursor-pointer inline-flex items-center justify-center gap-1.5"
+              >
+                <Printer className="w-3.5 h-3.5" />
+                <span>چاپ فاکتور</span>
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );

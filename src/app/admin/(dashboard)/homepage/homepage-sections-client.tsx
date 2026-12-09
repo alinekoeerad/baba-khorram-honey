@@ -20,17 +20,44 @@ import {
   Plus,
   ArrowUp,
   ArrowDown,
-  Edit,
-  ArrowRightLeft,
-  Trash2,
   ExternalLink,
   Eye,
   AlertTriangle,
   Loader2,
   Sparkles,
+  LayoutTemplate,
+  Trash2,
 } from 'lucide-react';
 import { SectionStatus } from '@prisma/client';
 import { useToast } from '@/components/admin/toast-provider';
+import { AdminBadge } from '@/components/admin/admin-badge';
+import { toPersianDigits } from '@/lib/domain-utils';
+import {
+  AdminPageHeader,
+  ADMIN_BTN_PRIMARY,
+  ADMIN_BTN_SECONDARY,
+  ADMIN_CARD,
+  ADMIN_INPUT,
+  ADMIN_ROW_BTN_NEUTRAL,
+  ADMIN_ROW_BTN_EDIT,
+  ADMIN_ROW_BTN_DANGER,
+  ADMIN_TABLE_HEAD_ROW,
+  ADMIN_TABLE_BODY,
+  ADMIN_TABLE_ROW,
+} from '@/components/admin/admin-page-header';
+
+const SECTION_TYPE_FA: Record<string, { label: string; desc: string }> = {
+  HERO: { label: 'بنر اسلایدر بالای صفحه', desc: 'تصاویر تمام‌عرض و عنوان اصلی صفحه اول' },
+  IMAGE_TEXT: { label: 'بخش متن و تصویر', desc: 'معرفی برند یا مقاله با تصویر کنار متن' },
+  CARD_CAROUSEL: { label: 'نمایش محصولات / رسپی‌ها', desc: 'گرید محصولات عسل یا کاروسل دسته‌بندی‌شده رسپی‌ها' },
+  FULL_IMAGE_OVERLAY: { label: 'بنر تصویری تمام‌عرض', desc: 'تصویر بزرگ با متن روی تصویر' },
+  TEXT_GALLERY: { label: 'متن و گالری تصاویر', desc: 'توضیحات همراه با چند تصویر' },
+  CONTENT_GRID: { label: 'شبکه کارت‌های محتوا', desc: 'چیدمان چندستونه ویژگی‌ها و لینک‌ها' },
+  FAQ_SECTION: { label: 'سوالات متداول', desc: 'پرسش و پاسخ‌های پرتکرار مشتریان' },
+  HONEY_FINDER: { label: 'انتخاب‌گر هوشمند عسل', desc: 'راهنمای انتخاب عسل متناسب با نیاز مشتری' },
+  TESTIMONIALS: { label: 'نظرات مشتریان', desc: 'بازخوردها و رضایت مشتریان' },
+  VIDEO: { label: 'ویدیو', desc: 'بخش ویدیویی' },
+};
 
 export function HomepageSectionsClient({
   initialSections,
@@ -127,41 +154,36 @@ export function HomepageSectionsClient({
 
   return (
     <div className="space-y-6 text-right">
-      {/* Page Header */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-4 border-b border-stone-200">
-        <div>
-          <h1 className="text-2xl font-black text-[#2B2017] tracking-tight">
-            مدیریت بخش‌های صفحه اصلی (Homepage CMS)
-          </h1>
-          <p className="text-xs sm:text-sm text-stone-500 font-bold mt-1">
-            چیدمان سکشن‌ها، تغییر ترتیب نمایش، تنظیم پس‌زمینه چوبی و انتخاب قالب‌های بصری
-          </p>
-        </div>
+      <AdminPageHeader
+        title="مدیریت چیدمان صفحه اصلی"
+        description="چیدمان سکشن‌ها، تغییر ترتیب نمایش، تنظیم پس‌زمینه چوبی و انتخاب قالب‌های بصری"
+        icon={<LayoutTemplate className="w-4 h-4" />}
+        actions={
+          <>
+            <Link
+              href="/admin/preview/homepage"
+              target="_blank"
+              className={ADMIN_BTN_SECONDARY}
+            >
+              <Eye className="w-4 h-4 text-stone-500" />
+              <span>پیش‌نمایش زنده صفحه اصلی</span>
+              <ExternalLink className="w-3.5 h-3.5 text-stone-400" />
+            </Link>
 
-        <div className="flex items-center gap-3">
-          <Link
-            href="/admin/preview/homepage"
-            target="_blank"
-            className="flex items-center gap-1.5 px-3.5 py-2 rounded-none border border-[#D5C7B8] hover:bg-stone-50 text-xs font-bold text-stone-700 transition-colors shadow-xs whitespace-nowrap shrink-0 min-w-max"
-          >
-            <Eye className="w-4 h-4 text-stone-500" />
-            <span>پیش‌نمایش زنده صفحه اصلی</span>
-            <ExternalLink className="w-3.5 h-3.5 text-stone-400" />
-          </Link>
-
-          <Link
-            href="/admin/homepage/new"
-            className="flex items-center gap-2 px-4 py-2 rounded-none bg-[#F59E0B] hover:bg-[#D97706] text-white font-black text-xs transition-all shadow-xs cursor-pointer whitespace-nowrap shrink-0 min-w-max"
-          >
-            <Plus className="w-4 h-4" />
-            <span>افزودن بخش جدید</span>
-          </Link>
-        </div>
-      </div>
+            <Link
+              href="/admin/homepage/new"
+              className={ADMIN_BTN_PRIMARY}
+            >
+              <Plus className="w-4 h-4" />
+              <span>افزودن بخش جدید</span>
+            </Link>
+          </>
+        }
+      />
 
       {/* Sections List */}
       {sections.length === 0 ? (
-        <div className="p-12 text-center bg-white border border-[#D5C7B8] rounded-none space-y-4 shadow-sm">
+        <div className={`${ADMIN_CARD} p-12 text-center space-y-4 shadow-sm`}>
           <div className="w-12 h-12 rounded-none bg-amber-50 text-amber-600 flex items-center justify-center mx-auto border border-amber-200">
             <Sparkles className="w-6 h-6" />
           </div>
@@ -174,14 +196,14 @@ export function HomepageSectionsClient({
               type="button"
               disabled={isSeeding}
               onClick={handleSeedDefaults}
-              className="inline-flex items-center gap-2 px-6 py-2.5 rounded-none border-2 border-[#F59E0B] text-[#B45309] hover:bg-amber-50 font-black text-xs sm:text-sm transition-all shadow-xs cursor-pointer disabled:opacity-50 whitespace-nowrap min-w-max"
+              className={ADMIN_BTN_SECONDARY}
             >
-              {isSeeding ? <Loader2 className="w-4 h-4 animate-spin text-[#F59E0B]" /> : <Sparkles className="w-4 h-4 text-[#F59E0B]" />}
+              {isSeeding ? <Loader2 className="w-4 h-4 animate-spin text-[#D97706]" /> : <Sparkles className="w-4 h-4 text-[#D97706]" />}
               <span>{isSeeding ? 'در حال بارگذاری...' : 'بارگذاری چیدمان پیش‌فرض صفحه اصلی'}</span>
             </button>
             <Link
               href="/admin/homepage/new"
-              className="inline-flex items-center gap-2 px-6 py-2.5 rounded-none bg-[#F59E0B] hover:bg-[#D97706] text-white font-black text-xs sm:text-sm transition-all shadow-xs whitespace-nowrap min-w-max"
+              className={ADMIN_BTN_PRIMARY}
             >
               <Plus className="w-4 h-4" />
               <span>ایجاد اولین سکشن</span>
@@ -189,140 +211,140 @@ export function HomepageSectionsClient({
           </div>
         </div>
       ) : (
-        <div className="space-y-3">
-          {sections.map((section, idx) => {
-            const isFirst = idx === 0;
-            const isLast = idx === sections.length - 1;
-            const isWood = section.background === 'WOOD';
+        <div className={`${ADMIN_CARD} overflow-x-auto`}>
+          <table className="w-full text-start text-xs border-collapse">
+            <thead>
+              <tr className={ADMIN_TABLE_HEAD_ROW}>
+                <th className="py-3 px-3 w-16 text-center">ترتیب</th>
+                <th className="py-3 px-4 text-start">نام و نوع بخش</th>
+                <th className="py-3 px-4 text-center">پس‌زمینه</th>
+                <th className="py-3 px-4 text-center">وضعیت</th>
+                <th className="py-3 px-4 text-end">عملیات</th>
+              </tr>
+            </thead>
+            <tbody className={ADMIN_TABLE_BODY}>
+              {sections.map((section, idx) => {
+                const isFirst = idx === 0;
+                const isLast = idx === sections.length - 1;
+                const isWood = section.background === 'WOOD';
+                const typeInfo = SECTION_TYPE_FA[section.type] || {
+                  label: section.type,
+                  desc: 'بخش سفارشی صفحه اصلی',
+                };
 
-            return (
-              <div
-                key={section.id}
-                id={`admin-section-${section.id}`}
-                className="p-4 sm:p-5 bg-white border border-[#D5C7B8] rounded-none shadow-xs hover:shadow-md transition-all flex flex-col md:flex-row items-start md:items-center justify-between gap-4"
-              >
-                {/* Reorder Buttons & Status Badge */}
-                <div className="flex items-center gap-3">
-                  <div className="flex flex-col gap-1">
-                    <button
-                      type="button"
-                      disabled={isFirst || isLoadingOrder === section.id}
-                      onClick={() => handleReorder(section.id, 'UP')}
-                      className="p-1.5 rounded-none border border-stone-200 hover:bg-stone-100 disabled:opacity-30 transition-colors cursor-pointer"
-                      title="انتقال به بالا"
-                    >
-                      <ArrowUp className="w-3.5 h-3.5" />
-                    </button>
-                    <button
-                      type="button"
-                      disabled={isLast || isLoadingOrder === section.id}
-                      onClick={() => handleReorder(section.id, 'DOWN')}
-                      className="p-1.5 rounded-none border border-stone-200 hover:bg-stone-100 disabled:opacity-30 transition-colors cursor-pointer"
-                      title="انتقال به پایین"
-                    >
-                      <ArrowDown className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
+                return (
+                  <tr
+                    key={section.id}
+                    id={`admin-section-${section.id}`}
+                    onClick={() => router.push(`/admin/homepage/${section.id}/edit`)}
+                    className={ADMIN_TABLE_ROW}
+                  >
+                    {/* Sort Controls */}
+                    <td className="py-3 px-3 text-center" onClick={(e) => e.stopPropagation()}>
+                      <div className="flex flex-col items-center gap-0.5">
+                        <button
+                          type="button"
+                          disabled={isFirst || isLoadingOrder === section.id}
+                          onClick={() => handleReorder(section.id, 'UP')}
+                          className="p-1 text-stone-500 hover:text-[#2B2017] disabled:opacity-20 cursor-pointer"
+                          title="انتقال به بالا"
+                        >
+                          <ArrowUp className="w-3.5 h-3.5" />
+                        </button>
+                        <span className="font-mono font-bold text-stone-700 text-[11px]">
+                          {toPersianDigits(idx + 1)}
+                        </span>
+                        <button
+                          type="button"
+                          disabled={isLast || isLoadingOrder === section.id}
+                          onClick={() => handleReorder(section.id, 'DOWN')}
+                          className="p-1 text-stone-500 hover:text-[#2B2017] disabled:opacity-20 cursor-pointer"
+                          title="انتقال به پایین"
+                        >
+                          <ArrowDown className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </td>
 
-                  <span className="w-8 h-8 rounded-none bg-stone-100 text-stone-600 flex items-center justify-center font-mono font-black text-xs border border-stone-200">
-                    {idx + 1}
-                  </span>
-
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <span className="font-black text-base text-[#2B2017]">
+                    {/* Name & Type */}
+                    <td className="py-3 px-4">
+                      <div className="font-bold text-[#332115] text-xs sm:text-sm">
                         {section.internalName}
-                      </span>
+                      </div>
+                      <div className="text-[11px] text-[#5C5248] mt-1 flex flex-wrap items-center gap-1.5">
+                        <span className="text-[#B45309] font-bold">{typeInfo.label}</span>
+                        <span className="text-stone-300">•</span>
+                        <span>{typeInfo.desc}</span>
+                      </div>
+                    </td>
 
-                      {/* Status Badge */}
+                    {/* Background */}
+                    <td className="py-3 px-4 text-center whitespace-nowrap">
                       <span
-                        className={`text-[10px] font-black px-2 py-0.5 rounded-none border ${
-                          section.status === 'ACTIVE'
-                            ? 'bg-emerald-50 text-emerald-800 border-emerald-300'
-                            : section.status === 'DRAFT'
-                            ? 'bg-amber-50 text-amber-800 border-amber-300'
-                            : 'bg-stone-100 text-stone-500 border-stone-300'
-                        }`}
-                      >
-                        {section.status === 'ACTIVE'
-                          ? 'فعال (منتشر شده)'
-                          : section.status === 'DRAFT'
-                          ? 'پیش‌نویس'
-                          : 'غیرفعال'}
-                      </span>
-
-                      {/* Background Badge */}
-                      <span
-                        className={`text-[10px] font-bold px-2 py-0.5 rounded-none ${
-                          isWood ? 'bg-amber-950 text-amber-200' : 'bg-stone-100 text-stone-600 border border-stone-200'
+                        className={`inline-block text-[10px] font-bold px-2 py-0.5 rounded-none ${
+                          isWood
+                            ? 'bg-amber-950 text-amber-200'
+                            : 'bg-stone-100 text-stone-600 border border-stone-200'
                         }`}
                       >
                         {isWood ? 'پس‌زمینه چوب' : 'ساده'}
                       </span>
-                    </div>
+                    </td>
 
-                    <div className="text-xs text-stone-500 font-bold mt-1">
-                      نوع: <span className="font-mono text-stone-700">{section.type}</span> | قالب: <span className="font-mono text-stone-700">{section.template}</span>
-                    </div>
-                  </div>
-                </div>
+                    {/* Status */}
+                    <td className="py-3 px-4 text-center whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+                      <div className="inline-flex items-center gap-2">
+                        <AdminBadge status={section.status} />
+                        <select
+                          value={section.status}
+                          onChange={(e) => handleToggleStatus(section.id, e.target.value as SectionStatus)}
+                          className={`${ADMIN_INPUT} h-8 px-2 text-[11px] font-bold`}
+                          aria-label={`تغییر وضعیت ${section.internalName}`}
+                        >
+                          <option value="ACTIVE">فعال</option>
+                          <option value="DRAFT">پیش‌نویس</option>
+                          <option value="DISABLED">غیرفعال</option>
+                        </select>
+                      </div>
+                    </td>
 
-                {/* Actions */}
-                <div className="flex items-center flex-wrap gap-2 w-full md:w-auto justify-end pt-2 md:pt-0 border-t md:border-t-0 border-stone-100">
-                  {/* Status Toggle Dropdown */}
-                  <select
-                    value={section.status}
-                    onChange={(e) => handleToggleStatus(section.id, e.target.value as SectionStatus)}
-                    className="h-8 px-2 text-xs font-bold bg-[#FDFBF8] border border-[#D5C7B8] rounded-none focus:outline-none"
-                  >
-                    <option value="ACTIVE">انتشار (ACTIVE)</option>
-                    <option value="DRAFT">پیش‌نویس (DRAFT)</option>
-                    <option value="DISABLED">غیرفعال (DISABLED)</option>
-                  </select>
-
-                  {/* Template Switch Button */}
-                  <button
-                    type="button"
-                    onClick={() => setActiveModalSection(section)}
-                    className="flex items-center gap-1 h-8 px-3 text-xs font-bold text-stone-700 bg-stone-100 hover:bg-stone-200 border border-stone-300 rounded-none transition-colors cursor-pointer whitespace-nowrap shrink-0 min-w-max"
-                    title="تغییر قالب نمایشی"
-                  >
-                    <ArrowRightLeft className="w-3.5 h-3.5" />
-                    <span>تغییر قالب</span>
-                  </button>
-
-                  {/* Edit Content Link */}
-                  <Link
-                    href={`/admin/homepage/${section.id}/edit`}
-                    className="flex items-center gap-1 h-8 px-3 text-xs font-black text-amber-900 bg-amber-100 hover:bg-amber-200 border border-amber-300 rounded-none transition-colors whitespace-nowrap shrink-0 min-w-max"
-                  >
-                    <Edit className="w-3.5 h-3.5" />
-                    <span>ویرایش</span>
-                  </Link>
-
-                  {/* Preview Section */}
-                  <Link
-                    href={`/admin/preview/homepage#section-${section.id}`}
-                    target="_blank"
-                    className="p-1.5 text-stone-500 hover:text-stone-800 hover:bg-stone-100 border border-stone-300 rounded-none transition-colors"
-                    title="پیش‌نمایش این سکشن"
-                  >
-                    <Eye className="w-4 h-4" />
-                  </Link>
-
-                  {/* Delete Button */}
-                  <button
-                    type="button"
-                    onClick={() => setDeleteTargetId(section.id)}
-                    className="p-1.5 text-red-600 hover:text-red-800 hover:bg-red-50 border border-red-300 rounded-none transition-colors cursor-pointer"
-                    title="حذف سکشن"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
-                </div>
-              </div>
-            );
-          })}
+                    {/* Actions */}
+                    <td className="py-3 px-4 text-end whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+                      <div className="inline-flex items-center gap-1.5 flex-nowrap">
+                        <Link
+                          href={`/admin/preview/homepage#section-${section.id}`}
+                          target="_blank"
+                          className={ADMIN_ROW_BTN_NEUTRAL}
+                        >
+                          پیش‌نمایش
+                        </Link>
+                        <button
+                          type="button"
+                          onClick={() => setActiveModalSection(section)}
+                          className={ADMIN_ROW_BTN_NEUTRAL}
+                        >
+                          تغییر قالب
+                        </button>
+                        <Link
+                          href={`/admin/homepage/${section.id}/edit`}
+                          className={ADMIN_ROW_BTN_EDIT}
+                        >
+                          ویرایش
+                        </Link>
+                        <button
+                          type="button"
+                          onClick={() => setDeleteTargetId(section.id)}
+                          className={ADMIN_ROW_BTN_DANGER}
+                        >
+                          حذف
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
         </div>
       )}
 

@@ -22,9 +22,24 @@ import {
 import { useToast } from '@/components/admin/toast-provider';
 import { ConfirmModal } from '@/components/admin/confirm-modal';
 import { AdminBadge } from '@/components/admin/admin-badge';
-import { Plus, CheckCircle2, Archive, Trash2, Download } from 'lucide-react';
+import { Plus, CheckCircle2, Archive, Trash2, Download, UtensilsCrossed } from 'lucide-react';
+import {
+  AdminPageHeader,
+  ADMIN_BTN_PRIMARY,
+  ADMIN_BTN_SECONDARY,
+  ADMIN_CARD,
+  ADMIN_INPUT,
+  ADMIN_ROW_BTN_NEUTRAL,
+  ADMIN_ROW_BTN_EDIT,
+  ADMIN_ROW_BTN_DANGER,
+  ADMIN_TABLE_HEAD_ROW,
+  ADMIN_TABLE_BODY,
+  ADMIN_TABLE_ROW,
+} from '@/components/admin/admin-page-header';
 import { exportToCsv } from '@/lib/csv-export';
 import { toPersianDigits } from '@/lib/domain-utils';
+import { SafeImg } from '@/components/ui/safe-img';
+import { DEFAULT_RECIPE_IMAGE } from '@/lib/media-url';
 
 export interface RecipeListItem {
   id: string;
@@ -42,6 +57,7 @@ export interface RecipeListItem {
   categoryIds?: string[];
   categories?: any[];
   mainImage?: any;
+  imageUrl?: string | null;
 }
 
 export interface RecipesListProps {
@@ -198,41 +214,41 @@ export function RecipesList({ initialRecipes, categories, totalCount }: RecipesL
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-black text-[#332115]">{uiStringsFa.adminRecipes.title}</h1>
-          <p className="text-xs sm:text-sm text-[#5C5248] mt-1">{uiStringsFa.adminRecipes.subtitle}</p>
-        </div>
+      <AdminPageHeader
+        title={uiStringsFa.adminRecipes.title}
+        description={uiStringsFa.adminRecipes.subtitle}
+        icon={<UtensilsCrossed className="w-4 h-4" />}
+        actions={
+          <>
+            <button
+              type="button"
+              onClick={handleExportCsv}
+              className={`${ADMIN_BTN_SECONDARY} flex-1 sm:flex-none`}
+            >
+              <Download className="w-4 h-4 text-[#C86A00]" />
+              <span>خروجی اکسل</span>
+            </button>
 
-        <div className="flex flex-wrap items-center gap-2.5 w-full sm:w-auto">
-          <button
-            type="button"
-            onClick={handleExportCsv}
-            className="flex-1 sm:flex-none justify-center flex items-center gap-2 px-3.5 py-2.5 bg-white hover:bg-stone-50 text-[#332115] font-bold text-xs rounded-none border border-[#EFE9E0] shadow-2xs transition-colors cursor-pointer"
-          >
-            <Download className="w-4 h-4 text-[#C86A00]" />
-            <span>خروجی اکسل</span>
-          </button>
-
-          <Link
-            href="/admin/recipes/new"
-            className="flex-1 sm:flex-none justify-center flex items-center gap-2 px-4 py-2.5 bg-[#FBBF24] hover:bg-[#F59E0B] text-[#332115] font-black text-xs rounded-none shadow-xs transition-colors"
-          >
-            <Plus className="w-4 h-4" />
-            <span>{uiStringsFa.adminRecipes.newRecipe}</span>
-          </Link>
-        </div>
-      </div>
+            <Link
+              href="/admin/recipes/new"
+              className={`${ADMIN_BTN_PRIMARY} flex-1 sm:flex-none`}
+            >
+              <Plus className="w-4 h-4" />
+              <span>{uiStringsFa.adminRecipes.newRecipe}</span>
+            </Link>
+          </>
+        }
+      />
 
       {/* Filter Toolbar */}
-      <div className="bg-white border border-[#EFE9E0] p-4 rounded-none shadow-xs grid grid-cols-1 sm:grid-cols-3 gap-3">
+      <div className={`${ADMIN_CARD} p-4 grid grid-cols-1 sm:grid-cols-3 gap-3`}>
         <div>
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder={uiStringsFa.adminRecipes.searchPlaceholder}
-            className="w-full px-3 py-1.5 border border-[#EFE9E0] text-xs focus:outline-none focus:border-[#D97706] rounded-none"
+            className={`${ADMIN_INPUT} w-full`}
           />
         </div>
 
@@ -240,7 +256,7 @@ export function RecipesList({ initialRecipes, categories, totalCount }: RecipesL
           <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
-            className="w-full px-2.5 py-1.5 border border-[#EFE9E0] text-xs bg-white rounded-none"
+            className={`${ADMIN_INPUT} w-full`}
           >
             <option value="">{uiStringsFa.adminRecipes.statusFilter}</option>
             <option value="DRAFT">{uiStringsFa.adminRecipes.draft}</option>
@@ -253,7 +269,7 @@ export function RecipesList({ initialRecipes, categories, totalCount }: RecipesL
           <select
             value={categoryFilter}
             onChange={(e) => setCategoryFilter(e.target.value)}
-            className="w-full px-2.5 py-1.5 border border-[#EFE9E0] text-xs bg-white rounded-none"
+            className={`${ADMIN_INPUT} w-full`}
           >
             <option value="">{uiStringsFa.adminRecipes.categoryFilter}</option>
             {categories.map((c) => (
@@ -315,10 +331,10 @@ export function RecipesList({ initialRecipes, categories, totalCount }: RecipesL
       )}
 
       {/* Recipes Table (Desktop: md and up) */}
-      <div className="hidden md:block bg-white border border-[#EFE9E0] rounded-none shadow-xs overflow-x-auto">
+      <div className={`hidden md:block ${ADMIN_CARD} overflow-x-auto`}>
         <table className="w-full text-start text-xs border-collapse">
           <thead>
-            <tr className="border-b border-[#EFE9E0] text-[#5C5248] bg-[#FDFBF8]">
+            <tr className={ADMIN_TABLE_HEAD_ROW}>
               <th className="py-3 px-3 text-center w-10">
                 <input
                   type="checkbox"
@@ -337,7 +353,7 @@ export function RecipesList({ initialRecipes, categories, totalCount }: RecipesL
               <th className="py-3 px-4 text-end">عملیات</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#EFE9E0]">
+          <tbody className={ADMIN_TABLE_BODY}>
             {displayedItems.length === 0 ? (
               <tr>
                 <td colSpan={8} className="py-8 text-center text-[#5C5248]">
@@ -350,9 +366,10 @@ export function RecipesList({ initialRecipes, categories, totalCount }: RecipesL
                 return (
                   <tr
                     key={r.id}
-                    className={`transition-colors ${isSelected ? 'bg-amber-50/70' : 'hover:bg-[#FFFBEB]/40'}`}
+                    onClick={() => router.push(`/admin/recipes/${r.id}`)}
+                    className={`${ADMIN_TABLE_ROW} ${isSelected ? 'bg-amber-50/70' : ''}`}
                   >
-                    <td className="py-3 px-3 text-center">
+                    <td className="py-3 px-3 text-center" onClick={(e) => e.stopPropagation()}>
                       <input
                         type="checkbox"
                         aria-label={`انتخاب ${r.nameFa}`}
@@ -362,6 +379,24 @@ export function RecipesList({ initialRecipes, categories, totalCount }: RecipesL
                       />
                     </td>
                     <td className="py-3 px-4 font-bold text-[#332115]">
+                      <div className="flex items-start gap-3">
+                        <Link
+                          href={`/admin/recipes/${r.id}`}
+                          className="w-11 h-11 rounded-none overflow-hidden border border-[#E5D5C5] bg-[#FAF8F5] shrink-0 block"
+                        >
+                          <SafeImg
+                            src={
+                              r.imageUrl ||
+                              r.mainImage?.url ||
+                              (r.mainImage?.storageKey ? `/uploads/${r.mainImage.storageKey}` : '') ||
+                              DEFAULT_RECIPE_IMAGE
+                            }
+                            fallbackSrc={DEFAULT_RECIPE_IMAGE}
+                            alt={r.nameFa}
+                            className="w-full h-full object-cover"
+                          />
+                        </Link>
+                        <div className="min-w-0">
                       <div className="flex items-center gap-1.5 flex-wrap">
                         <Link href={`/admin/recipes/${r.id}`} className="hover:text-[#D97706]">
                           {r.nameFa}
@@ -396,6 +431,8 @@ export function RecipesList({ initialRecipes, categories, totalCount }: RecipesL
                           </div>
                         );
                       })()}
+                        </div>
+                      </div>
                     </td>
                     <td className="py-3 px-4 text-[#5C5248] font-mono text-[11px]" dir="ltr">
                       {r.nameOriginal || r.slug}
@@ -415,19 +452,19 @@ export function RecipesList({ initialRecipes, categories, totalCount }: RecipesL
                     <td className="py-3 px-4 text-center font-bold text-[#332115]">
                       {toPersianDigits(r.steps?.length || 0)}
                     </td>
-                    <td className="py-3 px-4 text-end whitespace-nowrap">
+                    <td className="py-3 px-4 text-end whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
                       <div className="inline-flex items-center gap-1.5 flex-nowrap">
                         <Link
                           href={`/admin/preview/recipes/${r.id}`}
                           target="_blank"
-                          className="inline-flex items-center justify-center whitespace-nowrap shrink-0 px-3 py-1.5 min-w-max text-xs font-bold text-[#5C5248] hover:bg-[#EFE9E0] border border-[#D5C7B8] rounded-none transition-colors"
+                          className={ADMIN_ROW_BTN_NEUTRAL}
                         >
                           پیش‌نمایش
                         </Link>
 
                         <Link
                           href={`/admin/recipes/${r.id}`}
-                          className="inline-flex items-center justify-center whitespace-nowrap shrink-0 px-3 py-1.5 min-w-max text-xs font-bold text-[#D97706] hover:bg-[#FEF3C7] border border-[#FDE68A] rounded-none transition-colors"
+                          className={ADMIN_ROW_BTN_EDIT}
                         >
                           ویرایش
                         </Link>
@@ -436,7 +473,7 @@ export function RecipesList({ initialRecipes, categories, totalCount }: RecipesL
                           type="button"
                           disabled={isPending}
                           onClick={() => handleDuplicate(r)}
-                          className="inline-flex items-center justify-center whitespace-nowrap shrink-0 px-3 py-1.5 min-w-max text-xs font-bold text-[#5C5248] hover:bg-[#EFE9E0] border border-[#D5C7B8] rounded-none cursor-pointer transition-colors"
+                          className={ADMIN_ROW_BTN_NEUTRAL}
                         >
                           کپی
                         </button>
@@ -445,7 +482,7 @@ export function RecipesList({ initialRecipes, categories, totalCount }: RecipesL
                           type="button"
                           disabled={isPending}
                           onClick={() => setConfirmDelete({ isOpen: true, recipe: r })}
-                          className="inline-flex items-center justify-center whitespace-nowrap shrink-0 px-3 py-1.5 min-w-max text-xs font-bold text-[#9E3556] hover:bg-[#FEF2F2] border border-[#FECACA] rounded-none cursor-pointer transition-colors"
+                          className={ADMIN_ROW_BTN_DANGER}
                         >
                           حذف
                         </button>
@@ -493,6 +530,22 @@ export function RecipesList({ initialRecipes, categories, totalCount }: RecipesL
                       className="cursor-pointer w-4 h-4 mt-0.5 shrink-0"
                       aria-label={`انتخاب ${r.nameFa}`}
                     />
+                    <Link
+                      href={`/admin/recipes/${r.id}`}
+                      className="w-11 h-11 rounded-none overflow-hidden border border-[#E5D5C5] bg-[#FAF8F5] shrink-0 block"
+                    >
+                      <SafeImg
+                        src={
+                          r.imageUrl ||
+                          r.mainImage?.url ||
+                          (r.mainImage?.storageKey ? `/uploads/${r.mainImage.storageKey}` : '') ||
+                          DEFAULT_RECIPE_IMAGE
+                        }
+                        fallbackSrc={DEFAULT_RECIPE_IMAGE}
+                        alt={r.nameFa}
+                        className="w-full h-full object-cover"
+                      />
+                    </Link>
                     <div className="min-w-0">
                       <div className="flex items-center gap-1.5 flex-wrap">
                         <Link href={`/admin/recipes/${r.id}`} className="font-black text-sm text-[#332115] hover:text-[#D97706] truncate">

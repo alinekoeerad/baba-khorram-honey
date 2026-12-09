@@ -29,6 +29,16 @@ import {
 } from 'lucide-react';
 import { useToast } from '@/components/admin/toast-provider';
 import { ConfirmModal } from '@/components/admin/confirm-modal';
+import { AdminBadge } from '@/components/admin/admin-badge';
+import {
+  AdminPageHeader,
+  ADMIN_BTN_PRIMARY,
+  ADMIN_CARD,
+  ADMIN_ROW_BTN_NEUTRAL,
+  ADMIN_ROW_BTN_DANGER,
+  ADMIN_TABLE_HEAD_ROW,
+  ADMIN_TABLE_BODY,
+} from '@/components/admin/admin-page-header';
 
 interface UserItem {
   id: string;
@@ -161,44 +171,39 @@ export function AdminUsersManager({
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#EFE9E0]">
-        <div>
-          <h1 className="text-2xl font-black text-[#2B2017] flex items-center gap-2">
-            <ShieldCheck className="w-6 h-6 text-[#F59E0B]" />
-            <span>مدیریت کاربران و مدیران سامانه</span>
-          </h1>
-          <p className="text-sm text-[#5C5248] mt-1">
-            تعریف مدیران جدید، مدیریت وضعیت فعال/غیرفعال و بازنشانی دسترسی‌ها با رعایت استانداردهای امنیتی
-          </p>
-        </div>
-        <button
-          onClick={() => {
-            setModalError(null);
-            setIsCreateModalOpen(true);
-          }}
-          className="inline-flex items-center gap-2 bg-[#F59E0B] hover:bg-[#D97706] text-white px-5 py-2.5 rounded-none font-bold shadow-xs transition-colors cursor-pointer"
-        >
-          <UserPlus className="w-4 h-4" />
-          <span>افزودن مدیر جدید</span>
-        </button>
-      </div>
+      <AdminPageHeader
+        title="مدیریت کاربران و مدیران سامانه"
+        description="تعریف مدیران جدید، مدیریت وضعیت فعال/غیرفعال و بازنشانی دسترسی‌ها با رعایت استانداردهای امنیتی"
+        icon={<ShieldCheck className="w-4 h-4" />}
+        actions={
+          <button
+            onClick={() => {
+              setModalError(null);
+              setIsCreateModalOpen(true);
+            }}
+            className={ADMIN_BTN_PRIMARY}
+          >
+            <UserPlus className="w-4 h-4" />
+            <span>افزودن مدیر جدید</span>
+          </button>
+        }
+      />
 
       {/* Users Table Card */}
-      <div className="bg-white border border-[#D5C7B8] rounded-none shadow-sm overflow-hidden">
+      <div className={`${ADMIN_CARD} overflow-hidden`}>
         <div className="overflow-x-auto">
           <table className="w-full text-right border-collapse text-xs">
             <thead>
-              <tr className="bg-[#FDFBF8] border-b border-[#EFE9E0] text-[#5C5248] font-bold">
+              <tr className={ADMIN_TABLE_HEAD_ROW}>
                 <th className="py-3.5 px-4">نام کاربر</th>
                 <th className="py-3.5 px-4">نشانی ایمیل</th>
                 <th className="py-3.5 px-4 text-center">نقش</th>
                 <th className="py-3.5 px-4 text-center">وضعیت دسترسی</th>
                 <th className="py-3.5 px-4 text-center">تاریخ ایجاد</th>
-                <th className="py-3.5 px-4 text-center">عملیات</th>
+                <th className="py-3.5 px-4 text-end">عملیات</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#EFE9E0]">
+            <tbody className={ADMIN_TABLE_BODY}>
               {users.map((u, index) => {
                 const isSelf = u.id === currentUserId;
                 const isSuperAdmin = u.email.toLowerCase() === 'admin@honey.ir' || index === 0;
@@ -222,34 +227,20 @@ export function AdminUsersManager({
                       </span>
                     </td>
                     <td className="py-3.5 px-4 text-center">
-                      {u.isActive ? (
-                        <span className="inline-flex items-center gap-1 text-emerald-700 font-bold text-xs">
-                          <UserCheck className="w-3.5 h-3.5" />
-                          <span>فعال</span>
-                        </span>
-                      ) : (
-                        <span className="inline-flex items-center gap-1 text-rose-600 font-bold text-xs">
-                          <UserX className="w-3.5 h-3.5" />
-                          <span>غیرفعال</span>
-                        </span>
-                      )}
+                      <AdminBadge status={u.isActive ? 'ACTIVE' : 'INACTIVE'} />
                     </td>
                     <td className="py-3.5 px-4 text-center text-[#5C5248] whitespace-nowrap" dir="ltr">
                       {new Date(u.createdAt).toLocaleDateString('fa-IR')}
                     </td>
-                    <td className="py-3.5 px-4 text-center">
-                      <div className="inline-flex items-center gap-2">
+                    <td className="py-3.5 px-4 text-end whitespace-nowrap">
+                      <div className="inline-flex items-center gap-1.5 flex-nowrap">
                         {/* Status Toggle Button */}
                         <button
                           type="button"
                           disabled={isPending || (isSelf && u.isActive) || isSuperAdmin}
                           onClick={() => handleToggleStatus(u)}
                           title={isSuperAdmin ? 'مدیر کل اصلی غیرقابل غیرفعال‌سازی است' : isSelf ? 'امکان غیرفعال‌سازی حساب جاری وجود ندارد' : 'تغییر وضعیت فعال/غیرفعال'}
-                          className={`px-2.5 py-1.5 rounded-none border text-xs font-bold transition-colors cursor-pointer disabled:opacity-40 ${
-                            u.isActive
-                              ? 'text-rose-700 border-rose-300 hover:bg-rose-50'
-                              : 'text-emerald-700 border-emerald-300 hover:bg-emerald-50'
-                          }`}
+                          className={u.isActive ? ADMIN_ROW_BTN_DANGER : ADMIN_ROW_BTN_NEUTRAL}
                         >
                           {u.isActive ? 'غیرفعال‌سازی' : 'فعال‌سازی'}
                         </button>
@@ -263,20 +254,19 @@ export function AdminUsersManager({
                             setModalError(null);
                             setIsPasswordModalOpen(true);
                           }}
-                          title="تغییر رمز عبور"
-                          className="px-2.5 py-1.5 rounded-none border border-[#EFE9E0] text-stone-700 hover:text-amber-800 hover:bg-amber-50 transition-colors cursor-pointer"
+                          className={ADMIN_ROW_BTN_NEUTRAL}
                         >
-                          <KeyRound className="w-3.5 h-3.5" />
+                          تغییر رمز
                         </button>
 
                         {/* Delete Admin Button with Super Admin Protection */}
                         {isSuperAdmin ? (
                           <span
-                            className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-bold bg-amber-50 border border-amber-300 text-amber-900 rounded-none whitespace-nowrap"
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-bold bg-amber-50 border border-amber-300 text-amber-900 rounded-none whitespace-nowrap"
                             title="این حساب مدیر کل اصلی است و از حذف محافظت می‌شود"
                           >
                             <ShieldAlert className="w-3 h-3 text-amber-600" />
-                            <span>مدیر کل (محافظت‌شده)</span>
+                            <span>مدیر کل</span>
                           </span>
                         ) : isSelf ? (
                           <span className="text-[11px] text-stone-400 font-medium px-2 py-1">
@@ -288,7 +278,7 @@ export function AdminUsersManager({
                             disabled={isPending}
                             onClick={() => setConfirmDelete({ isOpen: true, user: u })}
                             title="حذف دائمی این حساب مدیر"
-                            className="px-3 py-1.5 text-xs font-bold bg-red-50 hover:bg-red-100 text-red-900 border border-red-400 rounded-none whitespace-nowrap transition-colors cursor-pointer disabled:opacity-40"
+                            className={ADMIN_ROW_BTN_DANGER}
                           >
                             حذف مدیر
                           </button>

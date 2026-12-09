@@ -8,10 +8,9 @@
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter, usePathname } from 'next/navigation';
-import { Menu, X, ExternalLink, LogOut, User as UserIcon, Search, ChevronLeft, Bell } from 'lucide-react';
+import { Menu, X, Plus, ChevronDown, User as UserIcon, Search, ChevronLeft, Package, BookOpen, Newspaper } from 'lucide-react';
 import { AdminSidebar } from './sidebar';
 import { useAdminBadges } from '@/components/admin/admin-badge-context';
-import { adminLogoutAction } from '@/server/actions/auth-actions';
 import { toPersianDigits } from '@/lib/domain-utils';
 
 interface AdminHeaderProps {
@@ -24,16 +23,19 @@ interface AdminHeaderProps {
 
 const BREADCRUMB_MAP: Record<string, string> = {
   admin: 'داشبورد',
-  orders: 'مدیریت سفارشات',
+  orders: 'سفارش‌ها',
   products: 'محصولات عسل',
-  recipes: 'دستورهای مصرف',
+  recipes: 'رسپی با عسل',
   categories: 'دسته‌بندی‌ها',
-  homepage: 'سکشن‌های صفحه اصلی',
-  feedbacks: 'انتقادات و پیشنهادات',
+  homepage: 'چیدمان صفحه اصلی',
+  about: 'صفحه درباره ما',
+  magazine: 'مجله علمی',
+  faq: 'سوالات متداول',
+  feedbacks: 'پیام‌ها و نظرات',
   settings: 'تنظیمات و ارتباطات',
   users: 'مدیران سامانه',
-  'audit-log': 'گزارش وقایع',
-  new: 'جدید',
+  'audit-log': 'گزارش سیستم',
+  new: 'افزودن جدید',
   edit: 'ویرایش',
 };
 
@@ -41,29 +43,20 @@ export function AdminHeader({ user }: AdminHeaderProps) {
   const router = useRouter();
   const pathname = usePathname();
   const [isMobileOpen, setIsMobileOpen] = useState(false);
+  const [quickAddOpen, setQuickAddOpen] = useState(false);
   const { newOrdersCount } = useAdminBadges();
 
-  // Generate dynamic breadcrumbs
+  // Generate dynamic breadcrumbs (mask raw DB IDs as "ویرایش جزئیات")
   const pathSegments = pathname.split('/').filter(Boolean);
   const breadcrumbs = pathSegments.map((segment, index) => {
     const href = '/' + pathSegments.slice(0, index + 1).join('/');
-    const title = BREADCRUMB_MAP[segment] || segment;
+    const title = BREADCRUMB_MAP[segment] || 'ویرایش جزئیات';
     return { href, title };
   });
 
-  const [isLoggingOut, setIsLoggingOut] = useState(false);
-
-  const handleLogout = async () => {
-    if (isLoggingOut) return;
-    setIsLoggingOut(true);
-    try {
-      await adminLogoutAction();
-    } catch (err) {
-      console.error('Logout error:', err);
-    } finally {
-      window.location.href = '/admin/login';
-    }
-  };
+  useEffect(() => {
+    setQuickAddOpen(false);
+  }, [pathname]);
 
   const handleOpenSearch = () => {
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true }));
@@ -120,23 +113,68 @@ export function AdminHeader({ user }: AdminHeaderProps) {
           {newOrdersCount > 0 && (
             <Link
               href="/admin/orders"
-              className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 h-10 sm:h-12 bg-rose-50 hover:bg-rose-100 border border-rose-300 text-rose-800 rounded-none text-xs font-black transition-all cursor-pointer shadow-xs animate-pulse shrink-0"
+              className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 h-10 bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-800 rounded-none text-xs font-black transition-all cursor-pointer shadow-xs animate-pulse shrink-0"
               title={`${toPersianDigits(newOrdersCount)} سفارش جدید در انتظار هماهنگی`}
             >
               <span className="flex h-2 w-2 relative shrink-0">
                 <span className="animate-ping absolute inline-flex h-full w-full rounded-none bg-rose-400 opacity-75"></span>
                 <span className="relative inline-flex rounded-none h-2 w-2 bg-rose-600"></span>
               </span>
-              <span className="hidden xl:inline">🔔 {toPersianDigits(newOrdersCount)} سفارش جدید در انتظار هماهنگی</span>
-              <span className="inline xl:hidden font-mono font-bold">🔔 {toPersianDigits(newOrdersCount)}</span>
+              <span className="hidden xl:inline">{toPersianDigits(newOrdersCount)} سفارش جدید</span>
+              <span className="inline xl:hidden font-mono font-bold">{toPersianDigits(newOrdersCount)}</span>
             </Link>
           )}
+
+          {/* Quick Add Dropdown */}
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => setQuickAddOpen((v) => !v)}
+              className="inline-flex items-center gap-1.5 px-3 sm:px-3.5 h-10 bg-[#332115] hover:bg-[#4A3120] text-[#FBBF24] rounded-none text-xs font-black transition-colors cursor-pointer shrink-0 shadow-xs"
+            >
+              <Plus className="w-4 h-4" />
+              <span className="hidden sm:inline">افزودن سریع</span>
+              <ChevronDown className={`w-3.5 h-3.5 transition-transform ${quickAddOpen ? 'rotate-180' : ''}`} />
+            </button>
+
+            {quickAddOpen && (
+              <>
+                <div className="fixed inset-0 z-40" onClick={() => setQuickAddOpen(false)} />
+                <div className="absolute left-0 mt-2 w-48 bg-white border border-[#E5D5C5] rounded-none shadow-xl z-50 py-1.5 text-right">
+                  <Link
+                    href="/admin/products/new"
+                    onClick={() => setQuickAddOpen(false)}
+                    className="flex items-center gap-2.5 px-3.5 py-2.5 text-xs font-bold text-[#332115] hover:bg-[#FFFBEB] hover:text-[#B45309]"
+                  >
+                    <Package className="w-4 h-4 text-[#D97706]" />
+                    <span>محصول جدید</span>
+                  </Link>
+                  <Link
+                    href="/admin/recipes/new"
+                    onClick={() => setQuickAddOpen(false)}
+                    className="flex items-center gap-2.5 px-3.5 py-2.5 text-xs font-bold text-[#332115] hover:bg-[#FFFBEB] hover:text-[#B45309]"
+                  >
+                    <BookOpen className="w-4 h-4 text-[#3F8F3B]" />
+                    <span>رسپی جدید</span>
+                  </Link>
+                  <Link
+                    href="/admin/magazine/new"
+                    onClick={() => setQuickAddOpen(false)}
+                    className="flex items-center gap-2.5 px-3.5 py-2.5 text-xs font-bold text-[#332115] hover:bg-[#FFFBEB] hover:text-[#B45309]"
+                  >
+                    <Newspaper className="w-4 h-4 text-[#9E3556]" />
+                    <span>مقاله مجله</span>
+                  </Link>
+                </div>
+              </>
+            )}
+          </div>
 
           {/* Quick Spotlight Search Button (Ctrl+K) */}
           <button
             type="button"
             onClick={handleOpenSearch}
-            className="hidden sm:inline-flex items-center gap-2 px-3.5 h-10 sm:h-12 bg-stone-100 hover:bg-stone-200 border border-stone-200 text-stone-600 rounded-none text-xs font-bold transition-colors cursor-pointer shrink-0"
+            className="hidden sm:inline-flex items-center gap-2 px-3.5 h-10 bg-stone-100 hover:bg-stone-200 border border-stone-200 text-stone-600 rounded-none text-xs font-bold transition-colors cursor-pointer shrink-0"
           >
             <Search className="w-3.5 h-3.5" />
             <span>جستجو...</span>
@@ -145,7 +183,7 @@ export function AdminHeader({ user }: AdminHeaderProps) {
             </kbd>
           </button>
 
-          <div className="py-1 px-2.5 sm:py-1.5 sm:px-3.5 h-10 sm:h-12 flex items-center gap-2 border border-[#D5C7B8] bg-[#FAF8F5] rounded-none text-xs shrink-0 max-w-[130px] sm:max-w-none">
+          <div className="py-1 px-2.5 sm:py-1.5 sm:px-3.5 h-10 flex items-center gap-2 border border-[#D5C7B8] bg-[#FAF8F5] rounded-none text-xs shrink-0 max-w-[130px] sm:max-w-none">
             <UserIcon className="w-4 h-4 text-[#F59E0B] shrink-0" />
             <div className="flex flex-col text-right leading-tight min-w-0">
               <span className="font-bold text-[#2B2017] truncate">{user.name || (user.email === 'admin@honey.ir' ? 'مدیر کل' : user.email)}</span>
@@ -154,26 +192,6 @@ export function AdminHeader({ user }: AdminHeaderProps) {
               </span>
             </div>
           </div>
-
-          <Link
-            href="/"
-            target="_blank"
-            className="hidden lg:inline-flex items-center gap-1.5 text-xs font-bold text-[#5C5248] hover:text-[#D97706] transition-colors shrink-0"
-          >
-            <ExternalLink className="w-3.5 h-3.5" />
-            <span>مشاهده سایت</span>
-          </Link>
-
-          <button
-            type="button"
-            onClick={handleLogout}
-            disabled={isLoggingOut}
-            title="خروج از حساب کاربری"
-            aria-label="خروج از حساب کاربری"
-            className="p-2 sm:p-2.5 text-rose-600 hover:bg-rose-50 border border-transparent hover:border-rose-200 rounded-none transition-colors cursor-pointer disabled:opacity-50 shrink-0"
-          >
-            <LogOut className={`w-4 h-4 ${isLoggingOut ? 'animate-spin' : ''}`} />
-          </button>
         </div>
       </header>
 

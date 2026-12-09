@@ -26,7 +26,22 @@ import { ConfirmModal } from '@/components/admin/confirm-modal';
 import { AdminBadge } from '@/components/admin/admin-badge';
 import { exportToCsv } from '@/lib/csv-export';
 import { toPersianDigits } from '@/lib/domain-utils';
-import { Download, Trash2, CheckCircle2, XCircle, Plus, Eye, Edit3, Copy } from 'lucide-react';
+import { SafeImg } from '@/components/ui/safe-img';
+import { DEFAULT_PRODUCT_IMAGE } from '@/lib/media-url';
+import { Download, Trash2, CheckCircle2, XCircle, Plus, Eye, Edit3, Copy, Package } from 'lucide-react';
+import {
+  AdminPageHeader,
+  ADMIN_BTN_PRIMARY,
+  ADMIN_BTN_SECONDARY,
+  ADMIN_CARD,
+  ADMIN_INPUT,
+  ADMIN_ROW_BTN_NEUTRAL,
+  ADMIN_ROW_BTN_EDIT,
+  ADMIN_ROW_BTN_DANGER,
+  ADMIN_TABLE_HEAD_ROW,
+  ADMIN_TABLE_BODY,
+  ADMIN_TABLE_ROW,
+} from '@/components/admin/admin-page-header';
 
 export interface ProductListItem {
   id: string;
@@ -43,6 +58,7 @@ export interface ProductListItem {
   categoryIds?: string[];
   categories?: any[];
   mainImage?: any;
+  imageUrl?: string | null;
 }
 
 export interface ProductsListProps {
@@ -221,35 +237,34 @@ export function ProductsList({ initialProducts, categories, totalCount }: Produc
 
   return (
     <div className="space-y-6">
-      {/* Header & Add / Export Buttons */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 sm:gap-4">
-        <div>
-          <h1 className="text-xl sm:text-2xl font-black text-[#332115]">{uiStringsFa.adminProducts.title}</h1>
-          <p className="text-xs sm:text-sm text-[#5C5248] mt-1">{uiStringsFa.adminProducts.subtitle}</p>
-        </div>
+      <AdminPageHeader
+        title={uiStringsFa.adminProducts.title}
+        description={uiStringsFa.adminProducts.subtitle}
+        icon={<Package className="w-4 h-4" />}
+        actions={
+          <>
+            <button
+              type="button"
+              onClick={handleExportCsv}
+              className={`${ADMIN_BTN_SECONDARY} flex-1 sm:flex-initial`}
+            >
+              <Download className="w-4 h-4 text-stone-600" />
+              <span className="truncate">خروجی اکسل</span>
+            </button>
 
-        <div className="flex items-center gap-2 sm:gap-3 w-full sm:w-auto">
-          <button
-            type="button"
-            onClick={handleExportCsv}
-            className="flex-1 sm:flex-initial flex items-center justify-center gap-2 px-3 sm:px-3.5 py-2 sm:py-2.5 bg-white border border-stone-300 hover:bg-stone-50 text-[#332115] font-bold text-xs rounded-none shadow-xs transition-colors cursor-pointer"
-          >
-            <Download className="w-4 h-4 text-stone-600" />
-            <span className="truncate">خروجی اکسل</span>
-          </button>
-
-          <Link
-            href="/admin/products/new"
-            className="flex-1 sm:flex-initial flex items-center justify-center gap-2 px-3 sm:px-4 py-2 sm:py-2.5 bg-[#FBBF24] hover:bg-[#F59E0B] text-[#332115] font-black text-xs rounded-none shadow-xs transition-colors"
-          >
-            <Plus className="w-4 h-4" />
-            <span className="truncate">{uiStringsFa.adminProducts.newProduct}</span>
-          </Link>
-        </div>
-      </div>
+            <Link
+              href="/admin/products/new"
+              className={`${ADMIN_BTN_PRIMARY} flex-1 sm:flex-initial`}
+            >
+              <Plus className="w-4 h-4" />
+              <span className="truncate">{uiStringsFa.adminProducts.newProduct}</span>
+            </Link>
+          </>
+        }
+      />
 
       {/* Filter Toolbar */}
-      <div className="bg-white border border-[#EFE9E0] p-4 rounded-none shadow-xs grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
+      <div className={`${ADMIN_CARD} p-4 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3`}>
         {/* Search */}
         <div>
           <input
@@ -257,7 +272,7 @@ export function ProductsList({ initialProducts, categories, totalCount }: Produc
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder={uiStringsFa.adminProducts.searchPlaceholder}
-            className="w-full px-3 py-1.5 border border-[#EFE9E0] text-xs focus:outline-none focus:border-[#D97706] rounded-none"
+            className={`${ADMIN_INPUT} w-full`}
           />
         </div>
 
@@ -266,7 +281,7 @@ export function ProductsList({ initialProducts, categories, totalCount }: Produc
           <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
-            className="w-full px-2.5 py-1.5 border border-[#EFE9E0] text-xs bg-white rounded-none"
+            className={`${ADMIN_INPUT} w-full`}
           >
             <option value="">{uiStringsFa.adminProducts.statusFilter}</option>
             <option value="DRAFT">{uiStringsFa.adminProducts.draft}</option>
@@ -280,7 +295,7 @@ export function ProductsList({ initialProducts, categories, totalCount }: Produc
           <select
             value={categoryFilter}
             onChange={(e) => setCategoryFilter(e.target.value)}
-            className="w-full px-2.5 py-1.5 border border-[#EFE9E0] text-xs bg-white rounded-none"
+            className={`${ADMIN_INPUT} w-full`}
           >
             <option value="">{uiStringsFa.adminProducts.categoryFilter}</option>
             {categories.map((c) => (
@@ -296,7 +311,7 @@ export function ProductsList({ initialProducts, categories, totalCount }: Produc
           <select
             value={availabilityFilter}
             onChange={(e) => setAvailabilityFilter(e.target.value)}
-            className="w-full px-2.5 py-1.5 border border-[#EFE9E0] text-xs bg-white rounded-none"
+            className={`${ADMIN_INPUT} w-full`}
           >
             <option value="">{uiStringsFa.adminProducts.availabilityFilter}</option>
             <option value="AVAILABLE">{uiStringsFa.adminProducts.availableOnly}</option>
@@ -355,10 +370,10 @@ export function ProductsList({ initialProducts, categories, totalCount }: Produc
       )}
 
       {/* Products Table (Desktop: md and up) */}
-      <div className="hidden md:block bg-white border border-[#EFE9E0] rounded-none shadow-xs overflow-x-auto">
+      <div className={`hidden md:block ${ADMIN_CARD} overflow-x-auto`}>
         <table className="w-full text-start text-xs border-collapse">
           <thead>
-            <tr className="border-b border-[#EFE9E0] text-[#5C5248] bg-[#FDFBF8]">
+            <tr className={ADMIN_TABLE_HEAD_ROW}>
               <th className="py-3 px-3 text-center w-10">
                 <input
                   type="checkbox"
@@ -377,7 +392,7 @@ export function ProductsList({ initialProducts, categories, totalCount }: Produc
               <th className="py-3 px-4 text-end">عملیات</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#EFE9E0]">
+          <tbody className={ADMIN_TABLE_BODY}>
             {displayedItems.length === 0 ? (
               <tr>
                 <td colSpan={8} className="py-8 text-center text-[#5C5248]">
@@ -390,11 +405,10 @@ export function ProductsList({ initialProducts, categories, totalCount }: Produc
                 return (
                   <tr
                     key={prod.id}
-                    className={`transition-colors ${
-                      isSelected ? 'bg-amber-50/60' : 'hover:bg-[#FFFBEB]/40'
-                    }`}
+                    onClick={() => router.push(`/admin/products/${prod.id}`)}
+                    className={`${ADMIN_TABLE_ROW} ${isSelected ? 'bg-amber-50/60' : ''}`}
                   >
-                    <td className="py-3 px-3 text-center">
+                    <td className="py-3 px-3 text-center" onClick={(e) => e.stopPropagation()}>
                       <input
                         type="checkbox"
                         checked={isSelected}
@@ -404,12 +418,30 @@ export function ProductsList({ initialProducts, categories, totalCount }: Produc
                       />
                     </td>
                     <td className="py-3 px-4 font-bold text-[#332115]">
+                      <div className="flex items-start gap-3">
+                        <Link
+                          href={`/admin/products/${prod.id}`}
+                          className="w-11 h-11 rounded-none overflow-hidden border border-[#E5D5C5] bg-[#FAF8F5] shrink-0 block"
+                        >
+                          <SafeImg
+                            src={
+                              prod.imageUrl ||
+                              prod.mainImage?.url ||
+                              (prod.mainImage?.storageKey ? `/uploads/${prod.mainImage.storageKey}` : '') ||
+                              DEFAULT_PRODUCT_IMAGE
+                            }
+                            fallbackSrc={DEFAULT_PRODUCT_IMAGE}
+                            alt={prod.nameFa}
+                            className="w-full h-full object-cover"
+                          />
+                        </Link>
+                        <div className="min-w-0">
                       <div className="flex items-center gap-1.5 flex-wrap">
                         <Link href={`/admin/products/${prod.id}`} className="hover:text-[#D97706]">
                           {prod.nameFa}
                         </Link>
                         {prod.isFeatured && (
-                          <span className="px-1 py-0.5 text-[9px] bg-[#FEF3C7] text-[#C86A00] font-bold">
+                          <span className="px-1.5 py-0.5 text-[9px] rounded-none bg-[#FEF3C7] text-[#C86A00] font-bold">
                             ویژه
                           </span>
                         )}
@@ -438,6 +470,8 @@ export function ProductsList({ initialProducts, categories, totalCount }: Produc
                           </div>
                         );
                       })()}
+                        </div>
+                      </div>
                     </td>
                     <td className="py-3 px-4 text-[#5C5248] font-mono text-[11px]" dir="ltr">
                       {prod.nameOriginal || prod.slug}
@@ -446,7 +480,7 @@ export function ProductsList({ initialProducts, categories, totalCount }: Produc
                       {/* [ADM-UI-02] AdminBadge */}
                       <AdminBadge status={prod.status} />
                     </td>
-                    <td className="py-3 px-4 text-center">
+                    <td className="py-3 px-4 text-center" onClick={(e) => e.stopPropagation()}>
                       <button
                         type="button"
                         disabled={isPending}
@@ -463,24 +497,24 @@ export function ProductsList({ initialProducts, categories, totalCount }: Produc
                     <td className="py-3 px-4 text-center font-bold text-[#332115]">
                       {prod.optionCount || 0}
                     </td>
-                    <td className="py-3 px-4 text-center">
+                    <td className="py-3 px-4 text-center" onClick={(e) => e.stopPropagation()}>
                       <span className="px-1.5 py-0.5 text-[10px] bg-[#EFE9E0] text-[#5C5248] rounded-none">
                         {prod.cardTheme}
                       </span>
                     </td>
-                    <td className="py-3 px-4 text-end whitespace-nowrap">
+                    <td className="py-3 px-4 text-end whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
                       <div className="inline-flex items-center gap-1.5 flex-nowrap">
                         <Link
                           href={`/admin/preview/products/${prod.id}`}
                           target="_blank"
-                          className="inline-flex items-center justify-center whitespace-nowrap shrink-0 px-3 py-1.5 min-w-max text-xs font-bold text-[#5C5248] hover:bg-[#EFE9E0] border border-[#D5C7B8] rounded-none transition-colors"
+                          className={ADMIN_ROW_BTN_NEUTRAL}
                         >
                           پیش‌نمایش
                         </Link>
 
                         <Link
                           href={`/admin/products/${prod.id}`}
-                          className="inline-flex items-center justify-center whitespace-nowrap shrink-0 px-3 py-1.5 min-w-max text-xs font-bold text-[#D97706] hover:bg-[#FEF3C7] border border-[#FDE68A] rounded-none transition-colors"
+                          className={ADMIN_ROW_BTN_EDIT}
                         >
                           ویرایش
                         </Link>
@@ -489,7 +523,7 @@ export function ProductsList({ initialProducts, categories, totalCount }: Produc
                           type="button"
                           disabled={isPending}
                           onClick={() => handleDuplicate(prod)}
-                          className="inline-flex items-center justify-center whitespace-nowrap shrink-0 px-3 py-1.5 min-w-max text-xs font-bold text-[#5C5248] hover:bg-[#EFE9E0] border border-[#D5C7B8] rounded-none cursor-pointer transition-colors"
+                          className={ADMIN_ROW_BTN_NEUTRAL}
                         >
                           کپی
                         </button>
@@ -498,7 +532,7 @@ export function ProductsList({ initialProducts, categories, totalCount }: Produc
                           type="button"
                           disabled={isPending}
                           onClick={() => setConfirmDelete({ isOpen: true, prod })}
-                          className="inline-flex items-center justify-center whitespace-nowrap shrink-0 px-3 py-1.5 min-w-max text-xs font-bold text-[#9E3556] hover:bg-[#FEF2F2] border border-[#FECACA] rounded-none cursor-pointer transition-colors"
+                          className={ADMIN_ROW_BTN_DANGER}
                         >
                           حذف
                         </button>

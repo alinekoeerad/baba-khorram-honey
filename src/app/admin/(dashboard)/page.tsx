@@ -329,35 +329,59 @@ export default async function AdminDashboardPage() {
           <DatabaseBackupButton />
           <Link
             href="/admin/orders"
-            className="flex-1 sm:flex-none justify-center flex items-center px-3.5 py-2 bg-[#D97706] hover:bg-[#B45309] text-white text-xs font-black transition-colors shadow-xs rounded-none text-center"
+            className="flex-1 sm:flex-none justify-center flex items-center px-3.5 py-2.5 bg-[#D97706] hover:bg-[#B45309] text-white text-xs font-black transition-colors shadow-xs rounded-none text-center"
           >
-            مدیریت سفارشات ({toPersianDigits(newOrders)})
+            مدیریت سفارش‌ها ({toPersianDigits(newOrders)})
           </Link>
           <Link
             href="/admin/products/new"
-            className="flex-1 sm:flex-none justify-center flex items-center px-3.5 py-2 bg-[#FBBF24] hover:bg-[#F59E0B] text-[#332115] text-xs font-bold transition-colors shadow-xs rounded-none text-center"
+            className="flex-1 sm:flex-none justify-center flex items-center px-3.5 py-2.5 bg-[#FBBF24] hover:bg-[#F59E0B] text-[#332115] text-xs font-black transition-colors shadow-xs rounded-none text-center"
           >
             + محصول جدید
           </Link>
           <Link
-            href="/admin/recipes/new"
-            className="flex-1 sm:flex-none justify-center flex items-center px-3.5 py-2 bg-stone-100 hover:bg-stone-200 text-[#2B2017] text-xs font-bold border border-[#EFE9E0] transition-colors rounded-none text-center"
+            href="/admin/homepage"
+            className="flex-1 sm:flex-none justify-center flex items-center px-3.5 py-2.5 bg-stone-100 hover:bg-stone-200 text-[#2B2017] text-xs font-bold border border-[#E5D5C5] transition-colors rounded-none text-center"
           >
-            + دستور جدید
+            چیدمان صفحه اصلی
+          </Link>
+          <Link
+            href="/admin/about"
+            className="flex-1 sm:flex-none justify-center flex items-center px-3.5 py-2.5 bg-stone-100 hover:bg-stone-200 text-[#2B2017] text-xs font-bold border border-[#E5D5C5] transition-colors rounded-none text-center"
+          >
+            ویرایش درباره ما
           </Link>
         </div>
       </div>
 
-      {/* PRIORITY 1: System Health, Storage & Bots Diagnostic Bar */}
-      <div className="bg-[#2B2017] text-white p-4 sm:p-5 shadow-sm border border-stone-800 space-y-3">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-white/10 pb-2.5">
+      {/* Collapsible System Health Bar */}
+      <details className="group bg-[#2B2017] text-white rounded-none shadow-sm border border-stone-800 overflow-hidden">
+        <summary className="list-none cursor-pointer p-4 sm:px-5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 select-none hover:bg-white/5 transition-colors">
           <div className="flex items-center gap-2">
             <Activity className="w-4 h-4 text-amber-400" />
             <span className="text-xs font-black tracking-wide text-amber-300">
-              سلامت زیرساخت و ارتباطات سیستم (System Health & Bot Integrations)
+              وضعیت فنی سرور، دیتابیس و بات‌های پیام‌رسان
+            </span>
+            <span
+              className={`px-2 py-0.5 rounded-none text-[10px] font-black ${
+                systemHealth.database.connected
+                  ? 'bg-emerald-500/20 text-emerald-300'
+                  : 'bg-rose-500/20 text-rose-300'
+              }`}
+            >
+              {systemHealth.database.connected ? 'متصل و پایدار' : 'نیاز به بررسی'}
             </span>
           </div>
-          <div className="flex items-center gap-3 text-[11px] text-stone-300">
+          <span className="text-[11px] font-bold text-stone-300 group-open:hidden">
+            مشاهده جزئیات فنی ▾
+          </span>
+          <span className="text-[11px] font-bold text-stone-300 hidden group-open:inline">
+            بستن جزئیات فنی ▴
+          </span>
+        </summary>
+
+        <div className="p-4 sm:p-5 pt-2 border-t border-white/10 space-y-3">
+          <div className="flex items-center justify-end gap-3 text-[11px] text-stone-300">
             <span>مدت فعالیت سرور: {toPersianDigits(Math.round(systemHealth.uptimeSeconds / 60))} دقیقه</span>
             <span>•</span>
             <Link href="/admin/settings" className="text-amber-400 hover:underline flex items-center gap-1 font-bold">
@@ -365,7 +389,6 @@ export default async function AdminDashboardPage() {
               <span>←</span>
             </Link>
           </div>
-        </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
           {/* Database Connectivity & Latency */}
@@ -452,7 +475,8 @@ export default async function AdminDashboardPage() {
             </span>
           </div>
         </div>
-      </div>
+        </div>
+      </details>
 
       {/* PRIORITY 1: Customer Feedback Alert Banner */}
       {unreadFeedbacks > 0 && (
@@ -622,16 +646,42 @@ export default async function AdminDashboardPage() {
         </div>
       </div>
 
-      {/* Store Monitoring & Analytics Section */}
-      <div className="space-y-6">
+      {/* Collapsible Store Monitoring, Analytics & Audit Logs */}
+      <details className="group bg-white border border-[#E5D5C5] rounded-none shadow-xs overflow-hidden">
+        <summary className="list-none cursor-pointer p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3 bg-[#FAF6EE]/70 hover:bg-[#FAF6EE] transition-colors select-none">
+          <div className="flex items-center gap-2.5">
+            <TrendingUp className="w-5 h-5 text-[#D97706]" />
+            <div>
+              <h2 className="text-sm sm:text-base font-black text-[#2B2017]">
+                گزارش‌های تحلیلی، نمودار فروش، بکاپ و لاگ سیستم
+              </h2>
+              <p className="text-[11px] text-[#7A6553] font-medium">
+                روند ۷ روزه سفارشات، پرفروش‌ترین عسل‌ها، دکمه بکاپ دیتابیس و گزارش وقایع اخیر
+              </p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <span className="px-3 py-1 rounded-none bg-white border border-[#E5D5C5] text-xs font-black text-[#332115]">
+              {toPersianDigits(totalOrders)} کل سفارش
+            </span>
+            <span className="text-xs font-black text-[#B45309] group-open:hidden">
+              باز کردن گزارش‌ها ▾
+            </span>
+            <span className="text-xs font-black text-[#B45309] hidden group-open:inline">
+              بستن گزارش‌ها ▴
+            </span>
+          </div>
+        </summary>
+
+        <div className="p-4 sm:p-6 border-t border-[#EFE9E0] space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#D5C7B8] pb-3">
           <div>
-            <h2 className="text-lg font-black text-[#2B2017] flex items-center gap-2">
+            <h3 className="text-base font-black text-[#2B2017] flex items-center gap-2">
               <TrendingUp className="w-5 h-5 text-[#D97706]" />
-              <span>پایپ‌لاین سفارشات و کانال‌های فروش (Order Pipeline & Messenger Funnel)</span>
-            </h2>
+              <span>پایپ‌لاین سفارشات و کانال‌های فروش</span>
+            </h3>
             <p className="text-xs text-[#5C5248] mt-0.5">
-              روند روزانه، سهم پیام‌رسان‌ها (ایتا، بله، واتساپ)، توزیع استاتوس و محصولات محبوب
+              روند روزانه، سهم پیام‌رسان‌ها، توزیع استاتوس و محصولات محبوب
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -1338,6 +1388,7 @@ export default async function AdminDashboardPage() {
           </table>
         </div>
       </div>
+      </details>
     </div>
   );
 }

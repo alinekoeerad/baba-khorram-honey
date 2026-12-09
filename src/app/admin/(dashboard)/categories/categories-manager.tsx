@@ -23,6 +23,22 @@ import { slugify, parseLocalizedInt } from '@/lib/domain-utils';
 import { useToast } from '@/components/admin/toast-provider';
 import { ConfirmModal } from '@/components/admin/confirm-modal';
 import { AdminBadge } from '@/components/admin/admin-badge';
+import { FolderTree, Plus } from 'lucide-react';
+import {
+  AdminPageHeader,
+  ADMIN_BTN_PRIMARY,
+  ADMIN_CARD,
+  ADMIN_TAB_CONTAINER,
+  ADMIN_TAB_ACTIVE,
+  ADMIN_TAB_INACTIVE,
+  ADMIN_ROW_BTN_NEUTRAL,
+  ADMIN_ROW_BTN_EDIT,
+  ADMIN_ROW_BTN_DANGER,
+  ADMIN_TABLE_HEAD_ROW,
+  ADMIN_TABLE_BODY,
+  ADMIN_TABLE_ROW,
+  ADMIN_BTN_SECONDARY,
+} from '@/components/admin/admin-page-header';
 
 export interface CategoryItem {
   id: string;
@@ -156,32 +172,29 @@ export function CategoriesManager({ initialCategories }: { initialCategories: Ca
 
   return (
     <div className="space-y-6">
-      {/* Header & Create Button */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-[#332115]">{uiStringsFa.adminCategories.title}</h1>
-          <p className="text-sm text-[#5C5248] mt-1">{uiStringsFa.adminCategories.subtitle}</p>
-        </div>
-
-        <button
-          type="button"
-          onClick={openCreateModal}
-          className="flex items-center justify-center gap-2 px-4 py-2 bg-[#FBBF24] hover:bg-[#F59E0B] text-[#332115] font-bold text-xs transition-colors cursor-pointer shadow-xs w-full sm:w-auto"
-        >
-          <span>+</span>
-          <span>{uiStringsFa.adminCategories.createCategory}</span>
-        </button>
-      </div>
+      <AdminPageHeader
+        title={uiStringsFa.adminCategories.title}
+        description={uiStringsFa.adminCategories.subtitle}
+        icon={<FolderTree className="w-4 h-4" />}
+        actions={
+          <button
+            type="button"
+            onClick={openCreateModal}
+            className={`${ADMIN_BTN_PRIMARY} w-full sm:w-auto`}
+          >
+            <Plus className="w-4 h-4" />
+            <span>{uiStringsFa.adminCategories.createCategory}</span>
+          </button>
+        }
+      />
 
       {/* Tabs */}
-      <div className="flex border-b border-[#EFE9E0] gap-4">
+      <div className={ADMIN_TAB_CONTAINER} role="tablist">
         <button
           type="button"
           onClick={() => setActiveTab('PRODUCT')}
-          className={`py-2.5 px-4 text-xs font-bold transition-colors border-b-2 cursor-pointer ${
-            activeTab === 'PRODUCT'
-              ? 'border-[#D97706] text-[#D97706]'
-              : 'border-transparent text-[#5C5248] hover:text-[#332115]'
+          className={`px-4 py-2 text-xs rounded-none transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+            activeTab === 'PRODUCT' ? ADMIN_TAB_ACTIVE : ADMIN_TAB_INACTIVE
           }`}
         >
           {uiStringsFa.adminCategories.productTab}
@@ -189,10 +202,8 @@ export function CategoriesManager({ initialCategories }: { initialCategories: Ca
         <button
           type="button"
           onClick={() => setActiveTab('RECIPE')}
-          className={`py-2.5 px-4 text-xs font-bold transition-colors border-b-2 cursor-pointer ${
-            activeTab === 'RECIPE'
-              ? 'border-[#D97706] text-[#D97706]'
-              : 'border-transparent text-[#5C5248] hover:text-[#332115]'
+          className={`px-4 py-2 text-xs rounded-none transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+            activeTab === 'RECIPE' ? ADMIN_TAB_ACTIVE : ADMIN_TAB_INACTIVE
           }`}
         >
           {uiStringsFa.adminCategories.recipeTab}
@@ -213,10 +224,10 @@ export function CategoriesManager({ initialCategories }: { initialCategories: Ca
       )}
 
       {/* Categories Table (Desktop: md and up) */}
-      <div className="hidden md:block bg-white border border-[#EFE9E0] shadow-xs overflow-x-auto">
+      <div className={`hidden md:block ${ADMIN_CARD} overflow-x-auto`}>
         <table className="w-full text-start text-xs border-collapse">
           <thead>
-            <tr className="border-b border-[#EFE9E0] text-[#5C5248] bg-[#FDFBF8]">
+            <tr className={ADMIN_TABLE_HEAD_ROW}>
               <th className="py-3 px-4 text-start">{uiStringsFa.adminCategories.name}</th>
               <th className="py-3 px-4 text-start">{uiStringsFa.adminCategories.slug}</th>
               <th className="py-3 px-4 text-start">{uiStringsFa.adminCategories.status}</th>
@@ -225,7 +236,7 @@ export function CategoriesManager({ initialCategories }: { initialCategories: Ca
               <th className="py-3 px-4 text-end">عملیات</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#EFE9E0]">
+          <tbody className={ADMIN_TABLE_BODY}>
             {filteredCategories.length === 0 ? (
               <tr>
                 <td colSpan={6} className="py-8 text-center text-[#5C5248]">
@@ -238,7 +249,11 @@ export function CategoriesManager({ initialCategories }: { initialCategories: Ca
                 const canDelete = count === 0;
 
                 return (
-                  <tr key={cat.id} className="hover:bg-[#FFFBEB]/40 transition-colors">
+                  <tr
+                    key={cat.id}
+                    onClick={() => openEditModal(cat)}
+                    className={ADMIN_TABLE_ROW}
+                  >
                     <td className="py-3 px-4 font-bold text-[#332115]">{cat.name}</td>
                     <td className="py-3 px-4 font-mono text-[11px] text-[#5C5248]" dir="ltr">
                       {cat.slug}
@@ -248,33 +263,35 @@ export function CategoriesManager({ initialCategories }: { initialCategories: Ca
                     </td>
                     <td className="py-3 px-4 text-center text-[#5C5248]">{cat.sortOrder}</td>
                     <td className="py-3 px-4 text-center font-bold text-[#332115]">{count}</td>
-                    <td className="py-3 px-4 text-end space-x-reverse space-x-2 whitespace-nowrap">
-                      <button
-                        type="button"
-                        onClick={() => openEditModal(cat)}
-                        className="px-2.5 py-1 text-[11px] font-bold text-[#D97706] hover:bg-[#FEF3C7] border border-[#FDE68A] transition-colors cursor-pointer"
-                      >
-                        {uiStringsFa.adminCategories.editCategory}
-                      </button>
+                    <td className="py-3 px-4 text-end whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+                      <div className="inline-flex items-center gap-1.5 flex-nowrap">
+                        <button
+                          type="button"
+                          onClick={() => openEditModal(cat)}
+                          className={ADMIN_ROW_BTN_EDIT}
+                        >
+                          {uiStringsFa.adminCategories.editCategory}
+                        </button>
 
-                      <button
-                        type="button"
-                        disabled={isPending}
-                        onClick={() => handleToggleStatus(cat)}
-                        className="px-2.5 py-1 text-[11px] font-bold text-[#5C5248] hover:bg-[#EFE9E0] border border-[#EFE9E0] transition-colors cursor-pointer"
-                      >
-                        {cat.status === 'ACTIVE' ? uiStringsFa.adminCategories.archive : uiStringsFa.adminCategories.restore}
-                      </button>
+                        <button
+                          type="button"
+                          disabled={isPending}
+                          onClick={() => handleToggleStatus(cat)}
+                          className={ADMIN_ROW_BTN_NEUTRAL}
+                        >
+                          {cat.status === 'ACTIVE' ? uiStringsFa.adminCategories.archive : uiStringsFa.adminCategories.restore}
+                        </button>
 
-                      <button
-                        type="button"
-                        disabled={isPending || !canDelete}
-                        onClick={() => handleDelete(cat)}
-                        title={!canDelete ? uiStringsFa.adminCategories.cannotDeleteInUse : undefined}
-                        className="px-2.5 py-1 text-[11px] font-bold text-[#9E3556] hover:bg-[#FEF2F2] border border-[#FECACA] transition-colors cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
-                      >
-                        {uiStringsFa.adminCategories.delete}
-                      </button>
+                        <button
+                          type="button"
+                          disabled={isPending || !canDelete}
+                          onClick={() => handleDelete(cat)}
+                          title={!canDelete ? uiStringsFa.adminCategories.cannotDeleteInUse : undefined}
+                          className={`${ADMIN_ROW_BTN_DANGER} disabled:cursor-not-allowed`}
+                        >
+                          {uiStringsFa.adminCategories.delete}
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 );
@@ -423,14 +440,14 @@ export function CategoriesManager({ initialCategories }: { initialCategories: Ca
                 <button
                   type="button"
                   onClick={() => setModalOpen(false)}
-                  className="px-3 py-1.5 text-xs font-bold text-[#5C5248] hover:bg-[#EFE9E0] transition-colors"
+                  className={ADMIN_BTN_SECONDARY}
                 >
                   {uiStringsFa.adminForms.cancel}
                 </button>
                 <button
                   type="submit"
                   disabled={isPending}
-                  className="px-4 py-1.5 bg-[#FBBF24] hover:bg-[#F59E0B] text-[#332115] font-bold text-xs transition-colors disabled:opacity-50"
+                  className={ADMIN_BTN_PRIMARY}
                 >
                   {isPending ? uiStringsFa.adminForms.saving : uiStringsFa.adminForms.save}
                 </button>

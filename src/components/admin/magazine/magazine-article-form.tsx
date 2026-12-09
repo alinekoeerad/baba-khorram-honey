@@ -44,6 +44,7 @@ export function MagazineArticleForm({ initialData, isEdit = false }: MagazineArt
   const { success, error } = useToast();
   const [isSaving, setIsSaving] = useState(false);
   const [jsonMode, setJsonMode] = useState(false);
+  const [activeTab, setActiveTab] = useState<'basic' | 'content' | 'seo'>('basic');
 
   const [formData, setFormData] = useState({
     slug: initialData?.slug || '',
@@ -280,7 +281,7 @@ export function MagazineArticleForm({ initialData, isEdit = false }: MagazineArt
           <button
             type="submit"
             disabled={isSaving}
-            className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#F5A623] hover:bg-[#D98E16] text-[#2B2017] font-black text-sm border-2 border-amber-600 shadow-sm transition-all disabled:opacity-50"
+            className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#332115] hover:bg-[#4A301F] text-[#FBBF24] font-black text-xs rounded-none shadow-xs transition-colors cursor-pointer disabled:opacity-50"
           >
             {isSaving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
             {isEdit ? 'ذخیره تغییرات' : 'انتشار مقاله'}
@@ -288,8 +289,57 @@ export function MagazineArticleForm({ initialData, isEdit = false }: MagazineArt
         </div>
       </div>
 
+      {/* Clean Sharp Tab Bar */}
+      <div className="bg-white border border-[#E5D5C5] rounded-none p-1.5 shadow-xs flex flex-wrap gap-1.5" role="tablist" aria-label="بخش‌های فرم مقاله">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'basic'}
+          onClick={() => setActiveTab('basic')}
+          className={`flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-none text-xs font-black transition-all cursor-pointer ${
+            activeTab === 'basic'
+              ? 'bg-[#332115] text-[#FBBF24] shadow-xs'
+              : 'text-[#5C5248] hover:bg-[#FAF6EE] hover:text-[#2B2017]'
+          }`}
+        >
+          <BookOpen className="w-4 h-4" />
+          <span>اطلاعات پایه و تصویر جلد</span>
+        </button>
+
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'content'}
+          onClick={() => setActiveTab('content')}
+          className={`flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-none text-xs font-black transition-all cursor-pointer ${
+            activeTab === 'content'
+              ? 'bg-[#332115] text-[#FBBF24] shadow-xs'
+              : 'text-[#5C5248] hover:bg-[#FAF6EE] hover:text-[#2B2017]'
+          }`}
+        >
+          <Layout className="w-4 h-4" />
+          <span>محتوای مقاله و بخش‌ها</span>
+        </button>
+
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'seo'}
+          onClick={() => setActiveTab('seo')}
+          className={`flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-none text-xs font-black transition-all cursor-pointer ${
+            activeTab === 'seo'
+              ? 'bg-[#332115] text-[#FBBF24] shadow-xs'
+              : 'text-[#5C5248] hover:bg-[#FAF6EE] hover:text-[#2B2017]'
+          }`}
+        >
+          <span>تنظیمات سئو</span>
+        </button>
+      </div>
+
+      {/* Tab 1: Basic Info */}
+      <div className={activeTab === 'basic' ? 'space-y-6' : 'hidden'}>
       {/* Basic Info Card */}
-      <div className="bg-white border-2 border-stone-200 p-6 space-y-6">
+      <div className="bg-white border border-[#E6DCD0] p-6 space-y-6">
         <h2 className="text-base font-black text-[#2B2017] border-b pb-3 flex items-center gap-2">
           <BookOpen className="w-4 h-4 text-amber-600" />
           مشخصات اصلی مقاله
@@ -313,7 +363,7 @@ export function MagazineArticleForm({ initialData, isEdit = false }: MagazineArt
               }}
               required
               placeholder="مثال: همه چیز درباره رویال ژل (ژل سلطنتی)"
-              className="w-full px-3.5 py-2.5 text-sm border-2 border-stone-300 focus:border-amber-500 focus:outline-none"
+              className="w-full px-3.5 py-2.5 text-sm border border-[#D5C7B8] focus:border-amber-500 focus:outline-none"
             />
           </div>
 
@@ -324,7 +374,7 @@ export function MagazineArticleForm({ initialData, isEdit = false }: MagazineArt
               value={formData.shortTitle}
               onChange={(e) => setFormData((prev) => ({ ...prev, shortTitle: e.target.value }))}
               placeholder="مثال: همه چیز درباره رویال ژل"
-              className="w-full px-3.5 py-2.5 text-sm border-2 border-stone-300 focus:border-amber-500 focus:outline-none"
+              className="w-full px-3.5 py-2.5 text-sm border border-[#D5C7B8] focus:border-amber-500 focus:outline-none"
             />
           </div>
 
@@ -339,7 +389,7 @@ export function MagazineArticleForm({ initialData, isEdit = false }: MagazineArt
               onChange={(e) => setFormData((prev) => ({ ...prev, slug: e.target.value }))}
               required
               placeholder="royal-jelly"
-              className="w-full px-3.5 py-2.5 text-sm border-2 border-stone-300 focus:border-amber-500 focus:outline-none font-mono text-left"
+              className="w-full px-3.5 py-2.5 text-sm border border-[#D5C7B8] focus:border-amber-500 focus:outline-none font-mono text-left"
             />
             <p className="text-[11px] text-stone-500">آدرس مقاله: /magazine/{formData.slug || 'slug'}</p>
           </div>
@@ -351,7 +401,7 @@ export function MagazineArticleForm({ initialData, isEdit = false }: MagazineArt
               value={formData.subtitle}
               onChange={(e) => setFormData((prev) => ({ ...prev, subtitle: e.target.value }))}
               placeholder="مثال: ترکیبات شیمیایی، یافته‌های علمی، تداخلات دارویی و موارد منع مصرف"
-              className="w-full px-3.5 py-2.5 text-sm border-2 border-stone-300 focus:border-amber-500 focus:outline-none"
+              className="w-full px-3.5 py-2.5 text-sm border border-[#D5C7B8] focus:border-amber-500 focus:outline-none"
             />
           </div>
 
@@ -365,7 +415,7 @@ export function MagazineArticleForm({ initialData, isEdit = false }: MagazineArt
               onChange={(e) => setFormData((prev) => ({ ...prev, excerpt: e.target.value }))}
               required
               placeholder="خلاصه‌ای از مهم‌ترین نکات مقاله برای کارت‌های فهرست و متا تگ‌ها..."
-              className="w-full px-3.5 py-2.5 text-sm border-2 border-stone-300 focus:border-amber-500 focus:outline-none"
+              className="w-full px-3.5 py-2.5 text-sm border border-[#D5C7B8] focus:border-amber-500 focus:outline-none"
             />
           </div>
         </div>
@@ -377,7 +427,7 @@ export function MagazineArticleForm({ initialData, isEdit = false }: MagazineArt
             <select
               value={formData.category}
               onChange={handleCategoryChange}
-              className="w-full px-3.5 py-2.5 text-sm border-2 border-stone-300 focus:border-amber-500 focus:outline-none bg-white"
+              className="w-full px-3.5 py-2.5 text-sm border border-[#D5C7B8] focus:border-amber-500 focus:outline-none bg-white"
             >
               {CATEGORY_OPTIONS.map((opt) => (
                 <option key={opt.id} value={opt.id}>
@@ -392,7 +442,7 @@ export function MagazineArticleForm({ initialData, isEdit = false }: MagazineArt
             <select
               value={formData.theme}
               onChange={(e) => setFormData((prev) => ({ ...prev, theme: e.target.value }))}
-              className="w-full px-3.5 py-2.5 text-sm border-2 border-stone-300 focus:border-amber-500 focus:outline-none bg-white"
+              className="w-full px-3.5 py-2.5 text-sm border border-[#D5C7B8] focus:border-amber-500 focus:outline-none bg-white"
             >
               {THEME_OPTIONS.map((t) => (
                 <option key={t.id} value={t.id}>
@@ -409,7 +459,7 @@ export function MagazineArticleForm({ initialData, isEdit = false }: MagazineArt
               value={formData.badge}
               onChange={(e) => setFormData((prev) => ({ ...prev, badge: e.target.value }))}
               placeholder="اکسیر تغذیه‌ای کندو"
-              className="w-full px-3.5 py-2.5 text-sm border-2 border-stone-300 focus:border-amber-500 focus:outline-none"
+              className="w-full px-3.5 py-2.5 text-sm border border-[#D5C7B8] focus:border-amber-500 focus:outline-none"
             />
           </div>
 
@@ -427,7 +477,7 @@ export function MagazineArticleForm({ initialData, isEdit = false }: MagazineArt
                   readTime: `${parseInt(e.target.value) || 5} دقیقه مطالعه`,
                 }))
               }
-              className="w-full px-3.5 py-2.5 text-sm border-2 border-stone-300 focus:border-amber-500 focus:outline-none"
+              className="w-full px-3.5 py-2.5 text-sm border border-[#D5C7B8] focus:border-amber-500 focus:outline-none"
             />
           </div>
 
@@ -436,7 +486,7 @@ export function MagazineArticleForm({ initialData, isEdit = false }: MagazineArt
             <select
               value={formData.status}
               onChange={(e) => setFormData((prev) => ({ ...prev, status: e.target.value as any }))}
-              className="w-full px-3.5 py-2.5 text-sm border-2 border-stone-300 focus:border-amber-500 focus:outline-none bg-white font-bold"
+              className="w-full px-3.5 py-2.5 text-sm border border-[#D5C7B8] focus:border-amber-500 focus:outline-none bg-white font-bold"
             >
               <option value="PUBLISHED">منتشرشده (PUBLISHED)</option>
               <option value="DRAFT">پیش‌نویس (DRAFT)</option>
@@ -450,7 +500,7 @@ export function MagazineArticleForm({ initialData, isEdit = false }: MagazineArt
               type="number"
               value={formData.sortOrder}
               onChange={(e) => setFormData((prev) => ({ ...prev, sortOrder: parseInt(e.target.value) || 0 }))}
-              className="w-full px-3.5 py-2.5 text-sm border-2 border-stone-300 focus:border-amber-500 focus:outline-none"
+              className="w-full px-3.5 py-2.5 text-sm border border-[#D5C7B8] focus:border-amber-500 focus:outline-none"
             />
           </div>
         </div>
@@ -476,7 +526,7 @@ export function MagazineArticleForm({ initialData, isEdit = false }: MagazineArt
                 value={formData.coverImage}
                 onChange={(e) => setFormData((prev) => ({ ...prev, coverImage: e.target.value }))}
                 placeholder="/images/products/royal-jelly.webp"
-                className="w-full px-3.5 py-2 text-xs border-2 border-stone-300 focus:border-amber-500 font-mono text-left"
+                className="w-full px-3.5 py-2 text-xs border border-[#D5C7B8] focus:border-amber-500 font-mono text-left"
               />
               <p className="text-[11px] text-stone-500">
                 می‌توانید فایل جدید آپلود کنید یا آدرس یک تصویر موجود در پروژه را وارد نمایید.
@@ -486,8 +536,12 @@ export function MagazineArticleForm({ initialData, isEdit = false }: MagazineArt
         </div>
       </div>
 
+      </div>
+
+      {/* Tab 2: Sections Content */}
+      <div className={activeTab === 'content' ? 'space-y-6' : 'hidden'}>
       {/* Sections and Content Editor */}
-      <div className="bg-white border-2 border-stone-200 p-6 space-y-6">
+      <div className="bg-white border border-[#E6DCD0] p-6 space-y-6">
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 border-b pb-4">
           <div>
             <h2 className="text-base font-black text-[#2B2017] flex items-center gap-2">
@@ -535,13 +589,13 @@ export function MagazineArticleForm({ initialData, isEdit = false }: MagazineArt
               dir="ltr"
               value={jsonRaw}
               onChange={(e) => setJsonRaw(e.target.value)}
-              className="w-full p-4 font-mono text-xs border-2 border-stone-300 focus:border-amber-500 focus:outline-none bg-stone-900 text-emerald-400 text-left"
+              className="w-full p-4 font-mono text-xs border border-[#D5C7B8] focus:border-amber-500 focus:outline-none bg-stone-900 text-emerald-400 text-left"
             />
           </div>
         ) : (
           <div className="space-y-6">
             {sections.map((section, secIdx) => (
-              <div key={section.id || secIdx} className="border-2 border-stone-200 p-5 bg-stone-50/60 space-y-4">
+              <div key={section.id || secIdx} className="border border-[#E6DCD0] p-5 bg-stone-50/60 space-y-4">
                 <div className="flex items-center justify-between gap-3 border-b pb-3">
                   <div className="flex-1 flex items-center gap-3">
                     <span className="text-xs font-black px-2 py-1 bg-amber-200 text-amber-950">
@@ -675,8 +729,12 @@ export function MagazineArticleForm({ initialData, isEdit = false }: MagazineArt
         )}
       </div>
 
+      </div>
+
+      {/* Tab 3: SEO */}
+      <div className={activeTab === 'seo' ? 'space-y-6' : 'hidden'}>
       {/* SEO Card */}
-      <div className="bg-white border-2 border-stone-200 p-6 space-y-4">
+      <div className="bg-white border border-[#E6DCD0] p-6 space-y-4">
         <h2 className="text-base font-black text-[#2B2017] border-b pb-3">تنظیمات سئو و متاتگ‌ها</h2>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
           <div className="space-y-1.5">
@@ -686,7 +744,7 @@ export function MagazineArticleForm({ initialData, isEdit = false }: MagazineArt
               value={formData.seoTitle}
               onChange={(e) => setFormData((prev) => ({ ...prev, seoTitle: e.target.value }))}
               placeholder="پیش‌فرض: همان عنوان مقاله"
-              className="w-full px-3.5 py-2.5 text-sm border-2 border-stone-300 focus:border-amber-500 focus:outline-none"
+              className="w-full px-3.5 py-2.5 text-sm border border-[#D5C7B8] focus:border-amber-500 focus:outline-none"
             />
           </div>
 
@@ -697,24 +755,26 @@ export function MagazineArticleForm({ initialData, isEdit = false }: MagazineArt
               value={formData.seoDescription}
               onChange={(e) => setFormData((prev) => ({ ...prev, seoDescription: e.target.value }))}
               placeholder="پیش‌فرض: خلاصه مقاله"
-              className="w-full px-3.5 py-2.5 text-sm border-2 border-stone-300 focus:border-amber-500 focus:outline-none"
+              className="w-full px-3.5 py-2.5 text-sm border border-[#D5C7B8] focus:border-amber-500 focus:outline-none"
             />
           </div>
         </div>
       </div>
 
-      {/* Bottom Save Bar */}
-      <div className="flex items-center justify-end gap-3 pt-4 border-t-2 border-stone-200">
+      </div>
+
+      {/* Bottom Save Bar (Sticky) */}
+      <div className="sticky bottom-0 bg-white/95 backdrop-blur-xs border-t border-[#EFE9E0] p-3 sm:p-4 shadow-lg flex items-center justify-end gap-3 z-20 rounded-none">
         <Link
           href="/admin/magazine"
-          className="px-5 py-2.5 border-2 border-stone-300 text-stone-700 font-bold text-sm hover:bg-stone-100 transition-colors"
+          className="px-5 py-2.5 border border-[#D5C7B8] text-[#332115] bg-white hover:bg-[#FAF8F5] font-bold text-xs rounded-none transition-colors"
         >
           انصراف
         </Link>
         <button
           type="submit"
           disabled={isSaving}
-          className="inline-flex items-center gap-2 px-6 py-2.5 bg-[#F5A623] hover:bg-[#D98E16] text-[#2B2017] font-black text-sm border-2 border-amber-600 shadow-sm transition-all disabled:opacity-50"
+          className="inline-flex items-center gap-2 px-6 py-2.5 bg-[#332115] hover:bg-[#4A301F] text-[#FBBF24] font-black text-xs rounded-none shadow-xs transition-colors cursor-pointer disabled:opacity-50"
         >
           {isSaving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
           {isEdit ? 'ذخیره تغییرات' : 'انتشار مقاله'}

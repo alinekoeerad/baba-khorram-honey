@@ -12,7 +12,12 @@ import {
   deleteFeedbackAction,
 } from '@/server/actions/feedback-actions';
 import { copyTextToClipboard } from '@/lib/clipboard';
-import { normalizeDigits } from '@/lib/domain-utils';
+import { normalizeDigits, toPersianDigits } from '@/lib/domain-utils';
+import {
+  ADMIN_BTN_SECONDARY,
+  ADMIN_CARD,
+  ADMIN_INPUT,
+} from '@/components/admin/admin-page-header';
 import { useAdminBadges, dispatchFeedbacksChanged } from '@/components/admin/admin-badge-context';
 import {
   Phone,
@@ -64,6 +69,13 @@ export function FeedbacksManagerClient({
   const [confirmDelete, setConfirmDelete] = useState<{ isOpen: boolean; id?: string; trackingCode?: string }>({
     isOpen: false,
   });
+
+  const counts = {
+    all: feedbacks.length,
+    unread: feedbacks.filter((f) => f.status === 'UNREAD').length,
+    reviewed: feedbacks.filter((f) => f.status === 'REVIEWED').length,
+    archived: feedbacks.filter((f) => f.status === 'ARCHIVED').length,
+  };
 
   // Filter items
   const filtered = feedbacks.filter((f) => {
@@ -256,49 +268,92 @@ export function FeedbacksManagerClient({
 
   return (
     <div className="space-y-6">
+      {/* Live Stats Summary Cards (Single Unified Clickable Filters) */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <button
+          type="button"
+          onClick={() => setStatusFilter('ALL')}
+          className={`text-right p-4 shadow-xs transition-all cursor-pointer rounded-none ${
+            statusFilter === 'ALL'
+              ? 'border-2 border-[#332115] bg-[#FAF6EE]'
+              : 'bg-white border border-[#E6DCD0] hover:border-[#D5C7B8]'
+          }`}
+        >
+          <div className="text-xs font-bold text-[#5C5248]">همه پیام‌ها</div>
+          <div className="text-2xl font-black text-[#332115] mt-1.5 font-mono">
+            {toPersianDigits(counts.all)}
+          </div>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setStatusFilter('UNREAD')}
+          className={`text-right p-4 shadow-xs transition-all cursor-pointer rounded-none ${
+            statusFilter === 'UNREAD'
+              ? 'border-2 border-rose-600 bg-rose-50/40'
+              : 'bg-white border border-[#E6DCD0] hover:border-rose-300'
+          }`}
+        >
+          <div className="text-xs font-bold text-rose-700">خوانده‌نشده</div>
+          <div className="text-2xl font-black text-rose-700 mt-1.5 font-mono">
+            {toPersianDigits(counts.unread)}
+          </div>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setStatusFilter('REVIEWED')}
+          className={`text-right p-4 shadow-xs transition-all cursor-pointer rounded-none ${
+            statusFilter === 'REVIEWED'
+              ? 'border-2 border-[#3F8F3B] bg-emerald-50/40'
+              : 'bg-white border border-[#E6DCD0] hover:border-emerald-300'
+          }`}
+        >
+          <div className="text-xs font-bold text-[#3F8F3B]">بررسی‌شده</div>
+          <div className="text-2xl font-black text-[#3F8F3B] mt-1.5 font-mono">
+            {toPersianDigits(counts.reviewed)}
+          </div>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setStatusFilter('ARCHIVED')}
+          className={`text-right p-4 shadow-xs transition-all cursor-pointer rounded-none ${
+            statusFilter === 'ARCHIVED'
+              ? 'border-2 border-stone-600 bg-stone-100/70'
+              : 'bg-white border border-[#E6DCD0] hover:border-stone-400'
+          }`}
+        >
+          <div className="text-xs font-bold text-stone-600">بایگانی‌شده</div>
+          <div className="text-2xl font-black text-stone-700 mt-1.5 font-mono">
+            {toPersianDigits(counts.archived)}
+          </div>
+        </button>
+      </div>
+
       {/* Controls Bar */}
-      <div className="bg-white border border-[#EFE9E0] p-4 shadow-xs space-y-4">
-        {/* Status Filters */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0">
-            {[
-              { key: 'ALL', label: 'همه وضعیت‌ها' },
-              { key: 'UNREAD', label: 'خوانده‌نشده' },
-              { key: 'REVIEWED', label: 'بررسی‌شده' },
-              { key: 'ARCHIVED', label: 'بایگانی‌شده' },
-            ].map((st) => (
-              <button
-                key={st.key}
-                type="button"
-                onClick={() => setStatusFilter(st.key)}
-                className={`px-3.5 py-1.5 text-xs font-bold transition-all cursor-pointer whitespace-nowrap shrink-0 ${
-                  statusFilter === st.key
-                    ? 'bg-[#332115] text-white shadow-xs'
-                    : 'bg-stone-50 text-[#5C5248] hover:bg-stone-100'
-                }`}
-              >
-                {st.label}
-              </button>
-            ))}
+      <div className={`${ADMIN_CARD} p-4`}>
+        <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
+          {/* Search Input */}
+          <div className="relative flex-1">
+            <Search className="w-4 h-4 text-stone-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              type="text"
+              placeholder="جستجو بر اساس نام، شماره تماس، کد رهگیری یا متن پیام..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className={`${ADMIN_INPUT} w-full pr-10 pl-4`}
+            />
           </div>
 
           {/* Type Filter & Export */}
-          <div className="flex items-center gap-2.5">
-            <button
-              type="button"
-              onClick={handleExportCsv}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white border border-stone-300 hover:bg-stone-50 text-xs font-bold text-[#332115] rounded-none shadow-xs cursor-pointer"
-            >
-              <Download className="w-3.5 h-3.5" />
-              <span>خروجی اکسل (CSV)</span>
-            </button>
-
+          <div className="flex items-center gap-2.5 flex-wrap">
             <div className="flex items-center gap-2">
-              <Filter className="w-3.5 h-3.5 text-[#5C5248]" />
+              <Filter className="w-3.5 h-3.5 text-[#5C5248] shrink-0" />
               <select
                 value={typeFilter}
                 onChange={(e) => setTypeFilter(e.target.value)}
-                className="bg-stone-50 border border-[#EFE9E0] text-xs font-bold px-3 py-1.5 focus:outline-none focus:border-[#D97706] rounded-none"
+                className={`${ADMIN_INPUT} font-bold`}
               >
                 <option value="ALL">همه موضوعات</option>
                 <option value="SUGGESTION">پیشنهادات</option>
@@ -307,25 +362,22 @@ export function FeedbacksManagerClient({
                 <option value="OTHER">سایر موارد</option>
               </select>
             </div>
-          </div>
-        </div>
 
-        {/* Search Input */}
-        <div className="relative">
-          <input
-            type="text"
-            placeholder="جستجو بر اساس نام، شماره تماس، کد رهگیری یا متن پیام..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full pr-10 pl-4 py-2 bg-stone-50 border border-[#EFE9E0] text-xs focus:outline-none focus:border-[#D97706] focus:bg-white transition-colors"
-          />
-          <Search className="w-4 h-4 text-stone-400 absolute right-3 top-2.5 pointer-events-none" />
+            <button
+              type="button"
+              onClick={handleExportCsv}
+              className={ADMIN_BTN_SECONDARY}
+            >
+              <Download className="w-3.5 h-3.5" />
+              <span>خروجی اکسل (CSV)</span>
+            </button>
+          </div>
         </div>
       </div>
 
       {/* Feedbacks List */}
       {filtered.length === 0 ? (
-        <div className="bg-white border border-[#EFE9E0] p-12 text-center text-[#5C5248]">
+        <div className={`${ADMIN_CARD} p-12 text-center text-[#5C5248]`}>
           <AlertCircle className="w-8 h-8 mx-auto mb-2 text-stone-400" />
           <p className="text-sm font-bold">هیچ نظری با فیلترهای انتخابی یافت نشد.</p>
         </div>
@@ -338,10 +390,10 @@ export function FeedbacksManagerClient({
             return (
               <div
                 key={item.id}
-                className={`bg-white border transition-all p-3.5 sm:p-6 shadow-xs ${
+                className={`bg-white border rounded-none transition-all p-3.5 sm:p-6 shadow-xs ${
                   item.status === 'UNREAD'
-                    ? 'border-s-4 border-s-rose-600 border-[#EFE9E0]'
-                    : 'border-[#EFE9E0]'
+                    ? 'border-s-4 border-s-rose-600 border-[#E6DCD0]'
+                    : 'border-[#E6DCD0]'
                 }`}
               >
                 {/* Header Row */}

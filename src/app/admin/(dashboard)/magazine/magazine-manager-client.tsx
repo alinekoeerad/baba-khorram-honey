@@ -3,28 +3,38 @@
 import React, { useState, useMemo } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
+import { useRouter } from 'next/navigation';
 import {
   Plus,
-  Edit,
-  Trash2,
   ExternalLink,
   Search,
   BookOpen,
   Clock,
-  CheckCircle,
-  XCircle,
   ArrowUp,
   ArrowDown,
   Loader2,
 } from 'lucide-react';
 import { useToast } from '@/components/admin/toast-provider';
 import { ConfirmModal } from '@/components/admin/confirm-modal';
+import { AdminBadge } from '@/components/admin/admin-badge';
 import {
   deleteMagazineArticleAction,
   toggleMagazineArticleStatusAction,
   reorderMagazineArticlesAction,
 } from '@/server/actions/magazine-actions';
 import { toPersianDigits, normalizeSearchText } from '@/lib/domain-utils';
+import {
+  AdminPageHeader,
+  ADMIN_BTN_PRIMARY,
+  ADMIN_CARD,
+  ADMIN_INPUT,
+  ADMIN_ROW_BTN_NEUTRAL,
+  ADMIN_ROW_BTN_EDIT,
+  ADMIN_ROW_BTN_DANGER,
+  ADMIN_TABLE_HEAD_ROW,
+  ADMIN_TABLE_BODY,
+  ADMIN_TABLE_ROW,
+} from '@/components/admin/admin-page-header';
 
 export interface MagazineArticleItem {
   id: string;
@@ -60,6 +70,7 @@ const CATEGORY_NAMES: Record<string, string> = {
 };
 
 export function MagazineManagerClient({ initialArticles }: MagazineManagerClientProps) {
+  const router = useRouter();
   const { success, error } = useToast();
   const [articles, setArticles] = useState<MagazineArticleItem[]>(initialArticles);
   const [searchQuery, setSearchQuery] = useState('');
@@ -167,29 +178,20 @@ export function MagazineManagerClient({ initialArticles }: MagazineManagerClient
 
   return (
     <div className="space-y-6">
-      {/* Top Banner */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b-2 border-stone-200 pb-5">
-        <div>
-          <h1 className="text-xl sm:text-2xl font-black text-[#2B2017] flex items-center gap-2">
-            <BookOpen className="w-6 h-6 text-amber-600" />
-            مدیریت مجله علمی و پژوهشی
-          </h1>
-          <p className="text-xs sm:text-sm text-stone-600 font-medium mt-1">
-            مدیریت، نگارش و ویرایش مقالات علمی، دانشنامه خواص عسل‌ها و فرآورده‌های کندو
-          </p>
-        </div>
-
-        <Link
-          href="/admin/magazine/new"
-          className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#F5A623] hover:bg-[#D98E16] text-[#2B2017] font-black text-sm border-2 border-amber-600 shadow-sm transition-all"
-        >
-          <Plus className="w-4 h-4" />
-          افزودن مقاله جدید
-        </Link>
-      </div>
+      <AdminPageHeader
+        title="مدیریت مجله علمی و پژوهشی"
+        description="مدیریت، نگارش و ویرایش مقالات علمی، دانشنامه خواص عسل‌ها و فرآورده‌های کندو"
+        icon={<BookOpen className="w-4 h-4" />}
+        actions={
+          <Link href="/admin/magazine/new" className={ADMIN_BTN_PRIMARY}>
+            <Plus className="w-4 h-4" />
+            <span>افزودن مقاله جدید</span>
+          </Link>
+        }
+      />
 
       {/* Filters and Search Bar */}
-      <div className="bg-white border-2 border-stone-200 p-4 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4">
+      <div className={`${ADMIN_CARD} p-4 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4`}>
         {/* Search */}
         <div className="relative flex-1">
           <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-stone-400" />
@@ -198,7 +200,7 @@ export function MagazineManagerClient({ initialArticles }: MagazineManagerClient
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="جستجو در عنوان، شناسه آدرس یا خلاصه مقاله..."
-            className="w-full pr-9 pl-3.5 py-2 text-xs sm:text-sm border-2 border-stone-300 focus:border-amber-500 focus:outline-none"
+            className={`${ADMIN_INPUT} w-full pr-9 pl-3.5`}
           />
         </div>
 
@@ -207,7 +209,7 @@ export function MagazineManagerClient({ initialArticles }: MagazineManagerClient
           <select
             value={selectedCategory}
             onChange={(e) => setSelectedCategory(e.target.value)}
-            className="px-3 py-2 text-xs sm:text-sm border-2 border-stone-300 focus:border-amber-500 bg-white"
+            className={ADMIN_INPUT}
           >
             <option value="all">همه دسته‌ها ({toPersianDigits(articles.length)})</option>
             <option value="bee-products">فرآورده‌های کندو</option>
@@ -217,7 +219,7 @@ export function MagazineManagerClient({ initialArticles }: MagazineManagerClient
           <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value as any)}
-            className="px-3 py-2 text-xs sm:text-sm border-2 border-stone-300 focus:border-amber-500 bg-white"
+            className={ADMIN_INPUT}
           >
             <option value="all">همه وضعیت‌ها</option>
             <option value="published">فقط منتشرشده‌ها</option>
@@ -227,7 +229,7 @@ export function MagazineManagerClient({ initialArticles }: MagazineManagerClient
       </div>
 
       {/* Articles Table */}
-      <div className="bg-white border-2 border-stone-200 overflow-hidden">
+      <div className={`${ADMIN_CARD} overflow-hidden`}>
         {filteredArticles.length === 0 ? (
           <div className="p-12 text-center text-stone-500 space-y-2">
             <BookOpen className="w-10 h-10 mx-auto text-stone-300" />
@@ -236,34 +238,37 @@ export function MagazineManagerClient({ initialArticles }: MagazineManagerClient
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-right text-xs sm:text-sm">
-              <thead className="bg-stone-100 border-b-2 border-stone-200 text-stone-700 font-black">
-                <tr>
-                  <th className="p-3.5 w-14 text-center">ترتیب</th>
-                  <th className="p-3.5 w-20">تصویر</th>
-                  <th className="p-3.5">عنوان و شناسه مقاله</th>
-                  <th className="p-3.5 hidden md:table-cell">دسته‌بندی</th>
-                  <th className="p-3.5 hidden sm:table-cell">زمان مطالعه</th>
-                  <th className="p-3.5 text-center">وضعیت</th>
-                  <th className="p-3.5 text-center w-36">عملیات</th>
+            <table className="w-full text-start text-xs border-collapse">
+              <thead>
+                <tr className={ADMIN_TABLE_HEAD_ROW}>
+                  <th className="py-3 px-3 w-14 text-center">ترتیب</th>
+                  <th className="py-3 px-4 text-start">عنوان و شناسه مقاله</th>
+                  <th className="py-3 px-4 text-start hidden md:table-cell">دسته‌بندی</th>
+                  <th className="py-3 px-4 text-center hidden sm:table-cell">زمان مطالعه</th>
+                  <th className="py-3 px-4 text-center">وضعیت</th>
+                  <th className="py-3 px-4 text-end">عملیات</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-stone-200">
+              <tbody className={ADMIN_TABLE_BODY}>
                 {filteredArticles.map((article, idx) => {
                   const isFirst = idx === 0;
                   const isLast = idx === filteredArticles.length - 1;
                   const img = article.coverImage || '/images/products/royal-jelly.webp';
 
                   return (
-                    <tr key={article.id} className="hover:bg-amber-50/40 transition-colors">
+                    <tr
+                      key={article.id}
+                      onClick={() => router.push(`/admin/magazine/${article.id}`)}
+                      className={ADMIN_TABLE_ROW}
+                    >
                       {/* Sort Controls */}
-                      <td className="p-3 text-center">
-                        <div className="flex flex-col items-center gap-1">
+                      <td className="py-3 px-3 text-center" onClick={(e) => e.stopPropagation()}>
+                        <div className="flex flex-col items-center gap-0.5">
                           <button
                             type="button"
                             disabled={isFirst}
                             onClick={() => handleMoveOrder(idx, 'up')}
-                            className="p-1 text-stone-400 hover:text-stone-700 disabled:opacity-20"
+                            className="p-1 text-stone-500 hover:text-[#2B2017] disabled:opacity-20 cursor-pointer"
                             title="انتقال به بالا"
                           >
                             <ArrowUp className="w-3.5 h-3.5" />
@@ -275,7 +280,7 @@ export function MagazineManagerClient({ initialArticles }: MagazineManagerClient
                             type="button"
                             disabled={isLast}
                             onClick={() => handleMoveOrder(idx, 'down')}
-                            className="p-1 text-stone-400 hover:text-stone-700 disabled:opacity-20"
+                            className="p-1 text-stone-500 hover:text-[#2B2017] disabled:opacity-20 cursor-pointer"
                             title="انتقال به پایین"
                           >
                             <ArrowDown className="w-3.5 h-3.5" />
@@ -283,105 +288,107 @@ export function MagazineManagerClient({ initialArticles }: MagazineManagerClient
                         </div>
                       </td>
 
-                      {/* Image Thumbnail */}
-                      <td className="p-3">
-                        <div className="relative w-14 h-14 bg-stone-100 border border-stone-300 overflow-hidden shrink-0">
-                          <Image
-                            src={img}
-                            alt={article.title}
-                            fill
-                            sizes="56px"
-                            className="object-cover"
-                          />
-                        </div>
-                      </td>
-
-                      {/* Title & Slug */}
-                      <td className="p-3">
-                        <div className="space-y-1">
-                          <div className="flex items-center gap-2 flex-wrap">
-                            <span className="font-black text-[#2B2017] hover:text-amber-700">
-                              {article.title}
-                            </span>
-                            {article.badge && (
-                              <span className="px-2 py-0.5 text-[10px] font-bold bg-amber-100 text-amber-900 border border-amber-300">
-                                {article.badge}
-                              </span>
-                            )}
-                          </div>
-                          <div className="flex items-center gap-2 text-[11px] text-stone-500 font-mono">
-                            <span>/magazine/{article.slug}</span>
-                            <Link
-                              href={`/magazine/${article.slug}`}
-                              target="_blank"
-                              className="text-amber-700 hover:underline inline-flex items-center gap-0.5"
-                            >
-                              <ExternalLink className="w-3 h-3" />
-                            </Link>
+                      {/* Thumbnail + Title & Slug (unified with Products) */}
+                      <td className="py-3 px-4 font-bold text-[#332115]">
+                        <div className="flex items-start gap-3">
+                          <Link
+                            href={`/admin/magazine/${article.id}`}
+                            onClick={(e) => e.stopPropagation()}
+                            className="relative w-11 h-11 rounded-none overflow-hidden border border-[#E5D5C5] bg-[#FAF8F5] shrink-0 block"
+                          >
+                            <Image
+                              src={img}
+                              alt={article.title}
+                              fill
+                              sizes="44px"
+                              className="object-cover"
+                            />
+                          </Link>
+                          <div className="min-w-0 space-y-1">
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                              <Link
+                                href={`/admin/magazine/${article.id}`}
+                                onClick={(e) => e.stopPropagation()}
+                                className="hover:text-[#D97706] font-bold text-[#332115]"
+                              >
+                                {article.title}
+                              </Link>
+                              {article.badge && (
+                                <span className="px-1.5 py-0.5 text-[9px] rounded-none bg-[#FEF3C7] text-[#C86A00] font-bold">
+                                  {article.badge}
+                                </span>
+                              )}
+                            </div>
+                            <div className="flex items-center gap-1.5 text-[11px] text-[#5C5248] font-mono">
+                              <span>/magazine/{article.slug}</span>
+                              <Link
+                                href={`/magazine/${article.slug}`}
+                                target="_blank"
+                                onClick={(e) => e.stopPropagation()}
+                                className="text-[#D97706] hover:underline inline-flex items-center"
+                                title="مشاهده در سایت"
+                              >
+                                <ExternalLink className="w-3 h-3" />
+                              </Link>
+                            </div>
                           </div>
                         </div>
                       </td>
 
                       {/* Category */}
-                      <td className="p-3 hidden md:table-cell">
-                        <span className="text-xs font-bold text-stone-700 bg-stone-100 px-2 py-1 border border-stone-200">
+                      <td className="py-3 px-4 hidden md:table-cell">
+                        <span className="text-[11px] font-bold text-[#5C5248] bg-stone-100 px-2 py-0.5 border border-stone-200 rounded-none">
                           {CATEGORY_NAMES[article.category] || article.categoryLabel || article.category}
                         </span>
                       </td>
 
                       {/* Read Time */}
-                      <td className="p-3 hidden sm:table-cell">
-                        <span className="inline-flex items-center gap-1 text-xs text-stone-600 font-medium">
+                      <td className="py-3 px-4 text-center hidden sm:table-cell">
+                        <span className="inline-flex items-center gap-1 text-xs text-[#5C5248] font-medium">
                           <Clock className="w-3.5 h-3.5 text-stone-400" />
                           {toPersianDigits(article.readTimeMinutes || 5)} دقیقه
                         </span>
                       </td>
 
                       {/* Status Toggle */}
-                      <td className="p-3 text-center">
+                      <td className="py-3 px-4 text-center" onClick={(e) => e.stopPropagation()}>
                         <button
                           type="button"
                           disabled={togglingId === article.id}
                           onClick={() => handleToggleStatus(article)}
-                          className={`inline-flex items-center gap-1 px-2.5 py-1 text-xs font-black border transition-all ${
-                            article.status === 'PUBLISHED'
-                              ? 'bg-emerald-50 text-emerald-800 border-emerald-500 hover:bg-emerald-100'
-                              : 'bg-amber-50 text-amber-800 border-amber-400 hover:bg-amber-100'
-                          }`}
+                          className="cursor-pointer disabled:opacity-50"
+                          title="تغییر وضعیت انتشار"
                         >
                           {togglingId === article.id ? (
-                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                          ) : article.status === 'PUBLISHED' ? (
-                            <>
-                              <CheckCircle className="w-3.5 h-3.5 text-emerald-600" />
-                              منتشرشده
-                            </>
+                            <Loader2 className="w-4 h-4 animate-spin text-[#D97706] mx-auto" />
                           ) : (
-                            <>
-                              <XCircle className="w-3.5 h-3.5 text-amber-600" />
-                              پیش‌نویس
-                            </>
+                            <AdminBadge status={article.status} />
                           )}
                         </button>
                       </td>
 
                       {/* Actions */}
-                      <td className="p-3 text-center">
-                        <div className="flex items-center justify-center gap-2">
+                      <td className="py-3 px-4 text-end whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+                        <div className="inline-flex items-center gap-1.5 flex-nowrap">
+                          <Link
+                            href={`/magazine/${article.slug}`}
+                            target="_blank"
+                            className={ADMIN_ROW_BTN_NEUTRAL}
+                          >
+                            پیش‌نمایش
+                          </Link>
                           <Link
                             href={`/admin/magazine/${article.id}`}
-                            className="p-1.5 text-stone-600 hover:text-amber-800 hover:bg-stone-100 transition-colors"
-                            title="ویرایش مقاله"
+                            className={ADMIN_ROW_BTN_EDIT}
                           >
-                            <Edit className="w-4 h-4" />
+                            ویرایش
                           </Link>
                           <button
                             type="button"
                             onClick={() => setDeletingArticle(article)}
-                            className="p-1.5 text-stone-400 hover:text-red-700 hover:bg-red-50 transition-colors"
-                            title="حذف مقاله"
+                            className={ADMIN_ROW_BTN_DANGER}
                           >
-                            <Trash2 className="w-4 h-4" />
+                            حذف
                           </button>
                         </div>
                       </td>
