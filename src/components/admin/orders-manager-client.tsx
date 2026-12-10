@@ -6,6 +6,7 @@
  */
 
 import React, { useState, useEffect, useTransition } from 'react';
+import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
 import {
   updateOrderStatusAction,
@@ -37,7 +38,11 @@ import {
 } from 'lucide-react';
 import { useToast } from '@/components/admin/toast-provider';
 import { ConfirmModal } from '@/components/admin/confirm-modal';
-import { OrderPrintModal } from '@/components/admin/order-print-modal';
+
+const OrderPrintModal = dynamic(
+  () => import('@/components/admin/order-print-modal').then((m) => m.OrderPrintModal),
+  { ssr: false }
+);
 
 export interface OrderItem {
   id: string;

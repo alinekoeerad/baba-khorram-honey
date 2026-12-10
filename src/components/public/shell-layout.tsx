@@ -7,29 +7,38 @@
 'use client';
 
 import React, { useState, useRef } from 'react';
+import dynamic from 'next/dynamic';
 import { PublicChannelItem, PublicSiteSettings } from '@/server/queries/settings';
-import { CategoryNavItem, HamburgerDrawer } from './hamburger-drawer';
+import type { CategoryNavItem } from './hamburger-drawer';
 import { Header } from './header';
-import { SearchDrawer } from './search-drawer';
-import { Footer } from './footer';
+
+const SearchDrawer = dynamic(
+  () => import('./search-drawer').then((m) => m.SearchDrawer),
+  { ssr: false }
+);
+
+const HamburgerDrawer = dynamic(
+  () => import('./hamburger-drawer').then((m) => m.HamburgerDrawer),
+  { ssr: false }
+);
 
 interface ShellLayoutProps {
   settings: PublicSiteSettings;
   contactBarChannels: PublicChannelItem[];
-  footerChannels: PublicChannelItem[];
   productCategories: CategoryNavItem[];
   recipeCategories: CategoryNavItem[];
   publishedProductSlugs?: string[];
+  footer: React.ReactNode;
   children: React.ReactNode;
 }
 
 export function ShellLayout({
   settings,
   contactBarChannels,
-  footerChannels,
   productCategories,
   recipeCategories,
   publishedProductSlugs,
+  footer,
   children,
 }: ShellLayoutProps) {
   const [isHamburgerOpen, setIsHamburgerOpen] = useState(false);
@@ -51,33 +60,33 @@ export function ShellLayout({
       />
 
       {/* Search Drawer */}
-      <SearchDrawer
-        isOpen={isSearchOpen}
-        onClose={() => setIsSearchOpen(false)}
-      />
+      {isSearchOpen && (
+        <SearchDrawer
+          isOpen={isSearchOpen}
+          onClose={() => setIsSearchOpen(false)}
+        />
+      )}
 
       {/* Hamburger Drawer (Main Navigation Menu) */}
-      <HamburgerDrawer
-        isOpen={isHamburgerOpen}
-        onClose={() => setIsHamburgerOpen(false)}
-        onOpenSearch={() => {
-          setIsHamburgerOpen(false);
-          setIsSearchOpen(true);
-        }}
-        productCategories={productCategories}
-        recipeCategories={recipeCategories}
-        triggerRef={hamburgerButtonRef}
-      />
+      {isHamburgerOpen && (
+        <HamburgerDrawer
+          isOpen={isHamburgerOpen}
+          onClose={() => setIsHamburgerOpen(false)}
+          onOpenSearch={() => {
+            setIsHamburgerOpen(false);
+            setIsSearchOpen(true);
+          }}
+          productCategories={productCategories}
+          recipeCategories={recipeCategories}
+          triggerRef={hamburgerButtonRef}
+        />
+      )}
 
       {/* Main Content Area */}
       <main className="flex-1 w-full">{children}</main>
 
       {/* Authentic honey.com Footer */}
-      <Footer
-        settings={settings}
-        channels={footerChannels}
-        publishedProductSlugs={publishedProductSlugs}
-      />
+      {footer}
     </div>
   );
 }

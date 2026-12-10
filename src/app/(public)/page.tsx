@@ -22,11 +22,19 @@ import { ArtisanHeritageShowcase } from '@/components/public/artisan-heritage-sh
 import { HoneyFinder } from '@/components/public/honey-finder';
 import { TestimonialsSection } from '@/components/public/testimonials-section';
 import { FaqSection } from '@/components/public/faq-section';
+import { FAQ_ENTRIES } from '@/content/faq-data';
 import { getPublicHomepageSections } from '@/server/queries/homepage-sections';
 import { getPublicProducts } from '@/server/queries/products';
 import { getPublicRecipes } from '@/server/queries/recipes';
 
 export const revalidate = 3600;
+
+const DEFAULT_HOME_FAQS = FAQ_ENTRIES.filter((entry) => entry.featuredOnHome).map((entry) => ({
+  id: entry.id,
+  question: entry.question,
+  answer: entry.shortAnswer,
+  categoryLabel: entry.categoryLabel,
+}));
 
 function isSectionVisible(section: any, products: any[], recipes: any[]): boolean {
   if (section.type === 'VIDEO') {
@@ -378,7 +386,7 @@ export default async function HomePage() {
       <TestimonialsSection />
 
       {/* 10. Honey FAQ Accordion Section (SEC-02) */}
-      <FaqSection />
+      <FaqSection items={DEFAULT_HOME_FAQS} totalCount={FAQ_ENTRIES.length} />
     </div>
   );
 }

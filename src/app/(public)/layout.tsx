@@ -8,6 +8,7 @@ import { db } from '@/server/db/client';
 import { getPublicSiteSettings, getPublicContactChannels } from '@/server/queries/settings';
 import { getPublicCategories } from '@/server/queries/categories';
 import { ShellLayout } from '@/components/public/shell-layout';
+import { Footer } from '@/components/public/footer';
 
 export const revalidate = 3600; // 1 hour default ISR, actively revalidated on admin mutation
 
@@ -44,10 +45,16 @@ export default async function PublicLayout({
     <ShellLayout
       settings={settings}
       contactBarChannels={contactBarChannels}
-      footerChannels={footerChannels}
       productCategories={productCategories}
       recipeCategories={recipeCategories}
       publishedProductSlugs={publishedProductSlugs}
+      footer={
+        <Footer
+          settings={settings}
+          channels={footerChannels}
+          publishedProductSlugs={publishedProductSlugs}
+        />
+      }
     >
       {children}
     </ShellLayout>

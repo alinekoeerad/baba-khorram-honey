@@ -9,13 +9,17 @@ import { WoodBackground } from '@/components/ui/wood-background';
 import { PillButton } from '@/components/ui/pill-button';
 import { DottedArrowIcon } from '@/components/ui/dotted-arrow-icon';
 import { normalizeSearchText, toPersianDigits } from '@/lib/domain-utils';
-import {
-  MAGAZINE_ARTICLES,
-  MAGAZINE_CATEGORIES,
-  type MagazineArticle,
-  type MagazineCardTheme,
-  type MagazineCategoryId,
+import type {
+  MagazineArticle,
+  MagazineCardTheme,
+  MagazineCategoryId,
 } from '@/content/magazine-articles';
+
+const MAGAZINE_CATEGORIES: { id: 'all' | MagazineCategoryId; label: string }[] = [
+  { id: 'all', label: 'همه مقالات علمی' },
+  { id: 'bee-products', label: 'فرآورده‌های ارزشمند کندو' },
+  { id: 'honey-science', label: 'علم شناخت عسل و طبع‌شناسی' },
+];
 
 const CARD_THEME_STYLES: Record<
   MagazineCardTheme,
@@ -117,7 +121,7 @@ function MagazineArticleCard({ article }: { article: MagazineArticle }) {
 }
 
 export function MagazineListingClient({
-  initialArticles = MAGAZINE_ARTICLES,
+  initialArticles = [],
 }: {
   initialArticles?: MagazineArticle[];
 } = {}) {
@@ -216,7 +220,7 @@ export function MagazineListingClient({
             </div>
 
             <span className="text-xs font-bold text-[#6B5A4D]">
-              نمایش {toPersianDigits(filteredArticles.length)} از {toPersianDigits(MAGAZINE_ARTICLES.length)} مقاله
+              نمایش {toPersianDigits(filteredArticles.length)} از {toPersianDigits(initialArticles.length)} مقاله
             </span>
           </div>
         </div>

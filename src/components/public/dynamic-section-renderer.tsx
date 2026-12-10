@@ -16,8 +16,16 @@ import { ArtisanHeritageShowcase } from '@/components/public/artisan-heritage-sh
 import { HoneyFinder } from '@/components/public/honey-finder';
 import { TestimonialsSection } from '@/components/public/testimonials-section';
 import { FaqSection } from '@/components/public/faq-section';
+import { FAQ_ENTRIES } from '@/content/faq-data';
 import { resolveControlledLink } from '@/server/validation/homepage-schemas';
 import Link from 'next/link';
+
+const DEFAULT_HOME_FAQS = FAQ_ENTRIES.filter((entry) => entry.featuredOnHome).map((entry) => ({
+  id: entry.id,
+  question: entry.question,
+  answer: entry.shortAnswer,
+  categoryLabel: entry.categoryLabel,
+}));
 
 interface DynamicSectionRendererProps {
   section: HomepageSectionViewModel;
@@ -416,9 +424,13 @@ export function DynamicSectionRenderer({
 
   // 10. FAQ_SECTION (faq-default)
   if (type === 'FAQ_SECTION' || template === 'faq-default') {
+    const faqItems =
+      Array.isArray((content as any)?.items) && (content as any).items.length > 0
+        ? (content as any).items
+        : DEFAULT_HOME_FAQS;
     return (
       <div id={`section-${section.id}`}>
-        <FaqSection {...(content as any)} />
+        <FaqSection {...(content as any)} items={faqItems} totalCount={FAQ_ENTRIES.length} />
       </div>
     );
   }

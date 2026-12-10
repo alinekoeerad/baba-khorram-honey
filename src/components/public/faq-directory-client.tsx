@@ -17,13 +17,18 @@ import { Container } from '@/components/ui/container';
 import { WoodBackground } from '@/components/ui/wood-background';
 import { PillButton } from '@/components/ui/pill-button';
 import { normalizeSearchText, toPersianDigits } from '@/lib/domain-utils';
-import {
-  FAQ_CATEGORIES,
-  FAQ_ENTRIES,
-  type FaqCategoryId,
-  type FaqContentBlock,
-  type FaqEntry,
+import type {
+  FaqCategoryId,
+  FaqContentBlock,
+  FaqEntry,
 } from '@/content/faq-data';
+
+const FAQ_CATEGORIES: { id: 'all' | FaqCategoryId; label: string }[] = [
+  { id: 'all', label: 'همه پرسش‌ها' },
+  { id: 'authenticity', label: 'اصالت و تشخیص علمی' },
+  { id: 'temperament', label: 'طبع، عطر و تفاوت‌های طبیعی' },
+  { id: 'quality', label: 'نگهداری و ویژگی‌های عسل' },
+];
 
 function renderBlock(block: FaqContentBlock, idx: number) {
   switch (block.type) {
@@ -195,7 +200,7 @@ function FaqAccordionCard({
 }
 
 export function FaqDirectoryClient({ initialEntries }: { initialEntries?: FaqEntry[] } = {}) {
-  const entries = initialEntries && initialEntries.length > 0 ? initialEntries : FAQ_ENTRIES;
+  const entries = initialEntries && initialEntries.length > 0 ? initialEntries : [];
   const [selectedCategory, setSelectedCategory] = useState<'all' | FaqCategoryId>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [openId, setOpenId] = useState<string | null>(entries[0]?.id ?? null);
