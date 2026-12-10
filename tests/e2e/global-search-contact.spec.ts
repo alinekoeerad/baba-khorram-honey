@@ -62,12 +62,8 @@ test.describe('Contact Page (/contact) (Phase 10 Tasks 3-5)', () => {
     await expect(page.getByText('نشانی دفتر مرکزی')).toBeVisible();
     await expect(page.getByText('ساعت کاری و پاسخگویی')).toBeVisible();
 
-    // Route Navigation Buttons
-    await expect(page.getByText('مسیریابی مستقیم با برنامه‌های ناوبری')).toBeVisible();
-    await expect(page.getByRole('link', { name: /Google Maps/ })).toBeVisible();
-    await expect(page.getByRole('link', { name: /Waze/ })).toBeVisible();
-    await expect(page.getByRole('link', { name: /نشان/ })).toBeVisible();
-    await expect(page.getByRole('link', { name: /بلد/ })).toBeVisible();
+    // Unified Route Navigation CTA
+    await expect(page.getByRole('link', { name: /مسیریابی تا فروشگاه/ })).toBeVisible();
   });
 
   test('includes LocalBusiness JSON-LD structured data', async ({ page }) => {

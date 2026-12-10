@@ -156,13 +156,11 @@ export function InteractiveMediaGallery({
 
   // Lock body scroll when Lightbox is active
   useEffect(() => {
-    if (isLightboxOpen) {
-      document.body.style.overflow = 'hidden';
-    } else {
-      document.body.style.overflow = '';
-    }
+    if (!isLightboxOpen) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
     return () => {
-      document.body.style.overflow = '';
+      document.body.style.overflow = previousOverflow;
     };
   }, [isLightboxOpen]);
 
@@ -173,7 +171,8 @@ export function InteractiveMediaGallery({
     }
   }, [slides.length, activeIndex]);
 
-  const currentSlide = slides[activeIndex] || slides[0];
+  const safeActiveIndex = slides.length > 0 ? Math.min(activeIndex, slides.length - 1) : 0;
+  const currentSlide = slides[safeActiveIndex] || slides[0];
   const activeSlideUrl = currentSlide ? getSafeSlideUrl(currentSlide.url) : null;
 
   const handlePrev = useCallback(() => {
@@ -239,13 +238,13 @@ export function InteractiveMediaGallery({
           {/* Active Slide Hero Image or Clean Empty Placeholder */}
           {activeSlideUrl ? (
             <Image
-              key={currentSlide.id || currentSlide.storageKey || currentSlide.url || activeIndex}
+              key={currentSlide.id || currentSlide.storageKey || currentSlide.url || safeActiveIndex}
               src={activeSlideUrl}
               alt={currentSlide.alt || title}
               width={currentSlide.width ?? 800}
               height={currentSlide.height ?? 800}
               unoptimized={true}
-              priority={activeIndex === 0}
+              priority={safeActiveIndex === 0}
               onError={() => markUrlFailed(currentSlide.url)}
               className="w-full h-full max-h-full max-w-full object-contain object-center p-2 sm:p-3 transition-transform duration-300 group-hover:scale-102 rounded-none select-none"
             />
@@ -266,7 +265,7 @@ export function InteractiveMediaGallery({
           {/* Slide Counter Badge (shown if multiple images) */}
           {slides.length > 1 && (
             <div className="absolute top-3.5 left-3.5 bg-[#2B2017]/85 backdrop-blur-xs text-[#FDE68A] text-[11px] font-bold px-2.5 py-1 rounded-none border border-[#F59E0B]/40 shadow-sm pointer-events-none z-10">
-              {toPersianDigits(activeIndex + 1)} از {toPersianDigits(slides.length)}
+              {toPersianDigits(safeActiveIndex + 1)} از {toPersianDigits(slides.length)}
             </div>
           )}
 
@@ -314,13 +313,14 @@ export function InteractiveMediaGallery({
       {slides.length > 1 && (
         <div className="flex items-center justify-center flex-wrap gap-2 sm:gap-3 max-w-[500px] mx-auto pt-1">
           {slides.map((slide, idx) => {
-            const isActive = idx === activeIndex;
+            const isActive = idx === safeActiveIndex;
             return (
               <button
                 key={slide.id || slide.storageKey || slide.url || idx}
                 type="button"
                 onClick={() => setActiveIndex(idx)}
                 onMouseEnter={() => setActiveIndex(idx)}
+                aria-current={isActive ? 'true' : undefined}
                 className={`w-14 h-14 sm:w-16 sm:h-16 bg-white p-1 flex items-center justify-center rounded-none overflow-hidden transition-all duration-200 cursor-pointer ${
                   isActive
                     ? 'border-2 border-[#D97706] ring-2 ring-[#F59E0B]/30 shadow-xs opacity-100'
@@ -377,10 +377,10 @@ export function InteractiveMediaGallery({
                   style={{ borderColor: `${lbAccent}66` }}
                 >
                   <span className="sm:hidden">
-                    {toPersianDigits(activeIndex + 1)}/{toPersianDigits(slides.length)}
+                    {toPersianDigits(safeActiveIndex + 1)}/{toPersianDigits(slides.length)}
                   </span>
                   <span className="hidden sm:inline">
-                    تصویر {toPersianDigits(activeIndex + 1)} از {toPersianDigits(slides.length)}
+                    تصویر {toPersianDigits(safeActiveIndex + 1)} از {toPersianDigits(slides.length)}
                   </span>
                 </span>
               )}
@@ -408,7 +408,7 @@ export function InteractiveMediaGallery({
               >
                 <X className="w-4 h-4" style={{ color: lbAccent }} />
                 <span>
-                  بستن<span className="hidden sm:inline"> (Esc)</span>
+                  بستن<span className="hidden md:inline"> (Esc)</span>
                 </span>
               </button>
             </div>
@@ -416,7 +416,7 @@ export function InteractiveMediaGallery({
 
           {/* Main Stage of Lightbox */}
           <div
-            className="relative flex-1 w-full max-w-5xl flex items-center justify-center p-1 sm:p-2 my-2 min-h-0"
+            className="relative flex-1 w-full max-w-5xl flex items-center justify-center p-1 sm:px-16 sm:py-2 my-2 min-h-0"
             onClick={(e) => e.stopPropagation()}
             onTouchStart={(e) => {
               if (slides.length <= 1) return;
@@ -441,7 +441,7 @@ export function InteractiveMediaGallery({
               <button
                 type="button"
                 onClick={handlePrev}
-                className="hidden sm:flex absolute right-4 top-1/2 -translate-y-1/2 w-11 h-11 bg-stone-900/80 hover:bg-[#F59E0B] text-white hover:text-[#2B2017] items-center justify-center rounded-none border border-stone-700 shadow-lg transition-colors cursor-pointer z-10"
+                className="hidden sm:flex absolute right-3 top-1/2 -translate-y-1/2 w-11 h-11 bg-stone-900/80 hover:bg-[#F59E0B] text-white hover:text-[#2B2017] items-center justify-center rounded-none border border-stone-700 shadow-lg transition-colors cursor-pointer z-10"
                 aria-label="تصویر قبلی"
                 title="تصویر قبلی (کلید فلش راست)"
               >
@@ -455,7 +455,7 @@ export function InteractiveMediaGallery({
                 src={activeSlideUrl}
                 alt={currentSlide.alt || title}
                 onError={() => markUrlFailed(currentSlide.url)}
-                className="max-w-[92vw] sm:max-w-[84vw] max-h-[70vh] sm:max-h-[72vh] object-contain rounded-none border-2 border-stone-800 shadow-2xl bg-[#140E0A]"
+                className="max-w-[94vw] sm:max-w-[78vw] max-h-[68vh] sm:max-h-[72vh] object-contain rounded-none border border-stone-700/70 shadow-[0_20px_60px_rgba(0,0,0,0.75)] bg-stone-950/80"
               />
             </div>
 
@@ -464,7 +464,7 @@ export function InteractiveMediaGallery({
               <button
                 type="button"
                 onClick={handleNext}
-                className="hidden sm:flex absolute left-4 top-1/2 -translate-y-1/2 w-11 h-11 bg-stone-900/80 hover:bg-[#F59E0B] text-white hover:text-[#2B2017] flex items-center justify-center rounded-none border border-stone-700 shadow-lg transition-colors cursor-pointer z-10"
+                className="hidden sm:flex absolute left-3 top-1/2 -translate-y-1/2 w-11 h-11 bg-stone-900/80 hover:bg-[#F59E0B] text-white hover:text-[#2B2017] flex items-center justify-center rounded-none border border-stone-700 shadow-lg transition-colors cursor-pointer z-10"
                 aria-label="تصویر بعدی"
                 title="تصویر بعدی (کلید فلش چپ)"
               >
@@ -501,13 +501,14 @@ export function InteractiveMediaGallery({
                       key={s.id || s.storageKey || s.url || idx}
                       type="button"
                       onClick={() => setActiveIndex(idx)}
+                      aria-current={idx === safeActiveIndex ? 'true' : undefined}
                       className={`w-14 h-14 shrink-0 bg-stone-800/80 border rounded-none p-1 transition-all cursor-pointer ${
-                        idx === activeIndex
+                        idx === safeActiveIndex
                           ? 'scale-105'
                           : 'border-stone-700 opacity-85 hover:opacity-100'
                       }`}
                       style={
-                        idx === activeIndex
+                        idx === safeActiveIndex
                           ? { borderColor: lbAccent, boxShadow: `0 0 0 2px ${lbAccent}66` }
                           : undefined
                       }
