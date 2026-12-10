@@ -1,5 +1,10 @@
--- CreateEnum
-CREATE TYPE "OrderStatus" AS ENUM ('NEW', 'CONTACTED', 'SHIPPED', 'CANCELLED');
+-- CreateEnum (idempotent)
+DO $$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'OrderStatus') THEN
+        CREATE TYPE "OrderStatus" AS ENUM ('NEW', 'CONTACTED', 'SHIPPED', 'CANCELLED');
+    END IF;
+END $$;
 
 -- AlterTable
 ALTER TABLE "site_settings" ADD COLUMN IF NOT EXISTS "baleBotToken" TEXT,

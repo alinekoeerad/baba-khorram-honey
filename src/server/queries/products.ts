@@ -100,14 +100,8 @@ export async function getPublicProducts(filters: PublicProductFilters = {}) {
     if (words.length > 0) {
       where.AND = words.map((word) => {
         const persianWord = toPersianDigits(word);
-        const orList: any[] = [
-          { searchText: { contains: word } },
-          { nameFa: { contains: queryText } },
-          { nameFa: { contains: word } },
-          { nameOriginal: { contains: queryText, mode: 'insensitive' } },
-        ];
+        const orList: any[] = [{ searchText: { contains: word } }];
         if (persianWord !== word) {
-          orList.push({ nameFa: { contains: persianWord } });
           orList.push({ searchText: { contains: persianWord } });
         }
         return { OR: orList };

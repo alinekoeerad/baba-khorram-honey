@@ -4,8 +4,7 @@
 // ===============================================================
 
 generator client {
-  provider   = "prisma-client-js"
-  engineType = "library"
+  provider = "prisma-client-js"
 }
 
 datasource db {
@@ -127,6 +126,7 @@ model Session {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
+  @@index([expiresAt])
   @@map("sessions")
 }
 
@@ -159,6 +159,7 @@ model Verification {
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
 
+  @@index([identifier, expiresAt])
   @@map("verifications")
 }
 
@@ -251,7 +252,7 @@ model Product {
   @@index([status, sortOrder, id])
   @@index([isFeatured])
   @@index([isAvailable])
-  @@index([slug])
+  @@index([mainImageId])
   @@map("products")
 }
 
@@ -278,7 +279,7 @@ model ProductOption {
 
   product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
 
-  @@index([productId, sortOrder])
+  @@index([productId, isAvailable, sortOrder])
   @@map("product_options")
 }
 
@@ -305,6 +306,7 @@ model ProductGalleryItem {
 
   @@unique([productId, assetId])
   @@index([productId, sortOrder])
+  @@index([assetId])
   @@map("product_gallery_items")
 }
 
@@ -341,7 +343,7 @@ model Recipe {
 
   @@index([status, sortOrder, id])
   @@index([isFeatured])
-  @@index([slug])
+  @@index([mainImageId])
   @@map("recipes")
 }
 
@@ -397,6 +399,7 @@ model RecipeGalleryItem {
 
   @@unique([recipeId, assetId])
   @@index([recipeId, sortOrder])
+  @@index([assetId])
   @@map("recipe_gallery_items")
 }
 
@@ -435,6 +438,8 @@ model SectionItem {
   recipe  Recipe?         @relation(fields: [recipeId], references: [id], onDelete: Cascade)
 
   @@index([sectionId, sortOrder])
+  @@index([productId])
+  @@index([recipeId])
   @@map("section_items")
 }
 
@@ -494,6 +499,7 @@ model ContactChannel {
   updatedAt         DateTime    @updatedAt
 
   @@index([isActive, sortOrder])
+  @@index([isActive, acceptsOrders, type])
   @@map("contact_channels")
 }
 
@@ -509,7 +515,6 @@ model OrderShareLink {
   expiresAt        DateTime
   createdAt        DateTime    @default(now())
 
-  @@index([code])
   @@index([expiresAt])
   @@map("order_share_links")
 }
@@ -543,7 +548,8 @@ model Order {
   createdAt        DateTime     @default(now())
   updatedAt        DateTime     @updatedAt
 
-  @@index([status, createdAt])
+  @@index([status, createdAt(sort: Desc)])
+  @@index([createdAt(sort: Desc)])
   @@index([customerMobile])
   @@map("orders")
 }
@@ -612,6 +618,8 @@ model Feedback {
   createdAt    DateTime       @default(now())
   updatedAt    DateTime       @updatedAt
 
+  @@index([status, createdAt(sort: Desc)])
+  @@index([type, createdAt(sort: Desc)])
   @@map("feedbacks")
 }
 
@@ -638,6 +646,7 @@ model FaqItem {
 
   @@index([category])
   @@index([sortOrder])
+  @@index([isPublished, sortOrder])
   @@map("faq_items")
 }
 
@@ -671,7 +680,7 @@ model MagazineArticle {
   updatedAt           DateTime   @updatedAt
 
   @@index([category])
-  @@index([status])
+  @@index([status, sortOrder])
   @@index([sortOrder])
   @@map("magazine_articles")
 }

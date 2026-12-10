@@ -6,7 +6,7 @@
 
 import React from 'react';
 import { requireAdmin } from '@/server/auth/require-admin';
-import { db } from '@/server/db/client';
+import { db, type OrderRecord } from '@/server/db/client';
 import { OrdersManagerClient } from '@/components/admin/orders-manager-client';
 
 export const dynamic = 'force-dynamic';
@@ -18,6 +18,11 @@ export default async function AdminOrdersPage() {
     orderBy: { createdAt: 'desc' },
     take: 250,
   });
+
+  const initialOrders = orders.map((order) => ({
+    ...order,
+    lines: Array.isArray(order.lines) ? (order.lines as OrderRecord['lines']) : [],
+  }));
 
   return (
     <div className="space-y-8">
@@ -34,7 +39,7 @@ export default async function AdminOrdersPage() {
       </div>
 
       {/* Interactive Orders Table & Manager */}
-      <OrdersManagerClient initialOrders={orders} />
+      <OrdersManagerClient initialOrders={initialOrders} />
     </div>
   );
 }

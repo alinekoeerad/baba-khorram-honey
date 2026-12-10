@@ -757,8 +757,26 @@ function createFallbackClient() {
       async create(args: { data: any; include?: any }) {
         const now = new Date();
         const id = args.data.id || ('prd_' + (args.data.slug || Date.now()));
+        const normalizedData = { ...args.data };
+        if (normalizedData.benefits && !Array.isArray(normalizedData.benefits) && Array.isArray(normalizedData.benefits.create)) {
+          normalizedData.benefits = normalizedData.benefits.create.map((b: any) => (typeof b === 'string' ? b : b.text));
+        }
+        if (normalizedData.options && !Array.isArray(normalizedData.options) && Array.isArray(normalizedData.options.create)) {
+          normalizedData.options = normalizedData.options.create.map((o: any, idx: number) => ({
+            id: o.id || `opt_${Date.now()}_${idx}`,
+            label: o.label,
+            isAvailable: o.isAvailable ?? true,
+            sortOrder: o.sortOrder ?? idx,
+          }));
+        }
+        if (normalizedData.categories && !Array.isArray(normalizedData.categories) && Array.isArray(normalizedData.categories.create)) {
+          const catIds = normalizedData.categories.create.map((c: any) => c.categoryId);
+          normalizedData.categoryIds = catIds;
+          normalizedData.categorySlug = catIds[0]?.replace('cat_', '') || 'honey-types';
+          delete normalizedData.categories;
+        }
         const newProduct = {
-          ...args.data,
+          ...normalizedData,
           id,
           createdAt: now.toISOString(),
           updatedAt: now.toISOString(),
@@ -772,9 +790,27 @@ function createFallbackClient() {
           (p) => (args.where.id && p.id === args.where.id) || (args.where.slug && p.slug === args.where.slug)
         );
         if (idx === -1) throw new Error('Product not found');
+        const normalizedData = { ...args.data };
+        if (normalizedData.benefits && !Array.isArray(normalizedData.benefits) && Array.isArray(normalizedData.benefits.create)) {
+          normalizedData.benefits = normalizedData.benefits.create.map((b: any) => (typeof b === 'string' ? b : b.text));
+        }
+        if (normalizedData.options && !Array.isArray(normalizedData.options) && Array.isArray(normalizedData.options.create)) {
+          normalizedData.options = normalizedData.options.create.map((o: any, optIdx: number) => ({
+            id: o.id || `opt_${Date.now()}_${optIdx}`,
+            label: o.label,
+            isAvailable: o.isAvailable ?? true,
+            sortOrder: o.sortOrder ?? optIdx,
+          }));
+        }
+        if (normalizedData.categories && !Array.isArray(normalizedData.categories) && Array.isArray(normalizedData.categories.create)) {
+          const catIds = normalizedData.categories.create.map((c: any) => c.categoryId);
+          normalizedData.categoryIds = catIds;
+          normalizedData.categorySlug = catIds[0]?.replace('cat_', '') || productsStore[idx].categorySlug || 'honey-types';
+          delete normalizedData.categories;
+        }
         const updated = {
           ...productsStore[idx],
-          ...args.data,
+          ...normalizedData,
           updatedAt: new Date().toISOString(),
         };
         if (args.data.mainImageId !== undefined) {

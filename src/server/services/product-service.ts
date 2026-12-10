@@ -207,20 +207,30 @@ export class ProductService {
         harvestPlace: validated.harvestPlace || null,
         color: validated.color || null,
         usageWarning: validated.usageWarning || null,
-        benefits: validated.benefits,
-        options: validated.options.map((opt, idx) => ({
-          id: opt.id || `opt_${Date.now()}_${idx}`,
-          label: opt.label,
-          isAvailable: opt.isAvailable,
-          sortOrder: opt.sortOrder ?? idx,
-        })),
-        categoryIds: validated.categoryIds,
-        categorySlug: categories[0]?.id?.replace('cat_', '') || 'honey-types',
         mainImageId: validated.mainImageId || null,
         focalPoint: validated.focalPoint || 'center',
         searchText,
-      } as any,
-      include: { categories: true, mainImage: true },
+        benefits:
+          validated.benefits.length > 0
+            ? { create: validated.benefits.map((text, sortOrder) => ({ text, sortOrder })) }
+            : undefined,
+        options:
+          validated.options.length > 0
+            ? {
+                create: validated.options.map((opt, idx) => ({
+                  ...(opt.id ? { id: opt.id } : {}),
+                  label: opt.label,
+                  isAvailable: opt.isAvailable,
+                  sortOrder: opt.sortOrder ?? idx,
+                })),
+              }
+            : undefined,
+        categories:
+          validated.categoryIds.length > 0
+            ? { create: validated.categoryIds.map((categoryId) => ({ categoryId })) }
+            : undefined,
+      },
+      include: { categories: true, mainImage: true, benefits: true, options: true },
     });
 
     if (validated.galleryAssetIds && validated.galleryAssetIds.length > 0) {
@@ -388,15 +398,40 @@ export class ProductService {
         harvestPlace,
         color,
         usageWarning,
-        benefits,
-        options,
-        categoryIds,
-        categorySlug: categories[0]?.id?.replace('cat_', '') || (existing as any).categorySlug || 'honey-types',
         mainImageId: rawInput.mainImageId !== undefined ? rawInput.mainImageId : existing.mainImageId,
-        focalPoint: rawInput.focalPoint !== undefined ? rawInput.focalPoint : ((existing as any).focalPoint || 'center'),
+        focalPoint: rawInput.focalPoint !== undefined ? rawInput.focalPoint : (existing.focalPoint || 'center'),
         searchText,
-      } as any,
-      include: { categories: true, mainImage: true },
+        ...(rawInput.benefits !== undefined
+          ? {
+              benefits: {
+                deleteMany: {},
+                create: benefits.map((text: string, sortOrder: number) => ({ text, sortOrder })),
+              },
+            }
+          : {}),
+        ...(rawInput.options !== undefined
+          ? {
+              options: {
+                deleteMany: {},
+                create: options.map((opt: any, idx: number) => ({
+                  ...(opt.id ? { id: opt.id } : {}),
+                  label: opt.label,
+                  isAvailable: opt.isAvailable ?? true,
+                  sortOrder: opt.sortOrder ?? idx,
+                })),
+              },
+            }
+          : {}),
+        ...(rawInput.categoryIds !== undefined
+          ? {
+              categories: {
+                deleteMany: {},
+                create: rawInput.categoryIds.map((categoryId) => ({ categoryId })),
+              },
+            }
+          : {}),
+      },
+      include: { categories: true, mainImage: true, benefits: true, options: true },
     });
 
     if (rawInput.galleryAssetIds !== undefined) {
@@ -461,28 +496,53 @@ export class ProductService {
   static async duplicateProduct(id: string, userId?: string) {
     const source = await db.product.findUniqueOrThrow({
       where: { id },
-      include: { options: true, benefits: true },
+      include: { options: true, benefits: true, categories: true },
     });
 
-    const allProducts = await db.product.findMany();
-    const existingSlugs = allProducts.map((p: any) => p.slug);
+    const allProducts = await db.product.findMany({ select: { slug: true } });
+    const existingSlugs = allProducts.map((p) => p.slug);
     const newSlug = resolveSlugCollision(`${source.slug}-copy`, new Set(existingSlugs));
+
+    const sourceBenefits = (source.benefits || []).map((b: any, idx: number) => ({
+      text: typeof b === 'string' ? b : b.text,
+      sortOrder: typeof b === 'string' ? idx : (b.sortOrder ?? idx),
+    }));
+    const sourceOptions = (source.options || []).map((o: any, idx: number) => ({
+      label: o.label,
+      isAvailable: o.isAvailable ?? true,
+      sortOrder: o.sortOrder ?? idx,
+    }));
+    const sourceCategoryIds = (source.categories || []).map((c: any) => c.categoryId ?? c.id).filter(Boolean);
 
     const duplicated = await db.product.create({
       data: {
-        ...source,
-        id: undefined,
         nameFa: `${source.nameFa} (کپی)`,
+        nameOriginal: source.nameOriginal,
         slug: newSlug,
         status: 'DRAFT',
+        isAvailable: source.isAvailable,
         isFeatured: false,
-        options: ((source as any).options || []).map((o: any, idx: number) => ({
-          ...o,
-          id: `opt_${Date.now()}_${idx}`,
-        })),
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
-      } as any,
+        cardTheme: source.cardTheme,
+        sortOrder: source.sortOrder,
+        shortDescription: source.shortDescription,
+        description: source.description,
+        foodNature: source.foodNature,
+        vitamins: source.vitamins,
+        harvestSeason: source.harvestSeason,
+        harvestPlace: source.harvestPlace,
+        color: source.color,
+        usageWarning: source.usageWarning,
+        mainImageId: source.mainImageId,
+        focalPoint: source.focalPoint || 'center',
+        searchText: source.searchText,
+        benefits: sourceBenefits.length > 0 ? { create: sourceBenefits } : undefined,
+        options: sourceOptions.length > 0 ? { create: sourceOptions } : undefined,
+        categories:
+          sourceCategoryIds.length > 0
+            ? { create: sourceCategoryIds.map((categoryId: string) => ({ categoryId })) }
+            : undefined,
+      },
+      include: { categories: true, mainImage: true, benefits: true, options: true },
     });
 
     ProductService.revalidateAllProductPaths(duplicated.slug, duplicated.id);
