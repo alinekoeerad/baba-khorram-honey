@@ -8,9 +8,14 @@
  */
 
 import React from 'react';
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import { PillButton } from '@/components/ui/pill-button';
 import { serializeJsonLd } from '@/lib/utils';
+import { DEFAULT_OG_IMAGE_PATH, getSiteUrl, toAbsoluteUrl } from '@/lib/site-url';
+import { resolveAssetUrl } from '@/lib/media-url';
+import { uiStringsFa } from '@/content/ui-strings.fa';
+import { getPublicSiteSettings } from '@/server/queries/settings';
 import { WoodBackground } from '@/components/ui/wood-background';
 import { WoodGroup } from '@/components/ui/wood-group';
 import { Container } from '@/components/ui/container';
@@ -30,6 +35,40 @@ import { getPublicRecipes } from '@/server/queries/recipes';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
+
+export async function generateMetadata(): Promise<Metadata> {
+  const settings = await getPublicSiteSettings().catch(() => null);
+  const siteUrl = getSiteUrl();
+  const brandName = settings?.siteNameFa || uiStringsFa.brand.name;
+  const title =
+    settings?.seoTitle?.trim() || `${brandName} | ${settings?.tagline || uiStringsFa.brand.tagline}`;
+  const description = settings?.seoDescription?.trim() || uiStringsFa.brand.description;
+  const ogPath = resolveAssetUrl(settings?.ogImage) || DEFAULT_OG_IMAGE_PATH;
+  const ogImageUrl = toAbsoluteUrl(ogPath, siteUrl);
+
+  return {
+    title,
+    description,
+    alternates: {
+      canonical: '/',
+    },
+    openGraph: {
+      title,
+      description,
+      url: siteUrl,
+      siteName: brandName,
+      locale: 'fa_IR',
+      type: 'website',
+      images: [{ url: ogImageUrl, alt: brandName }],
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title,
+      description,
+      images: [ogImageUrl],
+    },
+  };
+}
 
 const DEFAULT_HOME_FAQS = FAQ_ENTRIES.filter((entry) => entry.featuredOnHome).map((entry) => ({
   id: entry.id,
@@ -130,7 +169,7 @@ export default async function HomePage() {
     }
   }
 
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://babakhorram.com';
+  const siteUrl = getSiteUrl();
   const jsonLd = {
     '@context': 'https://schema.org',
     '@graph': [

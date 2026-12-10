@@ -52,6 +52,10 @@ export function formatDbArticleToPublic(r: any): MagazineArticle {
     readTimeMinutes: r.readTimeMinutes || 5,
     featuredInNav: Boolean(r.featuredInNav),
     navOrder: r.navOrder || 0,
+    seoTitle: r.seoTitle || undefined,
+    seoDescription: r.seoDescription || undefined,
+    publishedAt: r.publishedAt ? new Date(r.publishedAt).toISOString() : undefined,
+    updatedAt: r.updatedAt ? new Date(r.updatedAt).toISOString() : undefined,
     sections,
   };
 }

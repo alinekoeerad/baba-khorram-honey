@@ -1,14 +1,15 @@
 import type { MetadataRoute } from 'next';
+import { getSiteUrl } from '@/lib/site-url';
 
 export default function robots(): MetadataRoute.Robots {
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://babakhorram.com';
+  const siteUrl = getSiteUrl();
 
   return {
     rules: [
       {
         userAgent: '*',
         allow: '/',
-        disallow: ['/admin/', '/api/'],
+        disallow: ['/admin/', '/api/', '/o/', '/styleguide'],
       },
     ],
     sitemap: `${siteUrl}/sitemap.xml`,

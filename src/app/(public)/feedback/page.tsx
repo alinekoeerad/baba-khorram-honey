@@ -7,8 +7,10 @@
 import React from 'react';
 import type { Metadata } from 'next';
 import { FeedbackClient } from '@/components/public/feedback-client';
+import { DEFAULT_OG_IMAGE_PATH, getSiteUrl, toAbsoluteUrl } from '@/lib/site-url';
 
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://babakhorram.com';
+const siteUrl = getSiteUrl();
+const defaultOgImage = toAbsoluteUrl(DEFAULT_OG_IMAGE_PATH, siteUrl);
 
 export const metadata: Metadata = {
   title: 'انتقادات، پیشنهادات و پیگیری دیدگاه | عسل باباخُرم',
@@ -22,8 +24,17 @@ export const metadata: Metadata = {
     description:
       'ارسال مستقیم دیدگاه‌ها و پیگیری پاسخ مدیریت عسل باباخُرم با کد رهگیری اختصاصی',
     url: `${siteUrl}/feedback`,
+    type: 'website',
     locale: 'fa_IR',
     siteName: 'عسل باباخُرم',
+    images: [{ url: defaultOgImage, alt: 'عسل باباخُرم' }],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'انتقادات، پیشنهادات و پیگیری دیدگاه | عسل باباخُرم',
+    description:
+      'ارسال مستقیم دیدگاه‌ها و پیگیری پاسخ مدیریت عسل باباخُرم با کد رهگیری اختصاصی',
+    images: [defaultOgImage],
   },
 };
 

@@ -20,6 +20,7 @@ import { getPublicProducts } from '@/server/queries/products';
 import { getPublicCategories } from '@/server/queries/categories';
 import { ProductsListingClient } from '@/components/public/products-listing-client';
 import { uiStringsFa } from '@/content/ui-strings.fa';
+import { DEFAULT_OG_IMAGE_PATH, getSiteUrl, toAbsoluteUrl } from '@/lib/site-url';
 
 export const dynamic = 'force-dynamic';
 
@@ -47,8 +48,9 @@ export async function generateMetadata({
   const description =
     'خرید مستقیم انواع عسل طبیعی و خالص باباخُرم از مراتع ارسباران با تضمین اصالت';
 
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://babakhorram.com';
+  const siteUrl = getSiteUrl();
   const canonicalUrl = `${siteUrl}/products${category ? `?category=${category}` : ''}`;
+  const defaultOgImage = toAbsoluteUrl(DEFAULT_OG_IMAGE_PATH, siteUrl);
 
   return {
     title,
@@ -60,8 +62,16 @@ export async function generateMetadata({
       title,
       description,
       url: canonicalUrl,
+      type: 'website',
       locale: 'fa_IR',
       siteName: 'عسل باباخُرم',
+      images: [{ url: defaultOgImage, alt: title }],
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title,
+      description,
+      images: [defaultOgImage],
     },
     ...(q
       ? {

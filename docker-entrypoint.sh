@@ -25,9 +25,13 @@ done
 
 echo "✅ Database schema synchronized successfully."
 
-# 2. Run idempotent database seeding
-echo "🌱 Running idempotent database seed (Users, Products, Recipes, FAQs, Magazine, Settings)..."
-node scripts/seed-db.mjs
+# 2. Run idempotent database seeding only when explicitly enabled
+if [ "$RUN_SEED_ON_BOOT" = "true" ]; then
+  echo "🌱 Running idempotent database seed (Users, Products, Recipes, FAQs, Magazine, Settings)..."
+  node scripts/seed-db.mjs
+else
+  echo "⏭️  Skipping database seed on boot (set RUN_SEED_ON_BOOT=true to enable)."
+fi
 
 # 3. Synchronize initial seed uploads to persistent volume if mounted
 if [ -d "/app/public/uploads" ] && [ -d "/app/uploads" ]; then

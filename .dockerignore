@@ -21,9 +21,15 @@ data/seed/order-share-links.json
 data/seed/audit-logs.json
 data/seed/orders.json
 
-# Temporary dumps
+# Temporary dumps & non-runtime files
 full-code.txt
 folder-structure.txt
 import-report.md
 reference/
+docs/
+tests/
+.agents/
+*.bat
+*.md
+tsconfig.tsbuildinfo
 

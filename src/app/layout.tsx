@@ -1,7 +1,8 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import localFont from 'next/font/local';
 import './globals.css';
 import { uiStringsFa } from '@/content/ui-strings.fa';
+import { DEFAULT_OG_IMAGE_PATH, getSiteUrl } from '@/lib/site-url';
 
 /**
  * Self-hosted Vazirmatn Variable Font
@@ -18,18 +19,23 @@ const vazirmatn = localFont({
   preload: true,
 });
 
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+};
+
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'https://babakhorram.com'),
+  metadataBase: new URL(getSiteUrl()),
   title: `${uiStringsFa.brand.name} | ${uiStringsFa.brand.tagline}`,
   description: uiStringsFa.brand.description,
   openGraph: {
     title: `${uiStringsFa.brand.name} | ${uiStringsFa.brand.tagline}`,
     description: uiStringsFa.brand.description,
-    url: process.env.NEXT_PUBLIC_SITE_URL || 'https://babakhorram.com',
+    url: getSiteUrl(),
     siteName: uiStringsFa.brand.name,
     images: [
       {
-        url: '/images/logo-square.webp',
+        url: DEFAULT_OG_IMAGE_PATH,
         width: 512,
         height: 512,
         alt: uiStringsFa.brand.name,
@@ -42,7 +48,7 @@ export const metadata: Metadata = {
     card: 'summary_large_image',
     title: `${uiStringsFa.brand.name} | ${uiStringsFa.brand.tagline}`,
     description: uiStringsFa.brand.description,
-    images: ['/images/logo-square.webp'],
+    images: [DEFAULT_OG_IMAGE_PATH],
   },
   icons: {
     icon: [
@@ -68,10 +74,6 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="fa" dir="rtl" className={vazirmatn.variable} data-scroll-behavior="smooth">
-      <head>
-        <meta charSet="utf-8" />
-        <meta name="viewport" content="width=device-width, initial-scale=1" />
-      </head>
       <body className="min-h-screen bg-warm text-[#2B2017] font-sans font-medium antialiased selection:bg-honey/30">
         {children}
       </body>

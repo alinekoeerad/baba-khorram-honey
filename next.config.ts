@@ -7,8 +7,10 @@ const getAllowedOrigins = (): string[] => {
   const origins = new Set<string>();
   origins.add('babakhorram.com');
   origins.add('www.babakhorram.com');
-  origins.add('localhost:3000');
-  origins.add('127.0.0.1:3000');
+  if (isDev) {
+    origins.add('localhost:3000');
+    origins.add('127.0.0.1:3000');
+  }
 
   const envUrls = [process.env.SITE_URL, process.env.NEXT_PUBLIC_SITE_URL];
   for (const urlStr of envUrls) {
@@ -41,7 +43,7 @@ const devOrigins = [
 const nextConfig: NextConfig = {
   output: 'standalone',
   serverExternalPackages: ['@prisma/adapter-pg', 'pg'],
-  reactStrictMode: false,
+  reactStrictMode: true,
   poweredByHeader: false,
   compress: true,
   allowedDevOrigins: devOrigins,

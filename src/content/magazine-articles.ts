@@ -54,6 +54,10 @@ export interface MagazineArticle {
   readTimeMinutes: number;
   featuredInNav: boolean;
   navOrder: number;
+  seoTitle?: string;
+  seoDescription?: string;
+  publishedAt?: string;
+  updatedAt?: string;
   relatedProduct?: {
     slug: string;
     nameFa: string;

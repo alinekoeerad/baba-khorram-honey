@@ -17,11 +17,12 @@ import { SettingsService, DEFAULT_SETTINGS } from '@/server/services/settings-se
 import { buildChannelUrl } from '@/lib/contact-channels';
 import { ContactView } from '@/components/public/contact-view';
 import { serializeJsonLd } from '@/lib/utils';
+import { DEFAULT_OG_IMAGE_PATH, getSiteUrl, toAbsoluteUrl } from '@/lib/site-url';
 
 export const dynamic = 'force-dynamic';
 
 export async function generateMetadata(): Promise<Metadata> {
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://babakhorram.com';
+  const siteUrl = getSiteUrl();
   const canonicalUrl = `${siteUrl}/contact`;
 
   let siteNameFa = 'عسل باباخُرم';
@@ -36,6 +37,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
   const title = `تماس با ما | ${siteNameFa}`;
   const description = `راه‌های ارتباطی، نشانی دفتر مرکزی، ساعت کاری و نقشه موقعیت مکانی ${siteNameFa}`;
+  const defaultOgImage = toAbsoluteUrl(DEFAULT_OG_IMAGE_PATH, siteUrl);
 
   return {
     title,
@@ -47,8 +49,16 @@ export async function generateMetadata(): Promise<Metadata> {
       title,
       description,
       url: canonicalUrl,
+      type: 'website',
       locale: 'fa_IR',
       siteName: siteNameFa,
+      images: [{ url: defaultOgImage, alt: title }],
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title,
+      description,
+      images: [defaultOgImage],
     },
   };
 }
@@ -64,7 +74,7 @@ export default async function ContactPage() {
     url: buildChannelUrl(ch.type, ch.value),
   }));
 
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://babakhorram.com';
+  const siteUrl = getSiteUrl();
 
   const address =
     settings.address ||

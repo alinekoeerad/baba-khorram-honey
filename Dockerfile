@@ -17,14 +17,14 @@ RUN corepack enable && corepack prepare pnpm@10.6.2 --activate
 FROM base AS deps
 WORKDIR /app
 
-COPY package.json pnpm-lock.yaml ./
+COPY package.json pnpm-lock.yaml prisma.config.ts ./
 COPY prisma ./prisma/
 
 # Install all dependencies (including devDependencies required for Next.js build)
 RUN pnpm install --frozen-lockfile
 
-# Generate Prisma Client for Linux Alpine engine
-RUN pnpm prisma generate
+# Generate Prisma Client for Linux Alpine engine (dummy URL for prisma.config.ts)
+RUN DATABASE_URL="postgresql://postgres:postgres@localhost:5432/honey_build?schema=public" pnpm prisma generate
 
 # ---------------------------------------------------------------
 # Stage 3: Build the Next.js Application
@@ -36,9 +36,11 @@ COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 
 # Environment variables for build phase
+ARG NEXT_PUBLIC_SITE_URL="https://babakhorram.com"
 ENV NODE_ENV=production
 ENV NEXT_TELEMETRY_DISABLED=1
-ENV SITE_URL="https://babakhorram.com"
+ENV NEXT_PUBLIC_SITE_URL="${NEXT_PUBLIC_SITE_URL}"
+ENV SITE_URL="${NEXT_PUBLIC_SITE_URL}"
 ENV ORDER_LINK_SECRET="build-phase-temporary-secret-32-chars-long!"
 ENV BETTER_AUTH_SECRET="build-phase-temporary-secret-32-chars-long!"
 ENV DATABASE_URL="postgresql://postgres:postgres@localhost:5432/honey_build?schema=public"
@@ -59,6 +61,8 @@ ENV NODE_ENV=production
 ENV PORT=3000
 ENV HOSTNAME="0.0.0.0"
 ENV NEXT_TELEMETRY_DISABLED=1
+ENV NEXT_PUBLIC_SITE_URL="https://babakhorram.com"
+ENV BETTER_AUTH_URL="https://babakhorram.com"
 ENV NODE_PATH="/usr/local/lib/node_modules:/app/node_modules"
 
 # Create non-root system user for security
@@ -93,6 +97,9 @@ USER nextjs
 EXPOSE 3000
 
 VOLUME ["/app/uploads"]
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=40s --retries=3 \
+  CMD node -e "fetch('http://127.0.0.1:3000/api/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"
 
 ENTRYPOINT ["./docker-entrypoint.sh"]
 

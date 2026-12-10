@@ -22,6 +22,7 @@ import { getPublicRecipes } from '@/server/queries/recipes';
 import { getPublicCategories } from '@/server/queries/categories';
 import { RecipesListingClient } from '@/components/public/recipes-listing-client';
 import { uiStringsFa } from '@/content/ui-strings.fa';
+import { DEFAULT_OG_IMAGE_PATH, getSiteUrl, toAbsoluteUrl } from '@/lib/site-url';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
@@ -62,12 +63,13 @@ export async function generateMetadata({
   const description =
     'طرز تهیه انواع نوشیدنی‌ها و دسرهای خوش‌طعم و مقوی سنتی و بین‌المللی با عسل طبیعی باباخُرم';
 
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://babakhorram.com';
+  const siteUrl = getSiteUrl();
   const queryParams = new URLSearchParams();
   if (category) queryParams.set('category', category);
   if (serving === 'hot') queryParams.set('serving', 'hot');
   const queryString = queryParams.toString();
   const canonicalUrl = `${siteUrl}/recipes${queryString ? `?${queryString}` : ''}`;
+  const defaultOgImage = toAbsoluteUrl(DEFAULT_OG_IMAGE_PATH, siteUrl);
 
   return {
     title,
@@ -79,8 +81,16 @@ export async function generateMetadata({
       title,
       description,
       url: canonicalUrl,
+      type: 'website',
       locale: 'fa_IR',
       siteName: 'عسل باباخُرم',
+      images: [{ url: defaultOgImage, alt: title }],
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title,
+      description,
+      images: [defaultOgImage],
     },
     ...(q
       ? {

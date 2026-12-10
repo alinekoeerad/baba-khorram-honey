@@ -7,9 +7,31 @@
 import { betterAuth } from 'better-auth';
 import { prismaAdapter } from 'better-auth/adapters/prisma';
 import { db } from '@/server/db/client';
+import { getSiteUrl } from '@/lib/site-url';
 import { hashPassword, verifyPassword } from './password';
 
+const siteUrl = getSiteUrl();
+const baseURL = (process.env.BETTER_AUTH_URL?.trim() || siteUrl).replace(/\/+$/, '');
+
+function getTrustedOrigins(): string[] {
+  const origins = new Set<string>([baseURL, siteUrl]);
+  try {
+    const parsed = new URL(baseURL);
+    if (!parsed.hostname.includes('localhost') && !parsed.hostname.startsWith('127.')) {
+      const altHost = parsed.hostname.startsWith('www.')
+        ? parsed.hostname.replace(/^www\./, '')
+        : `www.${parsed.hostname}`;
+      origins.add(`${parsed.protocol}//${altHost}${parsed.port ? `:${parsed.port}` : ''}`);
+    }
+  } catch {
+    // Ignore invalid URL
+  }
+  return Array.from(origins);
+}
+
 export const auth = betterAuth({
+  baseURL,
+  trustedOrigins: getTrustedOrigins(),
   database: prismaAdapter(db, {
     provider: 'postgresql',
   }),

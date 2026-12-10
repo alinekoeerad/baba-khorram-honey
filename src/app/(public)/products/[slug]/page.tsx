@@ -15,6 +15,7 @@ import React from 'react';
 import { db } from '@/server/db/client';
 import { serializeJsonLd } from '@/lib/utils';
 import { resolveAssetUrl } from '@/lib/media-url';
+import { DEFAULT_OG_IMAGE_PATH, getSiteUrl, toAbsoluteUrl } from '@/lib/site-url';
 
 export const dynamic = 'force-dynamic';
 
@@ -61,7 +62,7 @@ export async function generateMetadata({ params }: ProductPageProps): Promise<Me
     };
   }
 
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://babakhorram.com';
+  const siteUrl = getSiteUrl();
   const canonicalUrl = `${siteUrl}/products/${product.slug}`;
   const description =
     product.shortDescription ||
@@ -70,8 +71,9 @@ export async function generateMetadata({ params }: ProductPageProps): Promise<Me
 
   const resolvedMainPath = resolveAssetUrl(product.mainImage, (product as any).imageUrl);
   const mainImageUrl = resolvedMainPath
-    ? (resolvedMainPath.startsWith('http') ? resolvedMainPath : `${siteUrl}${resolvedMainPath}`)
+    ? toAbsoluteUrl(resolvedMainPath, siteUrl)
     : undefined;
+  const ogImageUrl = mainImageUrl || toAbsoluteUrl(DEFAULT_OG_IMAGE_PATH, siteUrl);
 
   return {
     title: `${product.nameFa} | عسل باباخُرم`,
@@ -83,15 +85,16 @@ export async function generateMetadata({ params }: ProductPageProps): Promise<Me
       title: `${product.nameFa} | عسل باباخُرم`,
       description,
       url: canonicalUrl,
+      type: 'website',
       locale: 'fa_IR',
       siteName: 'عسل باباخُرم',
-      images: mainImageUrl ? [{ url: mainImageUrl, alt: product.nameFa }] : [],
+      images: [{ url: ogImageUrl, alt: product.nameFa }],
     },
     twitter: {
       card: 'summary_large_image',
       title: `${product.nameFa} | عسل باباخُرم`,
       description,
-      images: mainImageUrl ? [mainImageUrl] : [],
+      images: [ogImageUrl],
     },
   };
 }
@@ -116,25 +119,71 @@ export default async function ProductDetailPage({ params, searchParams }: Produc
     notFound();
   }
 
-  // 3. Build JSON-LD (schema.org/Product without offers per Brief Section 13)
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://babakhorram.com';
+  // 3. Build JSON-LD (schema.org/Product + BreadcrumbList without fake offers)
+  const siteUrl = getSiteUrl();
+  const canonicalUrl = `${siteUrl}/products/${product.slug}`;
   const resolvedMainPath = resolveAssetUrl(product.mainImage, (product as any).imageUrl);
-  const mainImageUrl = resolvedMainPath
-    ? (resolvedMainPath.startsWith('http') ? resolvedMainPath : `${siteUrl}${resolvedMainPath}`)
-    : undefined;
+  const galleryPaths = Array.isArray(product.gallery)
+    ? product.gallery
+        .map((g: any) => resolveAssetUrl(g?.asset, g?.url))
+        .filter((p: string | null): p is string => Boolean(p))
+    : [];
+  const rawImageUrls = [resolvedMainPath, ...galleryPaths]
+    .filter((p): p is string => Boolean(p))
+    .map((p) => toAbsoluteUrl(p, siteUrl));
+  const imageUrls = Array.from(
+    new Set(rawImageUrls.length > 0 ? rawImageUrls : [toAbsoluteUrl(DEFAULT_OG_IMAGE_PATH, siteUrl)])
+  );
 
-  const categoryNames = product.categories
-    .map((c: any) => c.category?.name)
+  const categoryNames = (product.categories || [])
+    .map((c: any) => c.category?.name || c.category?.nameFa)
     .filter(Boolean);
+  const primaryCategory = product.categories?.[0]?.category;
+  const primaryCategoryName = primaryCategory?.name || primaryCategory?.nameFa;
+
+  const breadcrumbItems = [
+    { '@type': 'ListItem', position: 1, name: 'خانه', item: siteUrl },
+    { '@type': 'ListItem', position: 2, name: 'محصولات', item: `${siteUrl}/products` },
+    ...(primaryCategoryName && primaryCategory?.slug
+      ? [
+          {
+            '@type': 'ListItem',
+            position: 3,
+            name: primaryCategoryName,
+            item: `${siteUrl}/products?category=${primaryCategory.slug}`,
+          },
+        ]
+      : []),
+  ];
+  breadcrumbItems.push({
+    '@type': 'ListItem',
+    position: breadcrumbItems.length + 1,
+    name: product.nameFa,
+    item: canonicalUrl,
+  });
 
   const jsonLd = {
     '@context': 'https://schema.org',
-    '@type': 'Product',
-    name: product.nameFa,
-    image: mainImageUrl,
-    description: product.shortDescription || product.description || undefined,
-    sku: product.slug,
-    category: categoryNames.length > 0 ? categoryNames.join(', ') : undefined,
+    '@graph': [
+      {
+        '@type': 'Product',
+        '@id': `${canonicalUrl}#product`,
+        url: canonicalUrl,
+        name: product.nameFa,
+        image: imageUrls,
+        description: product.shortDescription || product.description || undefined,
+        sku: product.slug,
+        brand: {
+          '@type': 'Brand',
+          name: settings.siteNameFa || 'عسل باباخُرم',
+        },
+        category: categoryNames.length > 0 ? categoryNames.join(', ') : undefined,
+      },
+      {
+        '@type': 'BreadcrumbList',
+        itemListElement: breadcrumbItems,
+      },
+    ],
   };
 
   return (

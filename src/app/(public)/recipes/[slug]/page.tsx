@@ -14,6 +14,7 @@ import React from 'react';
 import { db } from '@/server/db/client';
 import { serializeJsonLd } from '@/lib/utils';
 import { resolveAssetUrl } from '@/lib/media-url';
+import { DEFAULT_OG_IMAGE_PATH, getSiteUrl, toAbsoluteUrl } from '@/lib/site-url';
 
 export const revalidate = 3600;
 
@@ -59,7 +60,7 @@ export async function generateMetadata({ params }: RecipePageProps): Promise<Met
     };
   }
 
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://babakhorram.com';
+  const siteUrl = getSiteUrl();
   const canonicalUrl = `${siteUrl}/recipes/${recipe.slug}`;
   const description =
     recipe.shortDescription ||
@@ -68,8 +69,9 @@ export async function generateMetadata({ params }: RecipePageProps): Promise<Met
 
   const resolvedMainPath = resolveAssetUrl(recipe.mainImage, (recipe as any).imageUrl);
   const mainImageUrl = resolvedMainPath
-    ? (resolvedMainPath.startsWith('http') ? resolvedMainPath : `${siteUrl}${resolvedMainPath}`)
+    ? toAbsoluteUrl(resolvedMainPath, siteUrl)
     : undefined;
+  const ogImageUrl = mainImageUrl || toAbsoluteUrl(DEFAULT_OG_IMAGE_PATH, siteUrl);
 
   return {
     title: `${recipe.nameFa} | عسل باباخُرم`,
@@ -81,15 +83,16 @@ export async function generateMetadata({ params }: RecipePageProps): Promise<Met
       title: `${recipe.nameFa} | عسل باباخُرم`,
       description,
       url: canonicalUrl,
+      type: 'website',
       locale: 'fa_IR',
       siteName: 'عسل باباخُرم',
-      images: mainImageUrl ? [{ url: mainImageUrl, alt: recipe.nameFa }] : [],
+      images: [{ url: ogImageUrl, alt: recipe.nameFa }],
     },
     twitter: {
       card: 'summary_large_image',
       title: `${recipe.nameFa} | عسل باباخُرم`,
       description,
-      images: mainImageUrl ? [mainImageUrl] : [],
+      images: [ogImageUrl],
     },
   };
 }
@@ -111,7 +114,7 @@ export default async function RecipeDetailPage({ params, searchParams }: RecipeP
   }
 
   // 3. Build JSON-LD (schema.org/Recipe per Brief Section 13)
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://babakhorram.com';
+  const siteUrl = getSiteUrl();
   const resolvedMainPath = resolveAssetUrl(recipe.mainImage, (recipe as any).imageUrl);
   const mainImageUrl = resolvedMainPath
     ? (resolvedMainPath.startsWith('http') ? resolvedMainPath : `${siteUrl}${resolvedMainPath}`)

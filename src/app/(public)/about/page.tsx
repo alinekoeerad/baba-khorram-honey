@@ -15,6 +15,7 @@ import { WoodBackground } from '@/components/ui/wood-background';
 import { PillButton } from '@/components/ui/pill-button';
 import { getAboutPageContent } from '@/server/services/about-service';
 import type { AboutIconKey } from '@/lib/about-content';
+import { DEFAULT_OG_IMAGE_PATH, getSiteUrl, toAbsoluteUrl } from '@/lib/site-url';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
@@ -30,13 +31,34 @@ const ICON_MAP: Record<AboutIconKey, React.ComponentType<{ className?: string }>
 
 export async function generateMetadata(): Promise<Metadata> {
   const content = await getAboutPageContent();
+  const siteUrl = getSiteUrl();
+  const canonicalUrl = `${siteUrl}/about`;
+  const title = content.seoTitle || 'درباره ما | عسل باباخُرم';
+  const description =
+    content.seoDescription ||
+    'عسل باباخُرم؛ کیفیت، تنوع و آگاهی در انتخاب. یک دهه تجربه در عرضه عسل‌های آزمایش‌شده و فرآورده‌های زنبورعسل.';
+  const ogImageUrl = toAbsoluteUrl(content.storeImageUrl || DEFAULT_OG_IMAGE_PATH, siteUrl);
+
   return {
-    title: content.seoTitle || 'درباره ما | عسل باباخُرم',
-    description:
-      content.seoDescription ||
-      'عسل باباخُرم؛ کیفیت، تنوع و آگاهی در انتخاب. یک دهه تجربه در عرضه عسل‌های آزمایش‌شده و فرآورده‌های زنبورعسل.',
+    title,
+    description,
     alternates: {
       canonical: '/about',
+    },
+    openGraph: {
+      title,
+      description,
+      url: canonicalUrl,
+      type: 'website',
+      locale: 'fa_IR',
+      siteName: 'عسل باباخُرم',
+      images: [{ url: ogImageUrl, alt: title }],
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title,
+      description,
+      images: [ogImageUrl],
     },
   };
 }
