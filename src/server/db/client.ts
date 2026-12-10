@@ -159,8 +159,11 @@ function createPrismaClient(): PrismaClient {
 let activeDb: AppPrismaClient;
 let prismaInstance: PrismaClient;
 
-// Route to mock DB ONLY in test environment so Vitest suites run without PostgreSQL.
-if (process.env.NODE_ENV === 'test') {
+// Route to mock DB in test, or explicitly opted-in local development (never in production).
+if (
+  process.env.NODE_ENV === 'test' ||
+  (process.env.NODE_ENV === 'development' && process.env.USE_MOCK_DB === 'true')
+) {
   const { mockDb } = require('./mock-client.ts');
   activeDb = mockDb as unknown as AppPrismaClient;
   prismaInstance = activeDb as unknown as PrismaClient;
