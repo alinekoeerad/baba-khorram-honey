@@ -45,6 +45,7 @@ export interface InteractiveMediaGalleryProps {
   title: string;
   aspectRatio?: 'dynamic' | 'aspect-[4/3]' | 'aspect-4/3' | 'aspect-square' | 'aspect-[16/9]' | 'aspect-16/9';
   featuredBadge?: string | null;
+  accentColor?: string;
   className?: string;
 }
 
@@ -55,8 +56,10 @@ export function InteractiveMediaGallery({
   title,
   aspectRatio = 'dynamic',
   featuredBadge,
+  accentColor,
   className = '',
 }: InteractiveMediaGalleryProps) {
+  const lbAccent = accentColor || '#F59E0B';
   // 1. Unify and deduplicate slides
   const slides: GallerySlide[] = React.useMemo(() => {
     const list: GallerySlide[] = [];
@@ -126,6 +129,7 @@ export function InteractiveMediaGallery({
   const [isLightboxOpen, setIsLightboxOpen] = useState(false);
   const [isMounted, setIsMounted] = useState(false);
   const [failedUrls, setFailedUrls] = useState<Record<string, boolean>>({});
+  const touchStartXRef = React.useRef<number | null>(null);
 
   const safeFallback = fallbackImageUrl ? normalizeStorageKeyUrl(fallbackImageUrl) : null;
   const getSafeSlideUrl = useCallback(
@@ -357,27 +361,38 @@ export function InteractiveMediaGallery({
         >
           {/* Header Bar */}
           <div
-            className="w-full max-w-5xl flex flex-wrap items-center justify-between text-white pb-3 border-b border-stone-800 gap-2 min-w-0"
+            className="w-full max-w-5xl flex flex-nowrap items-center justify-between text-white pb-2.5 sm:pb-3 border-b border-stone-800 gap-2 min-w-0"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex flex-wrap items-center gap-3 min-w-0">
-              <span className="text-sm font-black text-amber-400 truncate max-w-[220px] sm:max-w-md">
+            <div className="flex items-center gap-2 min-w-0 flex-1">
+              <span
+                className="text-xs sm:text-sm font-black truncate min-w-0"
+                style={{ color: lbAccent }}
+              >
                 🍯 {title}
               </span>
               {slides.length > 1 && (
-                <span className="text-xs font-bold px-2 py-0.5 bg-stone-800 text-stone-300 rounded-none border border-stone-700 shrink-0">
-                  تصویر {toPersianDigits(activeIndex + 1)} از {toPersianDigits(slides.length)}
+                <span
+                  className="text-[11px] sm:text-xs font-bold px-2 py-0.5 bg-stone-800 text-stone-200 rounded-none border shrink-0 whitespace-nowrap"
+                  style={{ borderColor: `${lbAccent}66` }}
+                >
+                  <span className="sm:hidden">
+                    {toPersianDigits(activeIndex + 1)}/{toPersianDigits(slides.length)}
+                  </span>
+                  <span className="hidden sm:inline">
+                    تصویر {toPersianDigits(activeIndex + 1)} از {toPersianDigits(slides.length)}
+                  </span>
                 </span>
               )}
             </div>
 
-            <div className="flex items-center gap-2 shrink-0">
+            <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
               {activeSlideUrl && (
                 <a
                   href={activeSlideUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="p-1.5 text-stone-400 hover:text-amber-400 hover:bg-stone-800 transition-colors rounded-none"
+                  className="p-1.5 text-stone-400 hover:text-white hover:bg-stone-800 transition-colors rounded-none"
                   title="باز کردن در برگه جدید"
                 >
                   <ExternalLink className="w-4 h-4" />
@@ -386,27 +401,47 @@ export function InteractiveMediaGallery({
               <button
                 type="button"
                 onClick={() => setIsLightboxOpen(false)}
-                className="flex items-center gap-1.5 px-3.5 py-1.5 bg-[#2B2017] hover:bg-red-700 text-white text-xs font-bold transition-colors rounded-none border border-amber-500/50 cursor-pointer shadow-sm"
+                className="flex items-center gap-1.5 px-2.5 sm:px-3.5 py-1.5 bg-[#2B2017] hover:bg-red-700 text-white text-xs font-bold transition-colors rounded-none border cursor-pointer shadow-sm"
+                style={{ borderColor: `${lbAccent}80` }}
                 title="بستن (Esc)"
                 aria-label="بستن پنجره بزرگنمایی"
               >
-                <X className="w-4 h-4 text-amber-400" />
-                <span>بستن (Esc)</span>
+                <X className="w-4 h-4" style={{ color: lbAccent }} />
+                <span>
+                  بستن<span className="hidden sm:inline"> (Esc)</span>
+                </span>
               </button>
             </div>
           </div>
 
           {/* Main Stage of Lightbox */}
           <div
-            className="relative flex-1 w-full max-w-5xl flex items-center justify-center p-2 my-2 min-h-0"
+            className="relative flex-1 w-full max-w-5xl flex items-center justify-center p-1 sm:p-2 my-2 min-h-0"
             onClick={(e) => e.stopPropagation()}
+            onTouchStart={(e) => {
+              if (slides.length <= 1) return;
+              touchStartXRef.current = e.touches[0]?.clientX ?? null;
+            }}
+            onTouchEnd={(e) => {
+              if (slides.length <= 1 || touchStartXRef.current === null) return;
+              const endX = e.changedTouches[0]?.clientX;
+              if (typeof endX === 'number') {
+                const delta = endX - touchStartXRef.current;
+                if (delta > 40) {
+                  handleNext();
+                } else if (delta < -40) {
+                  handlePrev();
+                }
+              }
+              touchStartXRef.current = null;
+            }}
           >
-            {/* Prev Navigation Button */}
+            {/* Prev Navigation Button (Desktop) */}
             {slides.length > 1 && (
               <button
                 type="button"
                 onClick={handlePrev}
-                className="absolute right-2 sm:right-4 top-1/2 -translate-y-1/2 w-11 h-11 bg-stone-900/80 hover:bg-[#F59E0B] text-white hover:text-[#2B2017] flex items-center justify-center rounded-none border border-stone-700 shadow-lg transition-colors cursor-pointer z-10"
+                className="hidden sm:flex absolute right-4 top-1/2 -translate-y-1/2 w-11 h-11 bg-stone-900/80 hover:bg-[#F59E0B] text-white hover:text-[#2B2017] items-center justify-center rounded-none border border-stone-700 shadow-lg transition-colors cursor-pointer z-10"
                 aria-label="تصویر قبلی"
                 title="تصویر قبلی (کلید فلش راست)"
               >
@@ -420,16 +455,16 @@ export function InteractiveMediaGallery({
                 src={activeSlideUrl}
                 alt={currentSlide.alt || title}
                 onError={() => markUrlFailed(currentSlide.url)}
-                className="max-w-[88vw] max-h-[72vh] object-contain rounded-none border-2 border-stone-800 shadow-2xl bg-[#140E0A]"
+                className="max-w-[92vw] sm:max-w-[84vw] max-h-[70vh] sm:max-h-[72vh] object-contain rounded-none border-2 border-stone-800 shadow-2xl bg-[#140E0A]"
               />
             </div>
 
-            {/* Next Navigation Button */}
+            {/* Next Navigation Button (Desktop) */}
             {slides.length > 1 && (
               <button
                 type="button"
                 onClick={handleNext}
-                className="absolute left-2 sm:left-4 top-1/2 -translate-y-1/2 w-11 h-11 bg-stone-900/80 hover:bg-[#F59E0B] text-white hover:text-[#2B2017] flex items-center justify-center rounded-none border border-stone-700 shadow-lg transition-colors cursor-pointer z-10"
+                className="hidden sm:flex absolute left-4 top-1/2 -translate-y-1/2 w-11 h-11 bg-stone-900/80 hover:bg-[#F59E0B] text-white hover:text-[#2B2017] flex items-center justify-center rounded-none border border-stone-700 shadow-lg transition-colors cursor-pointer z-10"
                 aria-label="تصویر بعدی"
                 title="تصویر بعدی (کلید فلش چپ)"
               >
@@ -440,7 +475,7 @@ export function InteractiveMediaGallery({
 
           {/* Lightbox Footer & Thumbnail Strip */}
           <div
-            className="w-full max-w-5xl pt-3 border-t border-stone-800 flex flex-col items-center gap-2 min-w-0"
+            className="w-full max-w-5xl pt-2.5 sm:pt-3 border-t border-stone-800 flex flex-col items-center gap-2 min-w-0"
             onClick={(e) => e.stopPropagation()}
           >
             {currentSlide.caption && currentSlide.caption !== title && (
@@ -450,33 +485,58 @@ export function InteractiveMediaGallery({
             )}
 
             {slides.length > 1 && (
-              <div className="flex items-center gap-2 overflow-x-auto max-w-full py-1">
-                {slides.map((s, idx) => (
-                  <button
-                    key={s.id || s.storageKey || s.url || idx}
-                    type="button"
-                    onClick={() => setActiveIndex(idx)}
-                    className={`w-12 h-12 shrink-0 bg-stone-900 border rounded-none p-1 transition-all cursor-pointer ${
-                      idx === activeIndex
-                        ? 'border-amber-400 ring-2 ring-amber-400/50 scale-105'
-                        : 'border-stone-700 opacity-60 hover:opacity-100'
-                    }`}
-                  >
-                    {(() => {
-                      const lbThumbUrl = getSafeSlideUrl(s.url);
-                      return lbThumbUrl ? (
-                        <img
-                          src={lbThumbUrl}
-                          alt={s.alt || ''}
-                          onError={() => markUrlFailed(s.url)}
-                          className="w-full h-full object-cover"
-                        />
-                      ) : (
-                        <ImageOff className="w-4 h-4 text-stone-500 mx-auto" />
-                      );
-                    })()}
-                  </button>
-                ))}
+              <div className="flex items-center justify-center gap-2 sm:gap-3 w-full py-1">
+                <button
+                  type="button"
+                  onClick={handlePrev}
+                  className="flex sm:hidden w-10 h-10 shrink-0 bg-stone-900 hover:bg-stone-800 text-white items-center justify-center rounded-none border border-stone-700 cursor-pointer"
+                  aria-label="تصویر قبلی"
+                >
+                  <ChevronRight className="w-5 h-5" />
+                </button>
+
+                <div className="flex items-center gap-2 overflow-x-auto max-w-full py-1 px-1">
+                  {slides.map((s, idx) => (
+                    <button
+                      key={s.id || s.storageKey || s.url || idx}
+                      type="button"
+                      onClick={() => setActiveIndex(idx)}
+                      className={`w-14 h-14 shrink-0 bg-stone-800/80 border rounded-none p-1 transition-all cursor-pointer ${
+                        idx === activeIndex
+                          ? 'scale-105'
+                          : 'border-stone-700 opacity-85 hover:opacity-100'
+                      }`}
+                      style={
+                        idx === activeIndex
+                          ? { borderColor: lbAccent, boxShadow: `0 0 0 2px ${lbAccent}66` }
+                          : undefined
+                      }
+                    >
+                      {(() => {
+                        const lbThumbUrl = getSafeSlideUrl(s.url);
+                        return lbThumbUrl ? (
+                          <img
+                            src={lbThumbUrl}
+                            alt={s.alt || ''}
+                            onError={() => markUrlFailed(s.url)}
+                            className="w-full h-full object-cover"
+                          />
+                        ) : (
+                          <ImageOff className="w-4 h-4 text-stone-500 mx-auto" />
+                        );
+                      })()}
+                    </button>
+                  ))}
+                </div>
+
+                <button
+                  type="button"
+                  onClick={handleNext}
+                  className="flex sm:hidden w-10 h-10 shrink-0 bg-stone-900 hover:bg-stone-800 text-white items-center justify-center rounded-none border border-stone-700 cursor-pointer"
+                  aria-label="تصویر بعدی"
+                >
+                  <ChevronLeft className="w-5 h-5" />
+                </button>
               </div>
             )}
           </div>

@@ -207,6 +207,7 @@ export function ProductDetailView({
               title={product.nameFa}
               aspectRatio="dynamic"
               featuredBadge={product.isFeatured ? 'منتخب باباخُرم' : null}
+              accentColor={themeStyles.bg}
             />
           </div>
 
