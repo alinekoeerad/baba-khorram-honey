@@ -472,6 +472,7 @@ model SiteSettings {
   baleChatId     String?
   eitaaBotToken  String?
   eitaaChatId    String?
+  aboutContent   Json?
   isPlaceholder  Boolean  @default(true)
   updatedAt      DateTime @updatedAt
 

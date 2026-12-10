@@ -8,25 +8,14 @@ import {
   BookOpen,
   Compass,
   ExternalLink,
-  Heart,
   Plus,
   RotateCcw,
   Save,
-  ShieldCheck,
   Sparkles,
   Trash2,
   Info,
 } from 'lucide-react';
-import {
-  AdminPageHeader,
-  ADMIN_BTN_PRIMARY,
-  ADMIN_BTN_SECONDARY,
-  ADMIN_TAB_CONTAINER,
-  ADMIN_TAB_ACTIVE,
-  ADMIN_TAB_INACTIVE,
-} from './admin-page-header';
 import { ImageUploader } from './image-uploader';
-import { AdminErrorAlert } from './admin-error-alert';
 import { useToast } from './toast-provider';
 import {
   DEFAULT_ABOUT_CONTENT,
@@ -39,7 +28,6 @@ import {
   resetAboutPageAction,
   updateAboutPageAction,
 } from '@/server/actions/about-actions';
-import { normalizeStorageKeyUrl } from '@/lib/media-url';
 
 const ICON_OPTIONS: Array<{ value: AboutIconKey; label: string }> = [
   { value: 'ShieldCheck', label: 'سپر کیفیت (ShieldCheck)' },
@@ -163,48 +151,64 @@ export function AboutManagerClient({
 
   return (
     <form onSubmit={handleSave} className="space-y-6 pb-12">
-      <AdminPageHeader
-        title="مدیریت صفحه درباره ما"
-        description="ویرایش کامل متن‌ها، تصویر فروشگاه، بخش‌های معرفی، دکمه‌ها و تنظیمات سئو صفحه /about"
-        icon={<Info className="w-4 h-4" />}
-        actions={
-          <>
-            <a
-              href="/about"
-              target="_blank"
-              rel="noopener noreferrer"
-              className={ADMIN_BTN_SECONDARY}
-            >
-              <ExternalLink className="w-4 h-4" />
-              <span>مشاهده صفحه درباره ما</span>
-            </a>
+      <header className="bg-white border border-[#E6DCD0] p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4 rounded-none">
+        <div className="flex items-start gap-3">
+          <div className="w-9 h-9 bg-[#FAF5EB] border border-[#E8DEC8] text-[#B45309] flex items-center justify-center shrink-0">
+            <Info className="w-4 h-4" />
+          </div>
+          <div className="space-y-1">
+            <h1 className="text-lg sm:text-xl font-black text-[#2B2017]">
+              مدیریت صفحه درباره ما
+            </h1>
+            <p className="text-xs text-[#5C5248] font-medium">
+              ویرایش کامل متن‌ها، تصویر فروشگاه، بخش‌های معرفی، دکمه‌ها و تنظیمات سئو صفحه /about
+            </p>
+          </div>
+        </div>
 
-            <button
-              type="button"
-              disabled={isPending}
-              onClick={handleResetDefaults}
-              className={ADMIN_BTN_SECONDARY}
-            >
-              <RotateCcw className="w-4 h-4" />
-              <span>بازگردانی به پیش‌فرض</span>
-            </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <a
+            href="/about"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold border border-[#D5C7B8] bg-[#FAF5EB] text-[#3F2A1D] hover:bg-[#F3E9D8] transition-colors rounded-none"
+          >
+            <ExternalLink className="w-4 h-4" />
+            <span>مشاهده صفحه درباره ما</span>
+          </a>
 
-            <button
-              type="submit"
-              disabled={isPending}
-              className={ADMIN_BTN_PRIMARY}
-            >
-              <Save className="w-4 h-4" />
-              <span>{isPending ? 'در حال ذخیره...' : 'ذخیره تغییرات'}</span>
-            </button>
-          </>
-        }
-      />
+          <button
+            type="button"
+            disabled={isPending}
+            onClick={handleResetDefaults}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold border border-[#D5C7B8] bg-[#FAF5EB] text-[#3F2A1D] hover:bg-[#F3E9D8] transition-colors rounded-none cursor-pointer disabled:opacity-50"
+          >
+            <RotateCcw className="w-4 h-4" />
+            <span>بازگردانی به پیش‌فرض</span>
+          </button>
 
-      {error && <AdminErrorAlert error={error} />}
+          <button
+            type="submit"
+            disabled={isPending}
+            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-black bg-[#332115] text-[#FBBF24] hover:bg-[#462F1F] transition-colors rounded-none cursor-pointer disabled:opacity-50"
+          >
+            <Save className="w-4 h-4" />
+            <span>{isPending ? 'در حال ذخیره...' : 'ذخیره تغییرات'}</span>
+          </button>
+        </div>
+      </header>
+
+      {error && (
+        <div
+          role="alert"
+          className="bg-[#FEF2F2] border-s-4 border-[#9E3556] text-[#9E3556] p-3.5 text-xs font-bold rounded-none"
+        >
+          {error}
+        </div>
+      )}
 
       {/* Clean Sharp Tab Bar */}
-      <div className={`${ADMIN_TAB_CONTAINER} flex-wrap`} role="tablist" aria-label="بخش‌های صفحه درباره ما">
+      <div className="bg-[#F4EFE6] border border-[#E6DCD0] p-1 flex gap-1 flex-wrap rounded-none" role="tablist" aria-label="بخش‌های صفحه درباره ما">
         {[
           { key: 'intro', label: 'سربرگ و مقدمه' },
           { key: 'store', label: 'تصویر فروشگاه' },
@@ -220,7 +224,7 @@ export function AboutManagerClient({
               aria-selected={isActive}
               onClick={() => setActiveTab(tab.key as any)}
               className={`flex-1 sm:flex-none px-4 py-2 rounded-none text-xs transition-all cursor-pointer ${
-                isActive ? ADMIN_TAB_ACTIVE : ADMIN_TAB_INACTIVE
+                isActive ? 'bg-[#332115] text-[#FBBF24] font-black' : 'text-[#5C5248] hover:text-[#2B2017] font-bold'
               }`}
             >
               {tab.label}
@@ -332,10 +336,10 @@ export function AboutManagerClient({
                   }));
                   return;
                 }
+                const cleanKey = asset.storageKey?.trim().replace(/^\/?(?:uploads\/)+/i, '');
                 const nextUrl =
-                  normalizeStorageKeyUrl(asset.storageKey) ||
-                  asset.url ||
-                  DEFAULT_STORE_IMAGE_URL;
+                  asset.url?.trim() ||
+                  (cleanKey ? `/uploads/${cleanKey}` : DEFAULT_STORE_IMAGE_URL);
                 setContent((prev) => ({
                   ...prev,
                   storeImageUrl: nextUrl,

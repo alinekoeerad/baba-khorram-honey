@@ -8,33 +8,39 @@ import {
   type AboutPageContent,
 } from '@/lib/about-content';
 import { updateAboutPageContent } from '@/server/services/about-service';
-import { actionFailure, actionSuccess } from '@/server/errors/normalize-error';
+import { getSafeActionErrorMessage } from '@/server/actions/admin-action-wrapper';
 
 export async function updateAboutPageAction(rawInput: unknown) {
   try {
-    const admin = await requireAdmin();
+    const admin = await requireAdmin({ allowRedirect: false });
     const validated: AboutPageContent = aboutPageContentSchema.parse(rawInput);
     const saved = await updateAboutPageContent(validated, admin.user.id);
 
     revalidatePath('/about');
     revalidatePath('/admin/about');
-    return actionSuccess(saved);
+    return { success: true as const, data: saved };
   } catch (err: unknown) {
     console.error('updateAboutPageAction error:', err);
-    return actionFailure(err, 'خطا در ذخیره محتوای صفحه درباره ما.');
+    return {
+      success: false as const,
+      error: getSafeActionErrorMessage(err, 'خطا در ذخیره محتوای صفحه درباره ما.'),
+    };
   }
 }
 
 export async function resetAboutPageAction() {
   try {
-    const admin = await requireAdmin();
+    const admin = await requireAdmin({ allowRedirect: false });
     const saved = await updateAboutPageContent(DEFAULT_ABOUT_CONTENT, admin.user.id);
 
     revalidatePath('/about');
     revalidatePath('/admin/about');
-    return actionSuccess(saved);
+    return { success: true as const, data: saved };
   } catch (err: unknown) {
     console.error('resetAboutPageAction error:', err);
-    return actionFailure(err, 'خطا در بازگردانی محتوای پیش‌فرض درباره ما.');
+    return {
+      success: false as const,
+      error: getSafeActionErrorMessage(err, 'خطا در بازگردانی محتوای پیش‌فرض درباره ما.'),
+    };
   }
 }
