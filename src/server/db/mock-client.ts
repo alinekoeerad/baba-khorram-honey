@@ -302,6 +302,13 @@ function createFallbackClient() {
         saveJson('sessions.json', sessionsStore);
         return { ...newSession };
       },
+      async update(args: { where: { token?: string; id?: string }; data: any }) {
+        const idx = sessionsStore.findIndex((x) => (args.where.token && x.token === args.where.token) || (args.where.id && x.id === args.where.id));
+        if (idx === -1) return null;
+        sessionsStore[idx] = { ...sessionsStore[idx], ...args.data, updatedAt: args.data?.updatedAt || new Date() };
+        saveJson('sessions.json', sessionsStore);
+        return { ...sessionsStore[idx] };
+      },
       async delete(args: { where: { token?: string; id?: string } }) {
         const idx = sessionsStore.findIndex((x) => (args.where.token && x.token === args.where.token) || (args.where.id && x.id === args.where.id));
         if (idx === -1) return null;

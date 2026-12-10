@@ -9,7 +9,7 @@ import { z } from 'zod';
 import { revalidatePath } from 'next/cache';
 import { requireAdmin } from '@/server/auth/require-admin';
 import { RecipeService } from '@/server/services/recipe-service';
-import { RecipeInput, recipeInputSchema } from '@/server/validation';
+import { RecipeInput, recipeInputSchema, pickProvidedKeys } from '@/server/validation';
 
 const idSchema = z.string().trim().min(1).max(100);
 const idsSchema = z.array(idSchema).min(1).max(100);
@@ -51,7 +51,7 @@ export async function updateRecipeAction(params: {
   try {
     const { user } = await requireAdmin({ allowRedirect: false });
     const validId = idSchema.parse(params?.id);
-    const validInput = recipeUpdateInputSchema.parse(params?.input);
+    const validInput = pickProvidedKeys(recipeUpdateInputSchema.parse(params?.input), params?.input);
     const recipe = await RecipeService.updateRecipe(
       validId,
       validInput,

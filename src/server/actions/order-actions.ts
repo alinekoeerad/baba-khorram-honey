@@ -609,8 +609,8 @@ export async function updateOrderStatusAction(
   }
 
   const updated = await db.order.update({
-    where: { id },
-    data: { status },
+    where: { id: parsedId.data },
+    data: { status: parsedStatus.data },
   });
 
   try {
@@ -618,8 +618,8 @@ export async function updateOrderStatusAction(
       userId: user.id,
       action: 'UPDATE',
       entityType: 'ORDER',
-      entityId: id,
-      summary: `تغییر وضعیت سفارش ${existing.code} به ${status}`,
+      entityId: parsedId.data,
+      summary: `تغییر وضعیت سفارش ${existing.code} به ${parsedStatus.data}`,
     });
   } catch { }
 
@@ -649,14 +649,14 @@ export async function deleteOrderAction(id: string) {
     return { success: false, error: 'سفارش یافت نشد.' };
   }
 
-  await db.order.delete({ where: { id } });
+  await db.order.delete({ where: { id: parsedId.data } });
 
   try {
     await recordAuditLog({
       userId: user.id,
       action: 'DELETE',
       entityType: 'ORDER',
-      entityId: id,
+      entityId: parsedId.data,
       summary: `حذف سفارش ${existing.code}`,
     });
   } catch { }

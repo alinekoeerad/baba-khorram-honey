@@ -44,6 +44,7 @@ const sectionTemplateIdSchema = z.string().trim().min(1).max(100);
 const reorderDirectionSchema = z.enum(['UP', 'DOWN']);
 const homepageSectionUpdateSchema = homepageSectionInputSchema.partial();
 import { switchSectionTemplate, TEMPLATE_REGISTRY } from '@/server/services/homepage-template-service';
+import { pickProvidedKeys } from '@/server/validation';
 import { DEFAULT_SECTIONS_INIT } from '@/server/queries/homepage-sections';
 import { SectionStatus, SectionBackground, SectionType } from '@prisma/client';
 
@@ -139,7 +140,7 @@ export async function updateHomepageSectionAction(
   try {
     const admin = await requireAdmin({ allowRedirect: false });
     const validId = sectionIdSchema.parse(id);
-    const validInput = homepageSectionUpdateSchema.parse(rawInput);
+    const validInput = pickProvidedKeys(homepageSectionUpdateSchema.parse(rawInput), rawInput);
 
     const existing = await db.homepageSection.findUnique({
       where: { id: validId },

@@ -141,4 +141,53 @@ describe('Phase 2 Order Stability & Integration', () => {
       'opt_p_no_opts_500g',
     ]);
   });
+
+  it('rejects virtual opt_<id>_500g fallback when product has real DB options', async () => {
+    vi.spyOn(db.siteSettings, 'findUnique').mockResolvedValue({
+      id: 1,
+      cartEnabled: true,
+    } as any);
+    vi.spyOn(db.contactChannel, 'findUnique').mockResolvedValue({
+      id: 'ch_1',
+      isActive: true,
+      acceptsOrders: true,
+      type: 'WHATSAPP',
+      value: '989120000000',
+    } as any);
+    vi.spyOn(db.productOption, 'findMany').mockResolvedValue([]);
+    vi.spyOn(db.product, 'findUnique').mockResolvedValueOnce({
+      id: 'p_has_opts',
+      nameFa: 'عسل گون',
+      status: 'PUBLISHED',
+      isAvailable: true,
+      options: [{ id: 'real_opt_1', label: 'یک کیلوگرم', isAvailable: false }],
+    } as any);
+
+    const orderRes = await buildOrderAction({
+      lines: [{ optionId: 'opt_p_has_opts_500g', productId: 'p_has_opts', qty: 1 }],
+      customer: validCustomer,
+      channelId: 'ch_1',
+      createShareLink: false,
+    });
+    expect(orderRes.success).toBe(false);
+
+    vi.spyOn(db.productOption, 'findMany').mockResolvedValueOnce([]);
+    vi.spyOn(db.product, 'findMany').mockResolvedValueOnce([
+      {
+        id: 'p_has_opts',
+        slug: 'gon-honey',
+        nameFa: 'عسل گون',
+        status: 'PUBLISHED',
+        isAvailable: true,
+        options: [{ id: 'real_opt_1', label: 'یک کیلوگرم', isAvailable: false }],
+        mainImage: null,
+      } as any,
+    ]);
+
+    const cartRes = await getFreshCartItems([
+      { optionId: 'opt_p_has_opts_500g', productId: 'p_has_opts', qty: 1 },
+    ]);
+    expect(cartRes.items[0].isValid).toBe(false);
+    expect(cartRes.hasUnavailableItems).toBe(true);
+  });
 });

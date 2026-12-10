@@ -9,7 +9,7 @@ import { z } from 'zod';
 import { revalidatePath } from 'next/cache';
 import { requireAdmin } from '@/server/auth/require-admin';
 import { ProductService } from '@/server/services/product-service';
-import { ProductInput, productInputSchema } from '@/server/validation';
+import { ProductInput, productInputSchema, pickProvidedKeys } from '@/server/validation';
 
 const idSchema = z.string().trim().min(1).max(100);
 const idsSchema = z.array(idSchema).min(1).max(100);
@@ -51,7 +51,7 @@ export async function updateProductAction(params: {
   try {
     const { user } = await requireAdmin({ allowRedirect: false });
     const validId = idSchema.parse(params?.id);
-    const validInput = productUpdateInputSchema.parse(params?.input);
+    const validInput = pickProvidedKeys(productUpdateInputSchema.parse(params?.input), params?.input);
     const product = await ProductService.updateProduct(
       validId,
       validInput,

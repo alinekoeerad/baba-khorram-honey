@@ -8,7 +8,7 @@
 import { z } from 'zod';
 import { requireAdmin } from '@/server/auth/require-admin';
 import { CategoryService } from '@/server/services/category-service';
-import { CategoryInput, categoryInputSchema } from '@/server/validation';
+import { CategoryInput, categoryInputSchema, pickProvidedKeys } from '@/server/validation';
 
 const idSchema = z.string().trim().min(1).max(100);
 const categoryUpdateSchema = categoryInputSchema.partial();
@@ -28,7 +28,7 @@ export async function updateCategoryAction(params: { id: string; input: Partial<
   try {
     const { user } = await requireAdmin({ allowRedirect: false });
     const validId = idSchema.parse(params?.id);
-    const validInput = categoryUpdateSchema.parse(params?.input);
+    const validInput = pickProvidedKeys(categoryUpdateSchema.parse(params?.input), params?.input);
     const category = await CategoryService.updateCategory(validId, validInput, user.id);
     return { success: true, data: category };
   } catch (err: any) {
