@@ -26,6 +26,9 @@ importers:
       clsx:
         specifier: 2.1.1
         version: 2.1.1
+      dotenv:
+        specifier: ^18.0.10
+        version: 18.0.10
       lucide-react:
         specifier: 1.0.0
         version: 1.0.0(react@19.3.0)
@@ -1722,6 +1725,11 @@ packages:
   dotenv@16.6.1:
     resolution: {integrity: sha512-uBq4egWHTcTt33a72vpSG0z3HnPuIl6NqYcTrKEg2azoEyl2hpW0zqlxysq2pK9HlDIHyHyakeYaYnSAwd8bow==, tarball: https://package-mirror.liara.ir/repository/npm/api/npm/npm/dotenv/-/dotenv-16.6.1.tgz}
     engines: {node: '>=12'}
+
+  dotenv@18.0.10:
+    resolution: {integrity: sha512-89FAA1xchzK2mxVWdr5F/0rldwiueXs6zJM86rO66EzekR1iBdiXRthyG+m5GvkJaFH3C2LESzamTkgndmLT2A==, tarball: https://package-mirror.liara.ir/repository/npm/api/npm/npm/dotenv/-/dotenv-18.0.10.tgz}
+    engines: {node: '>=12'}
+    hasBin: true
 
   dunder-proto@1.0.1:
     resolution: {integrity: sha512-KIN/nDJBQRcXw0MLVhZE9iQHmG68qAVIBg9CqmUYjmQIhgij9U5MFvrqkUL5FbtyyzZuOeOt0zdeRe4UY7ct+A==, tarball: https://package-mirror.liara.ir/repository/npm/api/npm/npm/dunder-proto/-/dunder-proto-1.0.1.tgz}
@@ -4875,6 +4883,8 @@ snapshots:
       esutils: 2.0.3
 
   dotenv@16.6.1: {}
+
+  dotenv@18.0.10: {}
 
   dunder-proto@1.0.1:
     dependencies:
