@@ -776,12 +776,16 @@ function createFallbackClient() {
           normalizedData.benefits = normalizedData.benefits.create.map((b: any) => (typeof b === 'string' ? b : b.text));
         }
         if (normalizedData.options && !Array.isArray(normalizedData.options) && Array.isArray(normalizedData.options.create)) {
-          normalizedData.options = normalizedData.options.create.map((o: any, idx: number) => ({
+          const mappedOptions = normalizedData.options.create.map((o: any, idx: number) => ({
             id: o.id || `opt_${Date.now()}_${idx}`,
+            productId: id,
             label: o.label,
             isAvailable: o.isAvailable ?? true,
             sortOrder: o.sortOrder ?? idx,
           }));
+          normalizedData.options = mappedOptions;
+          productOptionsStore = productOptionsStore.filter((o) => o.productId !== id).concat(mappedOptions);
+          saveJson('product-options.json', productOptionsStore);
         }
         if (normalizedData.categories && !Array.isArray(normalizedData.categories) && Array.isArray(normalizedData.categories.create)) {
           const catIds = normalizedData.categories.create.map((c: any) => c.categoryId);
@@ -816,12 +820,17 @@ function createFallbackClient() {
           normalizedData.benefits = normalizedData.benefits.create.map((b: any) => (typeof b === 'string' ? b : b.text));
         }
         if (normalizedData.options && !Array.isArray(normalizedData.options) && Array.isArray(normalizedData.options.create)) {
-          normalizedData.options = normalizedData.options.create.map((o: any, optIdx: number) => ({
+          const prodId = productsStore[idx].id;
+          const mappedOptions = normalizedData.options.create.map((o: any, optIdx: number) => ({
             id: o.id || `opt_${Date.now()}_${optIdx}`,
+            productId: prodId,
             label: o.label,
             isAvailable: o.isAvailable ?? true,
             sortOrder: o.sortOrder ?? optIdx,
           }));
+          normalizedData.options = mappedOptions;
+          productOptionsStore = productOptionsStore.filter((o) => o.productId !== prodId).concat(mappedOptions);
+          saveJson('product-options.json', productOptionsStore);
         }
         if (normalizedData.categories && !Array.isArray(normalizedData.categories) && Array.isArray(normalizedData.categories.create)) {
           const catIds = normalizedData.categories.create.map((c: any) => c.categoryId);
@@ -1290,8 +1299,19 @@ function createFallbackClient() {
       async create(args: { data: any; include?: any }) {
         const now = new Date();
         const id = args.data.id || ('rcp_' + (args.data.slug || Date.now()));
+        const normalizedData = { ...args.data };
+        if (normalizedData.ingredients && !Array.isArray(normalizedData.ingredients) && Array.isArray(normalizedData.ingredients.create)) {
+          normalizedData.ingredients = normalizedData.ingredients.create;
+        }
+        if (normalizedData.steps && !Array.isArray(normalizedData.steps) && Array.isArray(normalizedData.steps.create)) {
+          normalizedData.steps = normalizedData.steps.create;
+        }
+        if (normalizedData.categories && !Array.isArray(normalizedData.categories) && Array.isArray(normalizedData.categories.create)) {
+          normalizedData.categoryIds = normalizedData.categories.create.map((c: any) => c.categoryId);
+          delete normalizedData.categories;
+        }
         const newRecipe = {
-          ...args.data,
+          ...normalizedData,
           id,
           createdAt: now.toISOString(),
           updatedAt: now.toISOString(),
@@ -1305,9 +1325,20 @@ function createFallbackClient() {
           (r) => (args.where.id && r.id === args.where.id) || (args.where.slug && r.slug === args.where.slug)
         );
         if (idx === -1) throw new Error('Recipe not found');
+        const normalizedData = { ...args.data };
+        if (normalizedData.ingredients && !Array.isArray(normalizedData.ingredients) && Array.isArray(normalizedData.ingredients.create)) {
+          normalizedData.ingredients = normalizedData.ingredients.create;
+        }
+        if (normalizedData.steps && !Array.isArray(normalizedData.steps) && Array.isArray(normalizedData.steps.create)) {
+          normalizedData.steps = normalizedData.steps.create;
+        }
+        if (normalizedData.categories && !Array.isArray(normalizedData.categories) && Array.isArray(normalizedData.categories.create)) {
+          normalizedData.categoryIds = normalizedData.categories.create.map((c: any) => c.categoryId);
+          delete normalizedData.categories;
+        }
         const updated = {
           ...recipesStore[idx],
-          ...args.data,
+          ...normalizedData,
           updatedAt: new Date().toISOString(),
         };
         if (args.data.mainImageId !== undefined) {

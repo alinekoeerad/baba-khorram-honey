@@ -24,6 +24,11 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { PrismaClient } from '@prisma/client';
+import { PrismaPg } from '@prisma/adapter-pg';
+
+try {
+  process.loadEnvFile?.();
+} catch {}
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -69,7 +74,10 @@ export async function runDatabaseSeed() {
   console.log('🍯 IDEMPOTENT DATABASE SEED: JSON Seed -> PostgreSQL Database');
   console.log('========================================================================\n');
 
-  const prisma = new PrismaClient();
+  const adapter = new PrismaPg({
+    connectionString: process.env.DATABASE_URL,
+  });
+  const prisma = new PrismaClient({ adapter });
 
   try {
     console.log('📡 1. Checking database connection...');

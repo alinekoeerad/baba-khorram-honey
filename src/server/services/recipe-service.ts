@@ -181,20 +181,38 @@ export class RecipeService {
         isFeatured: validated.isFeatured,
         cardTheme: validated.cardTheme,
         sortOrder: validated.sortOrder,
-        ingredients: validated.ingredients.map((ing, idx) => ({
-          ...ing,
-          sortOrder: ing.sortOrder ?? idx,
-        })),
-        steps: validated.steps.map((st, idx) => ({
-          ...st,
-          sortOrder: st.sortOrder ?? idx,
-        })),
-        categoryIds: validated.categoryIds,
         mainImageId: validated.mainImageId || null,
         focalPoint: validated.focalPoint || 'center',
         searchText,
-      } as any,
-      include: { categories: true, mainImage: true },
+        ingredients:
+          validated.ingredients.length > 0
+            ? {
+                create: validated.ingredients.map((ing, idx) => ({
+                  name: ing.name,
+                  quantityText: ing.quantityText ?? null,
+                  unit: ing.unit ?? null,
+                  equivalentText: ing.equivalentText ?? null,
+                  isOptional: ing.isOptional ?? false,
+                  note: ing.note ?? null,
+                  sortOrder: ing.sortOrder ?? idx,
+                })),
+              }
+            : undefined,
+        steps:
+          validated.steps.length > 0
+            ? {
+                create: validated.steps.map((st, idx) => ({
+                  text: st.text,
+                  sortOrder: st.sortOrder ?? idx,
+                })),
+              }
+            : undefined,
+        categories:
+          validated.categoryIds.length > 0
+            ? { create: validated.categoryIds.map((categoryId) => ({ categoryId })) }
+            : undefined,
+      },
+      include: { categories: true, mainImage: true, ingredients: true, steps: true },
     });
 
     if (validated.galleryAssetIds && validated.galleryAssetIds.length > 0) {
@@ -354,14 +372,46 @@ export class RecipeService {
         isFeatured: rawInput.isFeatured ?? existing.isFeatured,
         cardTheme: rawInput.cardTheme ?? existing.cardTheme,
         sortOrder: rawInput.sortOrder ?? existing.sortOrder,
-        ingredients,
-        steps,
-        categoryIds,
         mainImageId: rawInput.mainImageId !== undefined ? rawInput.mainImageId : existing.mainImageId,
-        focalPoint: rawInput.focalPoint !== undefined ? rawInput.focalPoint : ((existing as any).focalPoint || 'center'),
+        focalPoint: rawInput.focalPoint !== undefined ? rawInput.focalPoint : (existing.focalPoint || 'center'),
         searchText,
-      } as any,
-      include: { categories: true, mainImage: true },
+        ...(rawInput.ingredients !== undefined
+          ? {
+              ingredients: {
+                deleteMany: {},
+                create: ingredients.map((ing: any, idx: number) => ({
+                  name: ing.name,
+                  quantityText: ing.quantityText ?? null,
+                  unit: ing.unit ?? null,
+                  equivalentText: ing.equivalentText ?? null,
+                  isOptional: ing.isOptional ?? false,
+                  note: ing.note ?? null,
+                  sortOrder: ing.sortOrder ?? idx,
+                })),
+              },
+            }
+          : {}),
+        ...(rawInput.steps !== undefined
+          ? {
+              steps: {
+                deleteMany: {},
+                create: steps.map((st: any, idx: number) => ({
+                  text: typeof st === 'string' ? st : st.text,
+                  sortOrder: typeof st === 'string' ? idx : (st.sortOrder ?? idx),
+                })),
+              },
+            }
+          : {}),
+        ...(rawInput.categoryIds !== undefined
+          ? {
+              categories: {
+                deleteMany: {},
+                create: rawInput.categoryIds.map((categoryId) => ({ categoryId })),
+              },
+            }
+          : {}),
+      },
+      include: { categories: true, mainImage: true, ingredients: true, steps: true },
     });
 
     if (rawInput.galleryAssetIds !== undefined) {
@@ -398,26 +448,58 @@ export class RecipeService {
    * Duplicates an existing recipe into a new draft.
    */
   static async duplicateRecipe(id: string, userId?: string) {
-    const source = await db.recipe.findUniqueOrThrow({ where: { id } });
+    const source = await db.recipe.findUniqueOrThrow({
+      where: { id },
+      include: { ingredients: true, steps: true, categories: true },
+    });
 
     const allRecipes = await db.recipe.findMany({
       where: { slug: { startsWith: `${source.slug}-copy` } },
       select: { slug: true },
     });
-    const existingSlugs = allRecipes.map((r: any) => r.slug);
+    const existingSlugs = allRecipes.map((r) => r.slug);
     const newSlug = resolveSlugCollision(`${source.slug}-copy`, new Set(existingSlugs));
+
+    const sourceIngredients = (source.ingredients || []).map((ing: any, idx: number) => ({
+      name: ing.name,
+      quantityText: ing.quantityText ?? null,
+      unit: ing.unit ?? null,
+      equivalentText: ing.equivalentText ?? null,
+      isOptional: ing.isOptional ?? false,
+      note: ing.note ?? null,
+      sortOrder: ing.sortOrder ?? idx,
+    }));
+    const sourceSteps = (source.steps || []).map((st: any, idx: number) => ({
+      text: typeof st === 'string' ? st : st.text,
+      sortOrder: typeof st === 'string' ? idx : (st.sortOrder ?? idx),
+    }));
+    const sourceCategoryIds = (source.categories || []).map((c: any) => c.categoryId ?? c.id).filter(Boolean);
 
     const duplicated = await db.recipe.create({
       data: {
-        ...source,
-        id: undefined,
         nameFa: `${source.nameFa} (کپی)`,
+        nameOriginal: source.nameOriginal,
         slug: newSlug,
+        country: source.country,
+        servingTypes: source.servingTypes,
+        yieldText: source.yieldText,
+        shortDescription: source.shortDescription,
+        longDescription: source.longDescription,
         status: 'DRAFT',
         isFeatured: false,
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
-      } as any,
+        cardTheme: source.cardTheme,
+        sortOrder: source.sortOrder,
+        mainImageId: source.mainImageId,
+        focalPoint: source.focalPoint || 'center',
+        searchText: source.searchText,
+        ingredients: sourceIngredients.length > 0 ? { create: sourceIngredients } : undefined,
+        steps: sourceSteps.length > 0 ? { create: sourceSteps } : undefined,
+        categories:
+          sourceCategoryIds.length > 0
+            ? { create: sourceCategoryIds.map((categoryId: string) => ({ categoryId })) }
+            : undefined,
+      },
+      include: { categories: true, mainImage: true, ingredients: true, steps: true },
     });
 
     RecipeService.revalidateAllRecipePaths(duplicated.slug, duplicated.id);

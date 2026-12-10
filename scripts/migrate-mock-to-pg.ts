@@ -13,6 +13,11 @@
 import fs from 'fs';
 import path from 'path';
 import { PrismaClient } from '@prisma/client';
+import { PrismaPg } from '@prisma/adapter-pg';
+
+try {
+  process.loadEnvFile?.();
+} catch {}
 
 const seedDir = path.join(process.cwd(), 'data', 'seed');
 
@@ -64,8 +69,11 @@ async function main() {
     throw new Error(`Seed directory not found at ${seedDir}!`);
   }
 
-  // Instantiate real PrismaClient
-  const prisma = new PrismaClient();
+  // Instantiate real PrismaClient with PrismaPg adapter
+  const adapter = new PrismaPg({
+    connectionString: process.env.DATABASE_URL,
+  });
+  const prisma = new PrismaClient({ adapter });
 
   try {
     // 1. Verify Database Connection
