@@ -5,11 +5,16 @@
 
 'use server';
 
+import { z } from 'zod';
 import { revalidatePath } from 'next/cache';
 import { requireAdmin } from '@/server/auth/require-admin';
 import { RecipeService } from '@/server/services/recipe-service';
-import { RecipeInput } from '@/server/validation';
+import { RecipeInput, recipeInputSchema, pickProvidedKeys } from '@/server/validation';
 import { actionFailure, actionSuccess } from '@/server/errors/normalize-error';
+
+const idSchema = z.string().trim().min(1).max(100);
+const idsSchema = z.array(idSchema).min(1).max(100);
+const recipeUpdateInputSchema = recipeInputSchema.partial();
 
 function revalidateRecipePaths(slug?: string) {
   try {
@@ -30,7 +35,8 @@ function revalidateRecipePaths(slug?: string) {
 export async function createRecipeAction(input: RecipeInput) {
   try {
     const { user } = await requireAdmin({ allowRedirect: false });
-    const recipe = await RecipeService.createRecipe(input, user.id);
+    const validated = recipeInputSchema.parse(input);
+    const recipe = await RecipeService.createRecipe(validated, user.id);
     revalidateRecipePaths(recipe?.slug);
     return actionSuccess(recipe);
   } catch (err: unknown) {
@@ -45,9 +51,11 @@ export async function updateRecipeAction(params: {
 }) {
   try {
     const { user } = await requireAdmin({ allowRedirect: false });
+    const validId = idSchema.parse(params?.id);
+    const validInput = pickProvidedKeys(recipeUpdateInputSchema.parse(params?.input), params?.input);
     const recipe = await RecipeService.updateRecipe(
-      params.id,
-      params.input,
+      validId,
+      validInput,
       params.expectedUpdatedAt,
       user.id
     );
@@ -61,7 +69,8 @@ export async function updateRecipeAction(params: {
 export async function duplicateRecipeAction(id: string) {
   try {
     const { user } = await requireAdmin({ allowRedirect: false });
-    const duplicated = await RecipeService.duplicateRecipe(id, user.id);
+    const validId = idSchema.parse(id);
+    const duplicated = await RecipeService.duplicateRecipe(validId, user.id);
     revalidateRecipePaths(duplicated?.slug);
     return actionSuccess(duplicated);
   } catch (err: unknown) {
@@ -72,7 +81,8 @@ export async function duplicateRecipeAction(id: string) {
 export async function deleteRecipeAction(id: string) {
   try {
     const { user } = await requireAdmin({ allowRedirect: false });
-    const deleted = await RecipeService.deleteRecipe(id, user.id);
+    const validId = idSchema.parse(id);
+    const deleted = await RecipeService.deleteRecipe(validId, user.id);
     revalidateRecipePaths(deleted?.slug);
     return actionSuccess(deleted);
   } catch (err: unknown) {
@@ -83,7 +93,8 @@ export async function deleteRecipeAction(id: string) {
 export async function bulkDeleteRecipesAction(ids: string[]) {
   try {
     const { user } = await requireAdmin({ allowRedirect: false });
-    const res = await RecipeService.bulkDeleteRecipes(ids, user.id);
+    const validIds = idsSchema.parse(ids);
+    const res = await RecipeService.bulkDeleteRecipes(validIds, user.id);
     revalidateRecipePaths();
     return actionSuccess(res);
   } catch (err: unknown) {
@@ -97,9 +108,12 @@ export async function bulkUpdateRecipeStatusAction(params: {
 }) {
   try {
     const { user } = await requireAdmin({ allowRedirect: false });
+    const valid = z
+      .object({ ids: idsSchema, status: z.enum(['PUBLISHED', 'ARCHIVED', 'DRAFT']) })
+      .parse(params);
     const res = await RecipeService.bulkUpdateRecipeStatus(
-      params.ids,
-      params.status,
+      valid.ids,
+      valid.status,
       user.id
     );
     revalidateRecipePaths();

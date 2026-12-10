@@ -55,13 +55,47 @@ export async function findMediaAssetReferences(assetId: string): Promise<Referen
   const asset = await db.mediaAsset.findUnique({ where: { id: assetId } });
   const storageKey = asset?.storageKey;
 
+  const [products, recipes, settings, sections] = await Promise.all([
+    db.product.findMany({
+      where: {
+        OR: [{ mainImageId: assetId }, { gallery: { some: { assetId } } }],
+      },
+      select: {
+        id: true,
+        mainImageId: true,
+        gallery: {
+          where: { assetId },
+          select: { assetId: true },
+        },
+      },
+    }),
+    db.recipe.findMany({
+      where: {
+        OR: [{ mainImageId: assetId }, { gallery: { some: { assetId } } }],
+      },
+      select: {
+        id: true,
+        mainImageId: true,
+        gallery: {
+          where: { assetId },
+          select: { assetId: true },
+        },
+      },
+    }),
+    db.siteSettings.findFirst({
+      select: { id: true, logoId: true, footerLogoId: true, ogImageId: true },
+    }),
+    db.homepageSection.findMany({
+      select: { id: true, content: true },
+    }),
+  ]);
+
   // 1. Check Products (main image and gallery)
-  const products = await db.product.findMany({ include: { gallery: true } });
   for (const p of products) {
     if (p.mainImageId === assetId) {
       references.push({ entityType: 'Product', entityId: p.id, field: 'mainImageId' });
     }
-    if (Array.isArray(p.gallery)) {
+    if (Array.isArray(p.gallery) && p.gallery.length > 0) {
       const inGallery = p.gallery.some((g: any) => g.assetId === assetId || g.id === assetId);
       if (inGallery) {
         references.push({ entityType: 'Product', entityId: p.id, field: 'gallery' });
@@ -70,12 +104,11 @@ export async function findMediaAssetReferences(assetId: string): Promise<Referen
   }
 
   // 2. Check Recipes (main image and gallery)
-  const recipes = await db.recipe.findMany({ include: { gallery: true } });
   for (const r of recipes) {
     if (r.mainImageId === assetId) {
       references.push({ entityType: 'Recipe', entityId: r.id, field: 'mainImageId' });
     }
-    if (Array.isArray(r.gallery)) {
+    if (Array.isArray(r.gallery) && r.gallery.length > 0) {
       const inGallery = r.gallery.some((g: any) => g.assetId === assetId || g.id === assetId);
       if (inGallery) {
         references.push({ entityType: 'Recipe', entityId: r.id, field: 'gallery' });
@@ -84,7 +117,6 @@ export async function findMediaAssetReferences(assetId: string): Promise<Referen
   }
 
   // 3. Check SiteSettings (logoId, footerLogoId, ogImageId)
-  const settings = await db.siteSettings.findFirst();
   if (settings) {
     if (settings.logoId === assetId) {
       references.push({ entityType: 'SiteSettings', entityId: String(settings.id), field: 'logoId' });
@@ -98,7 +130,6 @@ export async function findMediaAssetReferences(assetId: string): Promise<Referen
   }
 
   // 4. Check Homepage Sections (deep scan through dynamic JSON content)
-  const sections = await db.homepageSection.findMany();
   for (const s of sections) {
     if (scanJsonForAsset(s.content, assetId, storageKey)) {
       references.push({ entityType: 'HomepageSection', entityId: s.id, field: 'content' });

@@ -114,8 +114,13 @@ export function ProductForm({ initialData, categories, isEdit = false }: Product
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [activeTab, setActiveTab] = useState<'basic' | 'media' | 'specs'>('basic');
   const [isDirty, setIsDirty] = useState(false);
+  const [currentUpdatedAt, setCurrentUpdatedAt] = useState<string | Date | undefined>(initialData?.updatedAt);
   const originalSlug = initialData?.slug;
   const isSlugChanged = isEdit && slug !== originalSlug;
+
+  useEffect(() => {
+    setCurrentUpdatedAt(initialData?.updatedAt);
+  }, [initialData?.updatedAt]);
 
   // Track unsaved changes
   useEffect(() => {
@@ -257,13 +262,16 @@ export function ProductForm({ initialData, categories, isEdit = false }: Product
           res = await updateProductAction({
             id: initialData.id,
             input: payload as any,
-            expectedUpdatedAt: initialData.updatedAt,
+            expectedUpdatedAt: currentUpdatedAt,
           });
         } else {
           res = await createProductAction(payload as any);
         }
 
         if (res.success && res.data) {
+          if (isEdit && res.data.updatedAt) {
+            setCurrentUpdatedAt(res.data.updatedAt);
+          }
           setConflictError(false);
           clearError();
           setIsDirty(false);

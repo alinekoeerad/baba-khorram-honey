@@ -147,21 +147,26 @@ export const DEFAULT_SECTIONS_INIT = [
   },
 ];
 
+let defaultSectionsInitPromise: Promise<void> | null = null;
+
 async function ensureDefaultSections(): Promise<void> {
-  try {
-    const count = await db.homepageSection.count();
-    if (count === 0) {
-      await db.$transaction(
-        DEFAULT_SECTIONS_INIT.map((s) =>
-          db.homepageSection.create({
-            data: s,
-          })
-        )
-      );
-    }
-  } catch {
-    // If database unavailable or during build, skip
+  if (!defaultSectionsInitPromise) {
+    defaultSectionsInitPromise = (async () => {
+      try {
+        await db.$transaction(async (tx: any) => {
+          const count = await tx.homepageSection.count();
+          if (count === 0) {
+            await tx.homepageSection.createMany({
+              data: DEFAULT_SECTIONS_INIT,
+            });
+          }
+        });
+      } catch {
+        // If database unavailable or during build, skip
+      }
+    })();
   }
+  await defaultSectionsInitPromise;
 }
 
 /**

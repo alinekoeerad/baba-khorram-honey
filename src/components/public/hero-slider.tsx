@@ -13,6 +13,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import Image, { getImageProps } from 'next/image';
 import { PillButton } from '@/components/ui/pill-button';
 
 const DEFAULT_HERO_IMAGES = [
@@ -124,6 +125,7 @@ export function HeroSlider({
 }: HeroSliderProps) {
   const [isMobile, setIsMobile] = useState<boolean | null>(null);
   const [currentSlide, setCurrentSlide] = useState(0);
+  const [loadedSlides, setLoadedSlides] = useState<Set<number>>(() => new Set([0]));
 
   // Viewport detection (< 768px as mobile, >= 768px as desktop)
   useEffect(() => {
@@ -187,13 +189,18 @@ export function HeroSlider({
   useEffect(() => {
     if (currentSlide >= slideImages.length) {
       setCurrentSlide(0);
+      setLoadedSlides((prev) => (prev.has(0) ? prev : new Set(prev).add(0)));
     }
   }, [slideImages.length, currentSlide]);
 
   useEffect(() => {
     if (slideImages.length <= 1) return;
     const interval = setInterval(() => {
-      setCurrentSlide((prev) => (prev + 1) % slideImages.length);
+      setCurrentSlide((prev) => {
+        const next = (prev + 1) % slideImages.length;
+        setLoadedSlides((s) => (s.has(next) ? s : new Set(s).add(next)));
+        return next;
+      });
     }, 6500);
 
     return () => clearInterval(interval);
@@ -207,43 +214,91 @@ export function HeroSlider({
       {/* Background Images with Responsive Art Direction (<picture>), Blur + Fade Out/In & Ken Burns Zoom */}
       <div className="absolute inset-0 w-full h-full overflow-hidden pointer-events-none">
         {slideImages.map((img, idx) => {
+          if (!loadedSlides.has(idx)) return null;
           const isActive = idx === currentSlide;
           const focalClass = FOCAL_POINT_CLASS[img.focalPoint] || 'object-center';
           const focalStyle = FOCAL_POINT_STYLE[img.focalPoint] || 'center center';
+          const hasArtDirection = Boolean(
+            (img.mobileImageUrl && img.mobileImageUrl !== img.desktopImageUrl) ||
+              (img.tabletImageUrl && img.tabletImageUrl !== img.desktopImageUrl)
+          );
 
-          const mobileSrc = img.mobileImageUrl || img.tabletImageUrl || img.desktopImageUrl;
-          const tabletSrc = img.tabletImageUrl || img.desktopImageUrl;
-          const desktopSrc = img.desktopImageUrl;
+          let content: React.ReactNode;
+          if (hasArtDirection) {
+            const common = {
+              alt: img.alt,
+              fill: true,
+              sizes: '100vw',
+              priority: idx === 0,
+              loading: (idx === 0 ? 'eager' : 'lazy') as 'eager' | 'lazy',
+            };
+            const { props: desktopProps } = getImageProps({
+              ...common,
+              src: img.desktopImageUrl,
+              unoptimized: !img.desktopImageUrl.startsWith('/images/'),
+            });
+            const mobileSrcSet = img.mobileImageUrl
+              ? getImageProps({
+                  ...common,
+                  src: img.mobileImageUrl,
+                  unoptimized: !img.mobileImageUrl.startsWith('/images/'),
+                }).props.srcSet || img.mobileImageUrl
+              : null;
+            const tabletSrcSet = img.tabletImageUrl
+              ? getImageProps({
+                  ...common,
+                  src: img.tabletImageUrl,
+                  unoptimized: !img.tabletImageUrl.startsWith('/images/'),
+                }).props.srcSet || img.tabletImageUrl
+              : null;
+
+            content = (
+              <picture className="w-full h-full block">
+                {mobileSrcSet && (
+                  <source media="(max-width: 767px)" srcSet={mobileSrcSet} sizes="100vw" />
+                )}
+                {tabletSrcSet && (
+                  <source
+                    media="(min-width: 768px) and (max-width: 1023px)"
+                    srcSet={tabletSrcSet}
+                    sizes="100vw"
+                  />
+                )}
+                <img
+                  {...desktopProps}
+                  alt={img.alt}
+                  fetchPriority={idx === 0 ? 'high' : undefined}
+                  className={`hero-bg-image object-cover ${focalClass}`}
+                  style={{ ...desktopProps.style, objectPosition: focalStyle }}
+                />
+              </picture>
+            );
+          } else {
+            content = (
+              <Image
+                src={img.desktopImageUrl}
+                alt={img.alt}
+                fill
+                sizes="100vw"
+                priority={idx === 0}
+                loading={idx === 0 ? 'eager' : 'lazy'}
+                unoptimized={!img.desktopImageUrl.startsWith('/images/')}
+                className={`hero-bg-image object-cover ${focalClass}`}
+                style={{ objectPosition: focalStyle }}
+              />
+            );
+          }
 
           return (
             <div
-              key={`${desktopSrc}-${idx}`}
+              key={`${img.desktopImageUrl}-${idx}`}
               className={`absolute inset-0 w-full h-full transition-all duration-1000 ease-in-out ${
                 isActive
                   ? 'opacity-100 blur-0 scale-100 z-1'
                   : 'opacity-0 blur-md scale-105 z-0'
               }`}
             >
-              <picture className="w-full h-full block">
-                <source
-                  media="(max-width: 767px)"
-                  srcSet={mobileSrc}
-                />
-                <source
-                  media="(min-width: 768px) and (max-width: 1023px)"
-                  srcSet={tabletSrc}
-                />
-                <img
-                  src={desktopSrc}
-                  alt={img.alt}
-                  className={`hero-bg-image absolute inset-0 w-full h-full object-cover ${focalClass}`}
-                  style={{ objectPosition: focalStyle }}
-                  loading={idx === 0 ? 'eager' : 'lazy'}
-                  fetchPriority={idx === 0 ? 'high' : 'auto'}
-                  width={1920}
-                  height={800}
-                />
-              </picture>
+              {content}
             </div>
           );
         })}

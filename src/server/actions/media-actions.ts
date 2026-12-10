@@ -5,6 +5,7 @@
  * Admin-protected, rate-limited server actions for uploading and managing media assets.
  */
 
+import { z } from 'zod';
 import { revalidatePath } from 'next/cache';
 import { requireAdmin } from '@/server/auth/require-admin';
 import { uploadAndProcessMedia, deleteMediaAsset } from '@/server/services/media-service';
@@ -14,6 +15,11 @@ import { db, MediaAssetRecord } from '@/server/db/client';
 import { uiStringsFa } from '@/content/ui-strings.fa';
 import { isMediaAssetReferenced } from '@/server/services/media-reference-tracker';
 import { actionFailure } from '@/server/errors/normalize-error';
+import { getSafeActionErrorMessage } from '@/server/actions/admin-action-wrapper';
+
+const assetIdSchema = z.string().trim().min(1).max(100);
+const altSchema = z.string().trim().max(300);
+const focalPointSchema = z.string().trim().min(1).max(50).regex(/^[a-zA-Z0-9%\s.-]+$/);
 
 export interface MediaActionResult {
   success: boolean;
@@ -54,7 +60,12 @@ export async function uploadMediaAction(formData: FormData): Promise<MediaAction
       };
     }
 
-    const alt = (formData.get('alt') as string) || '';
+    const rawAlt = formData.get('alt');
+    const altParsed = altSchema.safeParse(typeof rawAlt === 'string' ? rawAlt : '');
+    if (!altParsed.success) {
+      return { success: false, error: 'متن جایگزین تصویر بیش از حد طولانی است.', status: 400 };
+    }
+    const alt = altParsed.data;
 
     // Convert file to Node buffer
     const arrayBuffer = await file.arrayBuffer();
@@ -95,7 +106,11 @@ export async function updateMediaAltAction(params: {
 }): Promise<{ success: boolean; error?: string }> {
   try {
     const { user } = await requireAdmin({ allowRedirect: false });
-    const { assetId, alt } = params;
+    const parsed = z.object({ assetId: assetIdSchema, alt: altSchema }).safeParse(params);
+    if (!parsed.success) {
+      return { success: false, error: 'اطلاعات وارد شده نامعتبر است.' };
+    }
+    const { assetId, alt } = parsed.data;
 
     const asset = await db.mediaAsset.findUnique({ where: { id: assetId } });
     if (!asset) {
@@ -121,7 +136,7 @@ export async function updateMediaAltAction(params: {
 
     return { success: true };
   } catch (err: any) {
-    return { success: false, error: err.message };
+    return { success: false, error: getSafeActionErrorMessage(err, 'خطا در به‌روزرسانی متن جایگزین تصویر.') };
   }
 }
 
@@ -134,7 +149,11 @@ export async function updateMediaFocalPointAction(params: {
 }): Promise<{ success: boolean; error?: string }> {
   try {
     const { user } = await requireAdmin({ allowRedirect: false });
-    const { assetId, focalPoint } = params;
+    const parsed = z.object({ assetId: assetIdSchema, focalPoint: focalPointSchema }).safeParse(params);
+    if (!parsed.success) {
+      return { success: false, error: 'مقدار نقطه کانونی نامعتبر است.' };
+    }
+    const { assetId, focalPoint } = parsed.data;
 
     const asset = await db.mediaAsset.findUnique({ where: { id: assetId } });
     if (!asset) {
@@ -171,7 +190,7 @@ export async function updateMediaFocalPointAction(params: {
 
     return { success: true };
   } catch (err: any) {
-    return { success: false, error: err.message };
+    return { success: false, error: getSafeActionErrorMessage(err, 'خطا در به‌روزرسانی نقطه کانونی تصویر.') };
   }
 }
 
@@ -181,8 +200,12 @@ export async function updateMediaFocalPointAction(params: {
 export async function deleteMediaAssetAction(assetId: string): Promise<{ success: boolean; error?: string }> {
   try {
     const { user } = await requireAdmin({ allowRedirect: false });
+    const parsedId = assetIdSchema.safeParse(assetId);
+    if (!parsedId.success) {
+      return { success: false, error: 'شناسه تصویر نامعتبر است.' };
+    }
 
-    const isReferenced = await isMediaAssetReferenced(assetId);
+    const isReferenced = await isMediaAssetReferenced(parsedId.data);
     if (isReferenced) {
       return {
         success: false,
@@ -212,6 +235,6 @@ export async function deleteMediaAssetAction(assetId: string): Promise<{ success
 
     return { success: true };
   } catch (err: any) {
-    return { success: false, error: err.message };
+    return { success: false, error: getSafeActionErrorMessage(err, 'خطا در حذف تصویر.') };
   }
 }

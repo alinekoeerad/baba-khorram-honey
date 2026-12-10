@@ -124,7 +124,7 @@ export async function deletePhysicalImageFile(
           ? path.resolve(root, relativeSubdir, baseName)
           : path.resolve(root, baseName);
 
-      if (fullPath.startsWith(root) && fs.existsSync(fullPath)) {
+      if (fullPath.startsWith(root + path.sep) && fs.existsSync(fullPath)) {
         const stat = fs.statSync(fullPath);
         if (stat.isFile()) {
           await fs.promises.unlink(fullPath);
@@ -157,7 +157,7 @@ export async function deletePhysicalImageFile(
                 ? path.resolve(root, vSubdir, vBaseName)
                 : path.resolve(root, vBaseName);
 
-            if (vFullPath.startsWith(root) && fs.existsSync(vFullPath)) {
+            if (vFullPath.startsWith(root + path.sep) && fs.existsSync(vFullPath)) {
               const stat = fs.statSync(vFullPath);
               if (stat.isFile()) {
                 await fs.promises.unlink(vFullPath);

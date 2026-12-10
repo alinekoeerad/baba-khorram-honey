@@ -289,7 +289,8 @@ export function ContentCard({
                 alt={imageAlt || title}
                 width={effectiveAsset?.width ?? 800}
                 height={effectiveAsset?.height ?? 1067}
-                unoptimized={true}
+                sizes="128px"
+                unoptimized={!directUrl.startsWith('/images/')}
                 priority={priority}
                 className={`w-full h-full object-cover ${objectPositionClass} transform-gpu transition-transform duration-500 ease-[cubic-bezier(0.25,1,0.5,1)] group-hover:scale-110 will-change-transform rounded-none`}
               />
@@ -307,7 +308,8 @@ export function ContentCard({
                   alt={imageAlt || title}
                   width={effectiveSecondaryAsset?.width ?? 800}
                   height={effectiveSecondaryAsset?.height ?? 1067}
-                  unoptimized={true}
+                  sizes="128px"
+                  unoptimized={!secDirectUrl.startsWith('/images/')}
                   className={`w-full h-full object-cover ${objectPositionClass} transform-gpu transition-transform duration-500 ease-[cubic-bezier(0.25,1,0.5,1)] group-hover:scale-110 will-change-transform rounded-none`}
                 />
               </div>
@@ -398,7 +400,8 @@ export function ContentCard({
             alt={imageAlt || title}
             width={effectiveAsset?.width ?? 800}
             height={effectiveAsset?.height ?? 1067}
-            unoptimized={true}
+            sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+            unoptimized={!directUrl.startsWith('/images/')}
             priority={priority}
             className={`w-full h-full object-cover ${objectPositionClass} transform-gpu transition-transform duration-500 ease-[cubic-bezier(0.25,1,0.5,1)] group-hover:scale-110 will-change-transform rounded-none`}
           />
@@ -416,7 +419,8 @@ export function ContentCard({
               alt={imageAlt || title}
               width={effectiveSecondaryAsset?.width ?? 800}
               height={effectiveSecondaryAsset?.height ?? 1067}
-              unoptimized={true}
+              sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+              unoptimized={!secDirectUrl.startsWith('/images/')}
               className={`w-full h-full object-cover ${objectPositionClass} transform-gpu transition-transform duration-500 ease-[cubic-bezier(0.25,1,0.5,1)] group-hover:scale-110 will-change-transform rounded-none`}
             />
           </div>

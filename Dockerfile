@@ -29,7 +29,10 @@ RUN pnpm prisma generate
 # ---------------------------------------------------------------
 # Stage 3: Build the Next.js Application
 # ---------------------------------------------------------------
-FROM deps AS builder
+FROM base AS builder
+WORKDIR /app
+
+COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 
 # Environment variables for build phase
@@ -76,7 +79,7 @@ RUN mkdir -p /app/node_modules/@prisma && \
     ln -sf "$(npm root -g)/@prisma/adapter-pg" /app/node_modules/@prisma/adapter-pg && \
     ln -sf "$(npm root -g)/pg" /app/node_modules/pg || true
 
-# Copy prisma migration scripts, schema, seed data, and scripts
+# Copy prisma migration scripts, config, schema, seed data, and scripts
 COPY --from=builder --chown=nextjs:nodejs /app/prisma ./prisma
 COPY --from=builder --chown=nextjs:nodejs /app/prisma.config.ts ./prisma.config.ts
 COPY --from=builder --chown=nextjs:nodejs /app/scripts ./scripts

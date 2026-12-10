@@ -8,12 +8,12 @@ echo "==============================================================="
 echo "🍯 Persian Honey Website — Production Container Boot"
 echo "==============================================================="
 
-# 1. Wait for PostgreSQL and synchronize database schema
-echo "📡 Synchronizing PostgreSQL schema with Prisma (prisma db push)..."
+# 1. Wait for PostgreSQL and apply versioned Prisma migrations
+echo "📡 Applying PostgreSQL migrations with Prisma (prisma migrate deploy)..."
 MAX_RETRIES=15
 COUNT=0
 
-until prisma db push; do
+until prisma migrate deploy; do
   COUNT=$((COUNT+1))
   if [ $COUNT -ge $MAX_RETRIES ]; then
     echo "❌ [ERROR] Could not connect to PostgreSQL after $MAX_RETRIES attempts. Exiting."

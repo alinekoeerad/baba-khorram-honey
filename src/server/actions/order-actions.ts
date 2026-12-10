@@ -20,7 +20,7 @@ import { revalidatePath } from 'next/cache';
 import { db, OrderRecord } from '@/server/db/client';
 import { requireAdmin } from '@/server/auth/require-admin';
 import { recordAuditLog } from '@/server/services/audit-log-service';
-import { checkRateLimit } from '@/lib/rate-limit';
+import { checkRateLimit, getClientIpFromHeaders } from '@/lib/rate-limit';
 import { validateAndNormalizeIranianMobile, normalizeDigits, parseLocalizedInt } from '@/lib/domain-utils';
 import {
   generateOrderReferenceCode,
@@ -42,8 +42,23 @@ const ChannelTypeSchema = z.preprocess(
 );
 
 const ORDER_IDEMPOTENCY_TTL_MS = 5 * 60 * 1000;
+const ORDER_IDEMPOTENCY_MAX_ENTRIES = 1000;
 const orderIdempotencyStore = new Map<string, { result: BuildOrderResult; expiresAt: number }>();
 const pendingIdempotencyKeys = new Set<string>();
+
+class OrderValidationError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'OrderValidationError';
+  }
+}
+
+const ALLOWED_ORDER_TRANSITIONS: Record<'NEW' | 'CONTACTED' | 'SHIPPED' | 'CANCELLED', readonly string[]> = {
+  NEW: ['NEW', 'CONTACTED', 'SHIPPED', 'CANCELLED'],
+  CONTACTED: ['CONTACTED', 'SHIPPED', 'CANCELLED'],
+  SHIPPED: ['SHIPPED'],
+  CANCELLED: ['CANCELLED'],
+};
 
 const BuildOrderInputSchema = z.object({
   lines: z
@@ -58,7 +73,11 @@ const BuildOrderInputSchema = z.object({
       })
     )
     .min(1, 'سبد خرید خالی است.')
-    .max(30, 'حداکثر ۳۰ قلم کالا مجاز است.'),
+    .max(30, 'حداکثر ۳۰ قلم کالا مجاز است.')
+    .refine(
+      (lines) => new Set(lines.map((l) => l.optionId)).size === lines.length,
+      { message: 'گزینه‌های تکراری در سبد خرید مجاز نیستند.' }
+    ),
 
   customer: z
     .object({
@@ -123,10 +142,7 @@ export async function buildOrderAction(
     let clientIp = '127.0.0.1';
     try {
       const headersList = await headers();
-      clientIp =
-        headersList.get('x-forwarded-for')?.split(',')[0].trim() ||
-        headersList.get('x-real-ip') ||
-        '127.0.0.1';
+      clientIp = getClientIpFromHeaders(headersList);
     } catch {
       // Request scope not available (e.g. test environment)
     }
@@ -156,7 +172,7 @@ export async function buildOrderAction(
     const { lines, customer, channelId, preferredContactMethod, idempotencyKey } = parsed.data;
 
     // 2b. Idempotency check (prevents duplicate order creation on double-click/retry)
-    const idempStoreKey = idempotencyKey ? `${clientIp}:${idempotencyKey}` : null;
+    const idempStoreKey = idempotencyKey || null;
     if (idempStoreKey) {
       const now = Date.now();
       for (const [k, entry] of orderIdempotencyStore.entries()) {
@@ -178,72 +194,7 @@ export async function buildOrderAction(
     }
 
     try {
-
-    // 3. Verify SiteSettings: cartEnabled
-    const settings = await db.siteSettings.findUnique({ where: { id: 1 } });
-    if (!settings?.cartEnabled) {
-      return {
-        success: false,
-        error: 'امکان ثبت سفارش اینترنتی در حال حاضر غیرفعال است.',
-      };
-    }
-
-    // 4. Verify or Resolve ContactChannel
-    let channel: any = null;
-    if (channelId && channelId !== 'GENERAL_FALLBACK') {
-      channel = await db.contactChannel.findUnique({
-        where: { id: channelId },
-      });
-      if (!channel || !channel.isActive || !channel.acceptsOrders) {
-        return {
-          success: false,
-          error: 'کانال ارتباطی انتخاب‌شده در دسترس نیست یا سفارش نمی‌پذیرد.',
-        };
-      }
-    } else {
-      try {
-        const preferredType = (customer.preferredContactMethod || preferredContactMethod || 'PHONE').toUpperCase();
-        if (typeof db.contactChannel?.findFirst === 'function') {
-          channel = await db.contactChannel.findFirst({
-            where: {
-              type: preferredType as any,
-              isActive: true,
-              acceptsOrders: true,
-            },
-          });
-
-          if (!channel) {
-            channel = await db.contactChannel.findFirst({
-              where: {
-                isActive: true,
-                acceptsOrders: true,
-              },
-            });
-          }
-        }
-
-        if (!channel && typeof db.contactChannel?.findMany === 'function') {
-          const allActive = await db.contactChannel.findMany({
-            where: { isActive: true, acceptsOrders: true },
-          });
-          channel = allActive.find((c: any) => c.type === preferredType) || allActive[0] || null;
-        }
-      } catch {
-        // Non-blocking fallback
-      }
-
-      if (!channel || !channel.isActive || !channel.acceptsOrders) {
-        channel = {
-          type: 'PHONE',
-          value: '09389196010',
-          label: 'واحد پشتیبانی و سفارشات',
-          acceptsOrders: true,
-          isActive: true,
-        };
-      }
-    }
-
-    // 5. Validate Iranian Mobile
+    // 3. Validate Iranian Mobile (pure check before transaction)
     const mobileValidation = validateAndNormalizeIranianMobile(customer.mobile);
     if (!mobileValidation.isValid || !mobileValidation.normalized) {
       return {
@@ -252,70 +203,7 @@ export async function buildOrderAction(
       };
     }
 
-    // 6. Database Verification of Cart Lines (fresh availability)
-    const optionIds = lines.map((l) => l.optionId);
-    const options: any[] = await db.productOption.findMany({
-      where: { id: { in: optionIds } },
-      include: { product: true },
-    });
-
-    const optionMap = new Map<string, any>(options.map((o: any) => [o.id, o]));
-
-    const verifiedItems: OrderItemLine[] = [];
-    for (const line of lines) {
-      let opt: any = optionMap.get(line.optionId);
-      if (opt) {
-        const optProductId = opt.productId || opt.product?.id;
-        if (optProductId && optProductId !== line.productId) {
-          return {
-            success: false,
-            error: 'گزینه انتخاب‌شده با محصول مطابقت ندارد.',
-          };
-        }
-      } else {
-        const isAllowedDefaultOption =
-          line.optionId === `opt_${line.productId}_1kg` ||
-          line.optionId === `opt_${line.productId}_500g` ||
-          line.optionId === `${line.productId}_1000g` ||
-          line.optionId === `${line.productId}_500g`;
-
-        if (isAllowedDefaultOption) {
-          const prod = await db.product.findUnique({ where: { id: line.productId } });
-          if (prod && prod.status === 'PUBLISHED' && prod.isAvailable) {
-            const label = line.optionId.includes('500g')
-              ? 'نیم کیلوگرم (ظرف شیشه‌ای)'
-              : 'یک کیلوگرم (ظرف شیشه‌ای)';
-            opt = { id: line.optionId, label, isAvailable: true, productId: prod.id, product: prod };
-          }
-        }
-      }
-      if (!opt) {
-        return {
-          success: false,
-          error: 'یکی از گزینه‌های سفارش یافت نشد.',
-        };
-      }
-      if (!opt.isAvailable) {
-        return {
-          success: false,
-          error: `گزینه‌ی «${opt.label}» ناموجود شده است. لطفاً سبد خرید خود را به‌روزرسانی کنید.`,
-        };
-      }
-      if (!opt.product || opt.product.status !== 'PUBLISHED' || !opt.product.isAvailable) {
-        return {
-          success: false,
-          error: `محصول «${opt.product?.nameFa || ''}» در حال حاضر در دسترس نیست.`,
-        };
-      }
-
-      verifiedItems.push({
-        productNameFa: opt.product.nameFa,
-        optionLabel: opt.label,
-        qty: line.qty,
-      });
-    }
-
-    // 7. Sanitize Customer Data
+    // 4. Sanitize Customer Data
     let firstName = customer.firstName || '';
     let lastName = customer.lastName || '';
     if (!firstName && customer.fullName) {
@@ -338,16 +226,25 @@ export async function buildOrderAction(
       preferredContactMethod: sanitizePlainText(preferredMethod, 50),
     };
 
-    // 8. Generate Reference Code & Persist Order in Database BEFORE Admin Notification
     const customerDisplayName = (
       customer.fullName ||
       `${sanitizedCustomer.firstName} ${sanitizedCustomer.lastName}`
     ).trim();
 
+    const isAllowedDefaultOptionId = (optionId: string, productId: string) =>
+      optionId === `opt_${productId}_1kg` ||
+      optionId === `opt_${productId}_500g` ||
+      optionId === `${productId}_1000g` ||
+      optionId === `${productId}_500g`;
+
+    // 5. Atomic DB Transaction: settings + channel + availability + order + share link
     let orderCode = generateOrderReferenceCode();
     let fullMessageText = '';
     let messageText = '';
     let linkResult: ReturnType<typeof buildChannelOrderLink> | null = null;
+    let resolvedChannel: any = null;
+    let shareUrl: string | undefined = undefined;
+    let shareCode: string | undefined = undefined;
     let saved = false;
     let lastSaveError: unknown = null;
 
@@ -356,57 +253,256 @@ export async function buildOrderAction(
         orderCode = generateOrderReferenceCode();
       }
 
-      fullMessageText = buildFullOrderMessage({
-        referenceCode: orderCode,
-        customer: sanitizedCustomer,
-        items: verifiedItems,
-        introText: settings.orderIntroText,
-        outroText: settings.orderOutroText,
-      });
+      try {
+        const txResult = await db.$transaction(async (tx: any) => {
+          const settings = await tx.siteSettings.findUnique({ where: { id: 1 } });
+          if (!settings?.cartEnabled) {
+            throw new OrderValidationError('امکان ثبت سفارش اینترنتی در حال حاضر غیرفعال است.');
+          }
 
-      const isSms = channel.type === 'PHONE';
-      messageText = isSms
-        ? buildCompactOrderMessage({
+          let channel: any = null;
+          if (channelId && channelId !== 'GENERAL_FALLBACK') {
+            channel = await tx.contactChannel.findUnique({
+              where: { id: channelId },
+            });
+            if (!channel || !channel.isActive || !channel.acceptsOrders) {
+              throw new OrderValidationError('کانال ارتباطی انتخاب‌شده در دسترس نیست یا سفارش نمی‌پذیرد.');
+            }
+          } else {
+            try {
+              const preferredType = (customer.preferredContactMethod || preferredContactMethod || 'PHONE').toUpperCase();
+              if (typeof tx.contactChannel?.findFirst === 'function') {
+                channel = await tx.contactChannel.findFirst({
+                  where: {
+                    type: preferredType as any,
+                    isActive: true,
+                    acceptsOrders: true,
+                  },
+                });
+                if (!channel) {
+                  channel = await tx.contactChannel.findFirst({
+                    where: {
+                      isActive: true,
+                      acceptsOrders: true,
+                    },
+                  });
+                }
+              }
+              if (!channel && typeof tx.contactChannel?.findMany === 'function') {
+                const allActive = await tx.contactChannel.findMany({
+                  where: { isActive: true, acceptsOrders: true },
+                });
+                channel = allActive.find((c: any) => c.type === preferredType) || allActive[0] || null;
+              }
+              // Fallback to any active PHONE channel (or any active channel) in DB if none has acceptsOrders=true
+              if (!channel && typeof tx.contactChannel?.findFirst === 'function') {
+                channel =
+                  (await tx.contactChannel.findFirst({
+                    where: { type: 'PHONE', isActive: true },
+                  })) ||
+                  (await tx.contactChannel.findFirst({
+                    where: {
+                      isActive: true,
+                      type: { in: ['PHONE', 'WHATSAPP', 'TELEGRAM', 'EITAA', 'RUBIKA', 'BALE'] },
+                    },
+                  }));
+              }
+            } catch {
+              // Non-blocking fallback
+            }
+
+            if (!channel || !channel.isActive) {
+              throw new OrderValidationError(
+                'در حال حاضر کانال ارتباطی فعالی برای ثبت سفارش تنظیم نشده است.'
+              );
+            }
+          }
+
+          const optionIds = lines.map((l) => l.optionId);
+          const options: any[] = await tx.productOption.findMany({
+            where: { id: { in: optionIds } },
+            include: { product: true },
+          });
+          const optionMap = new Map<string, any>(options.map((o: any) => [o.id, o]));
+
+          const missingFallbackProductIds = Array.from(
+            new Set(
+              lines
+                .filter((l) => !optionMap.has(l.optionId) && isAllowedDefaultOptionId(l.optionId, l.productId))
+                .map((l) => l.productId)
+            )
+          );
+
+          const fallbackProductMap = new Map<string, any>();
+          if (missingFallbackProductIds.length > 0) {
+            const fallbackProducts: any[] = await tx.product.findMany({
+              where: { id: { in: missingFallbackProductIds } },
+              include: { options: true },
+            });
+            for (const p of fallbackProducts) {
+              fallbackProductMap.set(p.id, p);
+            }
+          }
+
+          const verifiedItems: OrderItemLine[] = [];
+          for (const line of lines) {
+            let opt: any = optionMap.get(line.optionId);
+            if (opt) {
+              const optProductId = opt.productId || opt.product?.id;
+              if (optProductId && optProductId !== line.productId) {
+                throw new OrderValidationError('گزینه انتخاب‌شده با محصول مطابقت ندارد.');
+              }
+            } else if (isAllowedDefaultOptionId(line.optionId, line.productId)) {
+              const prod = fallbackProductMap.get(line.productId);
+              const hasDbOptions = Array.isArray(prod?.options) && prod.options.length > 0;
+              if (!hasDbOptions && prod && prod.status === 'PUBLISHED' && prod.isAvailable) {
+                const label = line.optionId.includes('500g')
+                  ? 'نیم کیلوگرم (ظرف شیشه‌ای)'
+                  : 'یک کیلوگرم (ظرف شیشه‌ای)';
+                opt = { id: line.optionId, label, isAvailable: true, productId: prod.id, product: prod };
+              }
+            }
+
+            if (!opt) {
+              throw new OrderValidationError('یکی از گزینه‌های سفارش یافت نشد.');
+            }
+            if (!opt.isAvailable) {
+              throw new OrderValidationError(
+                `گزینه‌ی «${opt.label}» ناموجود شده است. لطفاً سبد خرید خود را به‌روزرسانی کنید.`
+              );
+            }
+            if (!opt.product || opt.product.status !== 'PUBLISHED' || !opt.product.isAvailable) {
+              throw new OrderValidationError(
+                `محصول «${opt.product?.nameFa || ''}» در حال حاضر در دسترس نیست.`
+              );
+            }
+
+            verifiedItems.push({
+              productNameFa: opt.product.nameFa,
+              optionLabel: opt.label,
+              qty: line.qty,
+            });
+          }
+
+          const txFullMessageText = buildFullOrderMessage({
             referenceCode: orderCode,
             customer: sanitizedCustomer,
             items: verifiedItems,
-          })
-        : fullMessageText;
+            introText: settings.orderIntroText,
+            outroText: settings.orderOutroText,
+          });
 
-      linkResult = buildChannelOrderLink(channel.type, channel.value, messageText);
+          const isSms = channel.type === 'PHONE';
+          const txMessageText = isSms
+            ? buildCompactOrderMessage({
+                referenceCode: orderCode,
+                customer: sanitizedCustomer,
+                items: verifiedItems,
+              })
+            : txFullMessageText;
 
-      try {
-        await db.order.create({
-          data: {
-            id: `ord_${orderCode}`,
-            code: orderCode,
-            customerName: customerDisplayName,
-            customerMobile: sanitizedCustomer.mobile,
-            customerCity: sanitizedCustomer.city || null,
-            customerAddress: sanitizedCustomer.address || null,
-            customerNotes: sanitizedCustomer.notes || null,
-            preferredContact: (sanitizedCustomer.preferredContactMethod || 'PHONE') as ChannelType,
-            lines: lines.map((l, idx) => {
-              const v = verifiedItems[idx];
-              return {
-                productId: l.productId,
-                productNameFa: v?.productNameFa || '',
-                optionId: l.optionId,
-                optionLabel: v?.optionLabel || '',
-                qty: l.qty,
-              };
-            }),
-            totalPrice: null,
-            messageText: fullMessageText,
-            status: 'NEW',
-            channelType: channel.type,
-            channelValue: channel.value,
-            createdAt: new Date(),
-          },
+          const txLinkResult = buildChannelOrderLink(channel.type, channel.value, txMessageText);
+
+          await tx.order.create({
+            data: {
+              id: `ord_${orderCode}`,
+              code: orderCode,
+              customerName: customerDisplayName,
+              customerMobile: sanitizedCustomer.mobile,
+              customerCity: sanitizedCustomer.city || null,
+              customerAddress: sanitizedCustomer.address || null,
+              customerNotes: sanitizedCustomer.notes || null,
+              preferredContact: (sanitizedCustomer.preferredContactMethod || 'PHONE') as ChannelType,
+              lines: lines.map((l, idx) => {
+                const v = verifiedItems[idx];
+                return {
+                  productId: l.productId,
+                  productNameFa: v?.productNameFa || '',
+                  optionId: l.optionId,
+                  optionLabel: v?.optionLabel || '',
+                  qty: l.qty,
+                };
+              }),
+              totalPrice: null,
+              messageText: txFullMessageText,
+              status: 'NEW',
+              channelType: channel.type,
+              channelValue: channel.value,
+              createdAt: new Date(),
+            },
+          });
+
+          let txShareCode: string | undefined;
+          let txShareUrl: string | undefined;
+          try {
+            const nowDate = new Date();
+            if (typeof tx.orderShareLink?.deleteMany === 'function') {
+              await tx.orderShareLink.deleteMany({
+                where: { expiresAt: { lte: nowDate } },
+              });
+            }
+            const activeCount =
+              typeof tx.orderShareLink?.count === 'function'
+                ? await tx.orderShareLink.count({ where: { expiresAt: { gt: nowDate } } })
+                : 0;
+
+            if (activeCount < 2000 && typeof tx.orderShareLink?.create === 'function') {
+              txShareCode = crypto.randomBytes(9).toString('base64url');
+              const expiresAt = new Date(Date.now() + 30 * 60 * 1000);
+              const encryptedPayload = encryptOrderPayload({
+                orderCode,
+                messageText: txFullMessageText,
+                channelType: channel.type,
+                channelValue: channel.value,
+                directUrl: txLinkResult.directUrl,
+              });
+
+              await tx.orderShareLink.create({
+                data: {
+                  code: txShareCode,
+                  payloadEncrypted: encryptedPayload,
+                  channelType: channel.type as ChannelType,
+                  expiresAt,
+                },
+              });
+
+              const canonicalSiteUrl =
+                process.env.NEXT_PUBLIC_SITE_URL ||
+                process.env.SITE_URL ||
+                'http://localhost:3000';
+              txShareUrl = `${canonicalSiteUrl.replace(/\/+$/, '')}/o/${txShareCode}`;
+            }
+          } catch (linkErr) {
+            txShareCode = undefined;
+            txShareUrl = undefined;
+            console.warn('Order share link generation warning:', linkErr);
+          }
+
+          return {
+            channel,
+            fullMessageText: txFullMessageText,
+            messageText: txMessageText,
+            linkResult: txLinkResult,
+            shareCode: txShareCode,
+            shareUrl: txShareUrl,
+          };
         });
+
+        resolvedChannel = txResult.channel;
+        fullMessageText = txResult.fullMessageText;
+        messageText = txResult.messageText;
+        linkResult = txResult.linkResult;
+        shareCode = txResult.shareCode;
+        shareUrl = txResult.shareUrl;
         saved = true;
         break;
       } catch (saveErr: any) {
+        if (saveErr instanceof OrderValidationError) {
+          return {
+            success: false,
+            error: saveErr.message,
+          };
+        }
         lastSaveError = saveErr;
         const msg = String(saveErr?.message || '');
         const isUniqueCollision = saveErr?.code === 'P2002' || msg.includes('unique') || msg.includes('already exists');
@@ -416,7 +512,7 @@ export async function buildOrderAction(
       }
     }
 
-    if (!saved || !linkResult) {
+    if (!saved || !linkResult || !resolvedChannel) {
       console.error(
         'Failed to persist order record in database:',
         lastSaveError instanceof Error ? lastSaveError.message : 'Unknown'
@@ -432,62 +528,14 @@ export async function buildOrderAction(
       revalidatePath('/admin');
     } catch {}
 
-    // 9. Notify business owner / admin via Eitaa, Bale, Telegram ONLY AFTER DB persistence succeeds
+    // 6. Notify business owner / admin via Eitaa, Bale, Telegram ONLY AFTER DB transaction commits
     try {
-      await notifyAdminOfOrder(fullMessageText, channel.type);
+      await notifyAdminOfOrder(fullMessageText, resolvedChannel.type);
     } catch (notifyErr) {
       console.warn(
         'Order saved but admin messenger notification failed:',
         notifyErr instanceof Error ? notifyErr.message : 'Unknown'
       );
-    }
-
-    // 11. Always create OrderShareLink (for QR, desktop handoff & /o/[code])
-    let shareUrl: string | undefined = undefined;
-    let shareCode: string | undefined = undefined;
-
-    try {
-      shareCode = crypto.randomBytes(9).toString('base64url'); // 12 unguessable URL-safe characters
-      const expiresAt = new Date(Date.now() + 30 * 60 * 1000); // 30 minutes
-
-      const encryptedPayload = encryptOrderPayload({
-        orderCode,
-        messageText: fullMessageText,
-        channelType: channel.type,
-        channelValue: channel.value,
-        directUrl: linkResult.directUrl,
-      });
-
-      // Active rows cap enforcement (max 2000 active rows)
-      if (typeof db.orderShareLink?.count === 'function') {
-        const activeCount = await db.orderShareLink.count({
-          where: { expiresAt: { gt: new Date() } },
-        });
-
-        if (activeCount >= 2000 && typeof db.orderShareLink?.deleteMany === 'function') {
-          // Delete expired rows first
-          await db.orderShareLink.deleteMany({
-            where: { expiresAt: { lt: new Date() } },
-          });
-        }
-      }
-
-      await db.orderShareLink.create({
-        data: {
-          code: shareCode,
-          payloadEncrypted: encryptedPayload,
-          channelType: channel.type as ChannelType,
-          expiresAt,
-        },
-      });
-
-      const canonicalSiteUrl =
-        process.env.NEXT_PUBLIC_SITE_URL ||
-        process.env.SITE_URL ||
-        'http://localhost:3000';
-      shareUrl = `${canonicalSiteUrl.replace(/\/+$/, '')}/o/${shareCode}`;
-    } catch (linkErr) {
-      console.warn('Order share link generation warning:', linkErr);
     }
 
     // Return result without logging customer PII
@@ -499,13 +547,19 @@ export async function buildOrderAction(
       directUrl: linkResult.directUrl,
       isPrefillSupported: linkResult.isPrefillSupported,
       instructionsFa: linkResult.instructionsFa,
-      channelType: channel.type as ChannelType,
-      channelValue: channel.value,
+      channelType: resolvedChannel.type as ChannelType,
+      channelValue: resolvedChannel.value,
       shareUrl,
       shareCode,
     };
 
     if (idempStoreKey) {
+      if (orderIdempotencyStore.size >= ORDER_IDEMPOTENCY_MAX_ENTRIES) {
+        const oldestKey = orderIdempotencyStore.keys().next().value;
+        if (oldestKey) {
+          orderIdempotencyStore.delete(oldestKey);
+        }
+      }
       orderIdempotencyStore.set(idempStoreKey, {
         result: successResult,
         expiresAt: Date.now() + ORDER_IDEMPOTENCY_TTL_MS,
@@ -528,37 +582,68 @@ export async function buildOrderAction(
   }
 }
 
+const AdminOrdersFilterSchema = z
+  .object({
+    status: z.enum(['ALL', 'NEW', 'CONTACTED', 'SHIPPED', 'CANCELLED']).optional(),
+    search: z.string().trim().max(100).optional(),
+    skip: z.number().int().min(0).optional(),
+    take: z.number().int().min(1).max(250).optional(),
+  })
+  .optional();
+
+const OrderIdSchema = z.string().trim().min(1).max(100);
+const OrderStatusSchema = z.enum(['NEW', 'CONTACTED', 'SHIPPED', 'CANCELLED']);
+
 /**
- * Admin Action: Query orders with optional status or search filter
+ * Admin Action: Query orders with database-level status/search filter, pagination, and groupBy counts
  */
-export async function getAdminOrdersAction(filter?: { status?: string; search?: string }) {
+export async function getAdminOrdersAction(filter?: {
+  status?: string;
+  search?: string;
+  skip?: number;
+  take?: number;
+}) {
   await requireAdmin({ allowRedirect: false });
 
-  let orders = await db.order.findMany({
-    orderBy: { createdAt: 'desc' },
-  });
+  const parsedFilter = AdminOrdersFilterSchema.safeParse(filter);
+  const safeFilter = parsedFilter.success ? parsedFilter.data : undefined;
 
-  const totalCount = orders.length;
-  const newCount = orders.filter((o: any) => o.status === 'NEW').length;
-  const contactedCount = orders.filter((o: any) => o.status === 'CONTACTED').length;
-  const shippedCount = orders.filter((o: any) => o.status === 'SHIPPED').length;
-  const cancelledCount = orders.filter((o: any) => o.status === 'CANCELLED').length;
-
-  if (filter?.status && filter.status !== 'ALL') {
-    orders = orders.filter((o: any) => o.status === filter.status);
+  const where: any = {};
+  if (safeFilter?.status && safeFilter.status !== 'ALL') {
+    where.status = safeFilter.status;
+  }
+  if (safeFilter?.search?.trim()) {
+    const q = safeFilter.search.trim();
+    where.OR = [
+      { code: { contains: q, mode: 'insensitive' } },
+      { customerName: { contains: q, mode: 'insensitive' } },
+      { customerMobile: { contains: q } },
+      { customerAddress: { contains: q, mode: 'insensitive' } },
+    ];
   }
 
-  if (filter?.search?.trim()) {
-    const q = filter.search.trim().toLowerCase();
-    orders = orders.filter((o: any) => {
-      return (
-        o.code?.toLowerCase().includes(q) ||
-        o.customerName?.toLowerCase().includes(q) ||
-        o.customerMobile?.includes(q) ||
-        o.customerAddress?.toLowerCase().includes(q) ||
-        o.lines?.some((l: any) => l.productNameFa?.toLowerCase().includes(q))
-      );
-    });
+  const take = safeFilter?.take ?? 100;
+  const skip = safeFilter?.skip ?? 0;
+
+  const [orders, statusGroups] = await Promise.all([
+    db.order.findMany({
+      where,
+      orderBy: { createdAt: 'desc' },
+      skip,
+      take,
+    }),
+    db.order.groupBy({
+      by: ['status'],
+      _count: { _all: true },
+    }),
+  ]);
+
+  const countByStatus = new Map<string, number>();
+  let totalCount = 0;
+  for (const g of statusGroups) {
+    const c = g._count._all;
+    countByStatus.set(g.status, c);
+    totalCount += c;
   }
 
   return {
@@ -566,16 +651,16 @@ export async function getAdminOrdersAction(filter?: { status?: string; search?: 
     orders,
     counts: {
       total: totalCount,
-      new: newCount,
-      contacted: contactedCount,
-      shipped: shippedCount,
-      cancelled: cancelledCount,
+      new: countByStatus.get('NEW') ?? 0,
+      contacted: countByStatus.get('CONTACTED') ?? 0,
+      shipped: countByStatus.get('SHIPPED') ?? 0,
+      cancelled: countByStatus.get('CANCELLED') ?? 0,
     },
   };
 }
 
 /**
- * Admin Action: Update status of an order
+ * Admin Action: Update status of an order (enforces valid state transitions)
  */
 export async function updateOrderStatusAction(
   id: string,
@@ -583,14 +668,25 @@ export async function updateOrderStatusAction(
 ) {
   const { user } = await requireAdmin({ allowRedirect: false });
 
-  const existing = await db.order.findUnique({ where: { id } });
+  const parsedId = OrderIdSchema.safeParse(id);
+  const parsedStatus = OrderStatusSchema.safeParse(status);
+  if (!parsedId.success || !parsedStatus.success) {
+    return { success: false, error: 'شناسه یا وضعیت سفارش نامعتبر است.' };
+  }
+
+  const existing = await db.order.findUnique({ where: { id: parsedId.data } });
   if (!existing) {
     return { success: false, error: 'سفارش یافت نشد.' };
   }
 
+  const allowedNext = ALLOWED_ORDER_TRANSITIONS[existing.status];
+  if (!allowedNext?.includes(parsedStatus.data)) {
+    return { success: false, error: 'تغییر وضعیت از این حالت مجاز نیست.' };
+  }
+
   const updated = await db.order.update({
-    where: { id },
-    data: { status },
+    where: { id: parsedId.data },
+    data: { status: parsedStatus.data },
   });
 
   try {
@@ -598,8 +694,8 @@ export async function updateOrderStatusAction(
       userId: user.id,
       action: 'UPDATE',
       entityType: 'ORDER',
-      entityId: id,
-      summary: `تغییر وضعیت سفارش ${existing.code} به ${status}`,
+      entityId: parsedId.data,
+      summary: `تغییر وضعیت سفارش ${existing.code} به ${parsedStatus.data}`,
     });
   } catch { }
 
@@ -619,19 +715,31 @@ export async function updateOrderStatusAction(
 export async function deleteOrderAction(id: string) {
   const { user } = await requireAdmin({ allowRedirect: false });
 
-  const existing = await db.order.findUnique({ where: { id } });
+  const parsedId = OrderIdSchema.safeParse(id);
+  if (!parsedId.success) {
+    return { success: false, error: 'شناسه سفارش نامعتبر است.' };
+  }
+
+  const existing = await db.order.findUnique({ where: { id: parsedId.data } });
   if (!existing) {
     return { success: false, error: 'سفارش یافت نشد.' };
   }
 
-  await db.order.delete({ where: { id } });
+  if (existing.status !== 'CANCELLED') {
+    return {
+      success: false,
+      error: 'امکان حذف سفارش فعال وجود ندارد. ابتدا وضعیت سفارش را به لغوشده تغییر دهید.',
+    };
+  }
+
+  await db.order.delete({ where: { id: parsedId.data } });
 
   try {
     await recordAuditLog({
       userId: user.id,
       action: 'DELETE',
       entityType: 'ORDER',
-      entityId: id,
+      entityId: parsedId.data,
       summary: `حذف سفارش ${existing.code}`,
     });
   } catch { }

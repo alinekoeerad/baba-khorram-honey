@@ -77,16 +77,15 @@ export async function generateMetadata({
 export default async function ProductsPage({ searchParams }: ProductsPageProps) {
   const { category, q } = await searchParams;
 
-  // 1. Fetch categories for chips
-  const categories = await getPublicCategories('PRODUCT');
+  const [categories, result] = await Promise.all([
+    getPublicCategories('PRODUCT'),
+    getPublicProducts({
+      categorySlug: category,
+      q,
+      take: 20,
+    }),
+  ]);
   const activeCategory = categories.find((c: any) => c.slug === category);
-
-  // 2. Fetch first 20 products matching filters
-  const result = await getPublicProducts({
-    categorySlug: category,
-    q,
-    take: 20,
-  });
   const productsList = result.items || (Array.isArray(result) ? result : []);
 
   const pageTitle = activeCategory ? activeCategory.name : 'محصولات باباخُرم';

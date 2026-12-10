@@ -6,6 +6,7 @@
  */
 
 import React, { useState, useEffect, useTransition } from 'react';
+import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
 import {
   updateOrderStatusAction,
@@ -39,7 +40,11 @@ import {
 } from 'lucide-react';
 import { useToast } from '@/components/admin/toast-provider';
 import { ConfirmModal } from '@/components/admin/confirm-modal';
-import { OrderPrintModal } from '@/components/admin/order-print-modal';
+
+const OrderPrintModal = dynamic(
+  () => import('@/components/admin/order-print-modal').then((m) => m.OrderPrintModal),
+  { ssr: false }
+);
 
 export interface OrderItem {
   id: string;
@@ -65,6 +70,13 @@ export interface OrderItem {
   channelValue?: string | null;
   createdAt: string | Date;
 }
+
+const ALLOWED_ORDER_TRANSITIONS: Record<OrderItem['status'], readonly OrderItem['status'][]> = {
+  NEW: ['NEW', 'CONTACTED', 'SHIPPED', 'CANCELLED'],
+  CONTACTED: ['CONTACTED', 'SHIPPED', 'CANCELLED'],
+  SHIPPED: ['SHIPPED'],
+  CANCELLED: ['CANCELLED'],
+};
 
 const STATUS_METAS: Record<
   string,
@@ -437,10 +449,10 @@ export function OrdersManagerClient({
                         disabled={isPending}
                         className="h-8 px-2.5 bg-[#FAF7F2] border border-[#EFE9E0] text-xs font-bold text-[#2B2017] focus:outline-none focus:border-[#D97706] rounded-none cursor-pointer"
                       >
-                        <option value="NEW">جدید / در انتظار هماهنگی</option>
-                        <option value="CONTACTED">هماهنگ شده</option>
-                        <option value="SHIPPED">ارسال شده</option>
-                        <option value="CANCELLED">لغو شده</option>
+                        <option value="NEW" disabled={!ALLOWED_ORDER_TRANSITIONS[order.status].includes('NEW')}>جدید / در انتظار هماهنگی</option>
+                        <option value="CONTACTED" disabled={!ALLOWED_ORDER_TRANSITIONS[order.status].includes('CONTACTED')}>هماهنگ شده</option>
+                        <option value="SHIPPED" disabled={!ALLOWED_ORDER_TRANSITIONS[order.status].includes('SHIPPED')}>ارسال شده</option>
+                        <option value="CANCELLED" disabled={!ALLOWED_ORDER_TRANSITIONS[order.status].includes('CANCELLED')}>لغو شده</option>
                       </select>
                     </div>
 
@@ -526,6 +538,7 @@ export function OrdersManagerClient({
 
                     <button
                       type="button"
+                      disabled={order.status !== 'CANCELLED' || isPending}
                       onClick={() =>
                         setConfirmDelete({
                           isOpen: true,
@@ -533,8 +546,12 @@ export function OrdersManagerClient({
                           code: order.code,
                         })
                       }
-                      className="h-8 px-2 text-stone-400 hover:text-rose-600 transition-colors cursor-pointer"
-                      title="حذف سفارش"
+                      className="h-8 px-2 text-stone-400 hover:text-rose-600 transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:text-stone-400"
+                      title={
+                        order.status === 'CANCELLED'
+                          ? 'حذف سفارش'
+                          : 'برای حذف، ابتدا وضعیت سفارش را به لغوشده تغییر دهید'
+                      }
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>

@@ -1,7 +1,10 @@
 'use server';
 
+import { z } from 'zod';
 import { revalidatePath } from 'next/cache';
 import { requireAdmin } from '@/server/auth/require-admin';
+
+const faqIdSchema = z.string().trim().min(1).max(100);
 import {
   createFaqSchema,
   updateFaqSchema,
@@ -50,8 +53,8 @@ export async function updateFaqAction(id: string, rawInput: unknown) {
 export async function deleteFaqAction(id: string) {
   try {
     const admin = await requireAdmin();
-    if (!id) throw new Error('شناسه نامعتبر است.');
-    const data = await deleteFaqItem(id, admin.user.id);
+    const validId = faqIdSchema.parse(id);
+    const data = await deleteFaqItem(validId, admin.user.id);
 
     revalidatePath('/faq');
     revalidatePath('/');
@@ -80,8 +83,8 @@ export async function reorderFaqsAction(rawInput: unknown) {
 export async function toggleFaqPublishAction(id: string, isPublished: boolean) {
   try {
     const admin = await requireAdmin();
-    if (!id) throw new Error('شناسه نامعتبر است.');
-    const data = await toggleFaqPublishStatus(id, isPublished, admin.user.id);
+    const valid = z.object({ id: faqIdSchema, isPublished: z.boolean() }).parse({ id, isPublished });
+    const data = await toggleFaqPublishStatus(valid.id, valid.isPublished, admin.user.id);
 
     revalidatePath('/faq');
     revalidatePath('/');

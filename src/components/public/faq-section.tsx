@@ -5,14 +5,6 @@ import Link from 'next/link';
 import { ChevronDown, BookOpen } from 'lucide-react';
 import { Container } from '@/components/ui/container';
 import { PillButton } from '@/components/ui/pill-button';
-import { FAQ_ENTRIES } from '@/content/faq-data';
-
-export const FAQS = FAQ_ENTRIES.filter((entry) => entry.featuredOnHome).map((entry) => ({
-  id: entry.id,
-  question: entry.question,
-  answer: entry.shortAnswer,
-  categoryLabel: entry.categoryLabel,
-}));
 
 export interface FaqItem {
   id: string;
@@ -26,6 +18,7 @@ export interface FaqSectionProps {
   title?: string | null;
   subtitle?: string | null;
   items?: FaqItem[] | null;
+  totalCount?: number;
 }
 
 export function FaqSection({
@@ -33,13 +26,14 @@ export function FaqSection({
   title,
   subtitle,
   items,
+  totalCount,
 }: FaqSectionProps = {}) {
   const [openIndex, setOpenIndex] = useState<number | null>(0);
 
   const displayBadge = badgeText || 'دانشنامه عسل طبیعی';
   const displayTitle = title || 'سوالات متداول مشتریان';
   const displaySubtitle = subtitle || 'پاسخ علمی به پرسش‌های پرتکرار درباره اصالت عسل، طبع و تفاوت انواع عسل طبیعی.';
-  const displayItems = (items && items.length > 0) ? items : FAQS;
+  const displayItems = items || [];
 
   return (
     <section
@@ -114,7 +108,7 @@ export function FaqSection({
 
         <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
           <PillButton variant="gold" size="md" href="/faq">
-            مشاهده همه سوالات متداول ({FAQ_ENTRIES.length} پرسش)
+            مشاهده همه سوالات متداول ({totalCount ?? displayItems.length} پرسش)
           </PillButton>
           <PillButton variant="green" size="md" href="/magazine">
             ورود به مجله علمی

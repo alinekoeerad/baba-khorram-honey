@@ -107,7 +107,8 @@ export async function getFreshCartItems(
       line.optionId === `${prod?.id}_1000g` ||
       line.optionId === `${prod?.id}_500g`;
 
-    if (!opt && prod && prod.status === 'PUBLISHED' && isAllowedDefaultOption) {
+    const hasDbOptions = Array.isArray(prod?.options) && prod.options.length > 0;
+    if (!opt && !hasDbOptions && prod && prod.status === 'PUBLISHED' && isAllowedDefaultOption) {
       const label = line.optionId.includes('500g') ? 'نیم کیلوگرم (ظرف شیشه‌ای)' : 'یک کیلوگرم (ظرف شیشه‌ای)';
       opt = { id: line.optionId, label, isAvailable: true, productId: prod.id, product: prod } as any;
     }

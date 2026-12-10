@@ -48,23 +48,13 @@ export default async function AdminDashboardPage() {
   // 1. Fetch system health metrics and domain statistics in parallel
   const [
     rawOrders,
-    totalOrders,
-    newOrders,
-    contactedOrders,
-    shippedOrders,
-    cancelledOrders,
-    totalProducts,
-    publishedProducts,
-    draftProducts,
-    archivedProducts,
+    orderGroups,
+    productGroups,
     inStockProducts,
     outOfStockProducts,
     featuredProducts,
     allProductsCatalog,
-    totalRecipes,
-    publishedRecipes,
-    draftRecipes,
-    archivedRecipes,
+    recipeGroups,
     totalCategories,
     unreadFeedbacks,
     recentFeedbacks,
@@ -73,15 +63,8 @@ export default async function AdminDashboardPage() {
     systemHealth,
   ] = await Promise.all([
     db.order.findMany({ orderBy: { createdAt: 'desc' }, take: 500 }),
-    db.order.count(),
-    db.order.count({ where: { status: 'NEW' } }),
-    db.order.count({ where: { status: 'CONTACTED' } }),
-    db.order.count({ where: { status: 'SHIPPED' } }),
-    db.order.count({ where: { status: 'CANCELLED' } }),
-    db.product.count(),
-    db.product.count({ where: { status: 'PUBLISHED' } }),
-    db.product.count({ where: { status: 'DRAFT' } }),
-    db.product.count({ where: { status: 'ARCHIVED' } }),
+    db.order.groupBy({ by: ['status'], _count: { _all: true } }),
+    db.product.groupBy({ by: ['status'], _count: { _all: true } }),
     db.product.count({ where: { isAvailable: true, status: 'PUBLISHED' } }),
     db.product.count({ where: { isAvailable: false, status: 'PUBLISHED' } }),
     db.product.count({ where: { isFeatured: true } }),
@@ -96,10 +79,7 @@ export default async function AdminDashboardPage() {
         options: { select: { id: true } },
       },
     }),
-    db.recipe.count(),
-    db.recipe.count({ where: { status: 'PUBLISHED' } }),
-    db.recipe.count({ where: { status: 'DRAFT' } }),
-    db.recipe.count({ where: { status: 'ARCHIVED' } }),
+    db.recipe.groupBy({ by: ['status'], _count: { _all: true } }),
     db.category.count(),
     db.feedback.count({ where: { status: 'UNREAD' } }),
     db.feedback.findMany({
@@ -111,6 +91,33 @@ export default async function AdminDashboardPage() {
     getRecentAuditLogs(10),
     getSystemHealthReport(),
   ]);
+
+  const toStatusMap = (groups: Array<{ status: string; _count: { _all: number } }>) => {
+    const map = new Map<string, number>();
+    let total = 0;
+    for (const g of groups) {
+      const count = g._count?._all ?? 0;
+      map.set(g.status, count);
+      total += count;
+    }
+    return { map, total };
+  };
+
+  const { map: orderStatusMap, total: totalOrders } = toStatusMap(orderGroups);
+  const newOrders = orderStatusMap.get('NEW') ?? 0;
+  const contactedOrders = orderStatusMap.get('CONTACTED') ?? 0;
+  const shippedOrders = orderStatusMap.get('SHIPPED') ?? 0;
+  const cancelledOrders = orderStatusMap.get('CANCELLED') ?? 0;
+
+  const { map: productStatusMap, total: totalProducts } = toStatusMap(productGroups);
+  const publishedProducts = productStatusMap.get('PUBLISHED') ?? 0;
+  const draftProducts = productStatusMap.get('DRAFT') ?? 0;
+  const archivedProducts = productStatusMap.get('ARCHIVED') ?? 0;
+
+  const { map: recipeStatusMap, total: totalRecipes } = toStatusMap(recipeGroups);
+  const publishedRecipes = recipeStatusMap.get('PUBLISHED') ?? 0;
+  const draftRecipes = recipeStatusMap.get('DRAFT') ?? 0;
+  const archivedRecipes = recipeStatusMap.get('ARCHIVED') ?? 0;
 
   const allOrders: OrderRecord[] = (rawOrders || []) as OrderRecord[];
 
@@ -124,21 +131,20 @@ export default async function AdminDashboardPage() {
       ? Math.round((inStockProducts / publishedProducts) * 100)
       : 100;
 
-  // 4. Calculate Daily Orders & Revenue over the last 7 days
+  // 4. Calculate Daily Orders over the last 7 days in Asia/Tehran timezone
   const now = new Date();
+  const tehranDayKey = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Tehran' });
   const daysData = Array.from({ length: 7 }, (_, i) => {
-    const d = new Date(now);
-    d.setDate(d.getDate() - (6 - i));
-    const startOfDay = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 0, 0, 0, 0);
-    const endOfDay = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 23, 59, 59, 999);
+    // 0 is 6 days ago, 6 is today
+    const d = new Date(now.getTime() - (6 - i) * 24 * 60 * 60 * 1000);
+    const targetKey = tehranDayKey.format(d);
 
     const dayOrders = allOrders.filter((o: OrderRecord) => {
-      const oDate = new Date(o.createdAt);
-      return oDate >= startOfDay && oDate <= endOfDay;
+      return tehranDayKey.format(new Date(o.createdAt)) === targetKey;
     });
 
     const count = dayOrders.length;
-    const revenue = dayOrders.reduce((sum: number, o: OrderRecord) => sum + (o.totalPrice || 0), 0);
+    const revenue = dayOrders.reduce((acc, o) => acc + (o.totalPrice || 0), 0);
 
     const isToday = i === 6;
     const isYesterday = i === 5;
@@ -146,8 +152,12 @@ export default async function AdminDashboardPage() {
       ? 'امروز'
       : isYesterday
       ? 'دیروز'
-      : d.toLocaleDateString('fa-IR', { weekday: 'short' });
-    const dateFa = d.toLocaleDateString('fa-IR', { month: 'numeric', day: 'numeric' });
+      : d.toLocaleDateString('fa-IR', { weekday: 'short', timeZone: 'Asia/Tehran' });
+    const dateFa = d.toLocaleDateString('fa-IR', {
+      month: 'numeric',
+      day: 'numeric',
+      timeZone: 'Asia/Tehran',
+    });
 
     return {
       index: i,
@@ -779,11 +789,18 @@ export default async function AdminDashboardPage() {
               </svg>
             </div>
 
-            <div className="flex items-center justify-between text-xs text-[#5C5248] pt-2 border-t border-[#EFE9E0]">
-              <span>مجموع ارزش سفارش‌های ثبت‌شده در این بازه:</span>
-              <span className="font-bold text-[#2B2017]">
-                {toPersianDigits(total7DaysRevenue.toLocaleString('fa-IR'))} تومان
-              </span>
+            {/* 7-Day Summary Badges */}
+            <div className="pt-3 border-t border-[#EFE9E0] grid grid-cols-2 gap-2 text-center text-xs">
+              <div className="p-2 bg-[#FDFBF8] border border-[#EFE9E0] rounded-none">
+                <div className="text-[11px] text-[#5C5248]">ثبت سفارش هفته</div>
+                <div className="font-bold text-[#D97706] mt-0.5">{toPersianDigits(total7DaysOrders)} سفارش</div>
+              </div>
+              <div className="p-2 bg-[#FDFBF8] border border-[#EFE9E0] rounded-none">
+                <div className="text-[11px] text-[#5C5248]">میانگین روزانه</div>
+                <div className="font-bold text-[#2B2017] mt-0.5">
+                  {toPersianDigits((total7DaysOrders / 7).toFixed(1))} / روز
+                </div>
+              </div>
             </div>
           </div>
 

@@ -91,9 +91,9 @@ describe('Global Search Unit Tests (Phase 10 Task 1/6)', () => {
 
     expect(clauseEn.some((c: any) => c.searchText?.contains === '500')).toBe(true);
     expect(clauseFa.some((c: any) => c.searchText?.contains === '500')).toBe(true);
-    // Both should also match the Persian digit '۵۰۰' in nameFa or searchText
-    expect(clauseEn.some((c: any) => c.nameFa?.contains === '۵۰۰')).toBe(true);
-    expect(clauseFa.some((c: any) => c.nameFa?.contains === '۵۰۰')).toBe(true);
+    // Both should also match the Persian digit '۵۰۰' in searchText
+    expect(clauseEn.some((c: any) => c.searchText?.contains === '۵۰۰')).toBe(true);
+    expect(clauseFa.some((c: any) => c.searchText?.contains === '۵۰۰')).toBe(true);
   });
 
   it('rate limits excessive search queries', async () => {

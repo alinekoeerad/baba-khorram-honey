@@ -302,6 +302,13 @@ function createFallbackClient() {
         saveJson('sessions.json', sessionsStore);
         return { ...newSession };
       },
+      async update(args: { where: { token?: string; id?: string }; data: any }) {
+        const idx = sessionsStore.findIndex((x) => (args.where.token && x.token === args.where.token) || (args.where.id && x.id === args.where.id));
+        if (idx === -1) return null;
+        sessionsStore[idx] = { ...sessionsStore[idx], ...args.data, updatedAt: args.data?.updatedAt || new Date() };
+        saveJson('sessions.json', sessionsStore);
+        return { ...sessionsStore[idx] };
+      },
       async delete(args: { where: { token?: string; id?: string } }) {
         const idx = sessionsStore.findIndex((x) => (args.where.token && x.token === args.where.token) || (args.where.id && x.id === args.where.id));
         if (idx === -1) return null;
@@ -498,6 +505,16 @@ function createFallbackClient() {
         const items = await this.findMany({ where: args?.where });
         return items.length;
       },
+      async groupBy(_args: { by: string[]; _count?: any }) {
+        const counts = new Map<string, number>();
+        for (const p of productsStore) {
+          counts.set(p.status, (counts.get(p.status) ?? 0) + 1);
+        }
+        return Array.from(counts.entries()).map(([status, count]) => ({
+          status,
+          _count: { _all: count },
+        }));
+      },
       async findUnique(args: { where: { id?: string; slug?: string }; include?: any }) {
         const p = productsStore.find(
           (x) => (args.where.id && x.id === args.where.id) || (args.where.slug && x.slug === args.where.slug)
@@ -602,6 +619,20 @@ function createFallbackClient() {
           }
           if (w.isFeatured !== undefined) {
             list = list.filter((p) => p.isFeatured === w.isFeatured);
+          }
+          if (w.slug?.startsWith) {
+            list = list.filter((p) => String(p.slug || '').startsWith(w.slug.startsWith));
+          }
+          if (Array.isArray(w.OR) && w.OR.some((c: any) => c.mainImageId !== undefined || c.gallery !== undefined)) {
+            list = list.filter((p) =>
+              w.OR.some((cond: any) => {
+                if (cond.mainImageId !== undefined && p.mainImageId === cond.mainImageId) return true;
+                if (cond.gallery?.some?.assetId) {
+                  return productGalleryStore.some((g) => g.productId === p.id && g.assetId === cond.gallery.some.assetId);
+                }
+                return false;
+              })
+            );
           }
 
           // Category filter: handles w.categorySlug, w.categories.some.category.slug, w.categoryIds
@@ -750,22 +781,33 @@ function createFallbackClient() {
       async create(args: { data: any; include?: any }) {
         const now = new Date();
         const id = args.data.id || ('prd_' + (args.data.slug || Date.now()));
-        const raw = { ...args.data };
-        if (raw.benefits && !Array.isArray(raw.benefits) && typeof raw.benefits === 'object') {
-          raw.benefits = Array.isArray(raw.benefits.create) ? raw.benefits.create.map((b: any) => b.text ?? b) : [];
+        const normalizedData = { ...args.data };
+        if (normalizedData.benefits && !Array.isArray(normalizedData.benefits) && Array.isArray(normalizedData.benefits.create)) {
+          normalizedData.benefits = normalizedData.benefits.create.map((b: any) => (typeof b === 'string' ? b : b.text));
         }
-        if (raw.options && !Array.isArray(raw.options) && typeof raw.options === 'object') {
-          raw.options = Array.isArray(raw.options.create) ? raw.options.create : [];
+        if (normalizedData.options && !Array.isArray(normalizedData.options) && Array.isArray(normalizedData.options.create)) {
+          const mappedOptions = normalizedData.options.create.map((o: any, idx: number) => ({
+            id: o.id || `opt_${Date.now()}_${idx}`,
+            productId: id,
+            label: o.label,
+            isAvailable: o.isAvailable ?? true,
+            sortOrder: o.sortOrder ?? idx,
+          }));
+          normalizedData.options = mappedOptions;
+          productOptionsStore = productOptionsStore.filter((o) => o.productId !== id).concat(mappedOptions);
+          saveJson('product-options.json', productOptionsStore);
         }
-        if (raw.categories && !Array.isArray(raw.categories) && typeof raw.categories === 'object') {
-          raw.categoryIds = Array.isArray(raw.categories.create) ? raw.categories.create.map((c: any) => c.categoryId) : [];
-          delete raw.categories;
+        if (normalizedData.categories && !Array.isArray(normalizedData.categories) && Array.isArray(normalizedData.categories.create)) {
+          const catIds = normalizedData.categories.create.map((c: any) => c.categoryId);
+          normalizedData.categoryIds = catIds;
+          normalizedData.categorySlug = catIds[0]?.replace('cat_', '') || 'honey-types';
+          delete normalizedData.categories;
         }
         const newProduct = {
           benefits: [],
           options: [],
           categoryIds: [],
-          ...raw,
+          ...normalizedData,
           id,
           createdAt: now.toISOString(),
           updatedAt: now.toISOString(),
@@ -774,25 +816,44 @@ function createFallbackClient() {
         saveJson('products.json', productsStore);
         return this.findUnique({ where: { id }, include: args.include });
       },
-      async update(args: { where: { id?: string; slug?: string }; data: any; include?: any }) {
+      async update(args: { where: { id?: string; slug?: string; updatedAt?: Date | string }; data: any; include?: any }) {
         const idx = productsStore.findIndex(
           (p) => (args.where.id && p.id === args.where.id) || (args.where.slug && p.slug === args.where.slug)
         );
         if (idx === -1) throw new Error('Product not found');
-        const raw = { ...args.data };
-        if (raw.benefits && !Array.isArray(raw.benefits) && typeof raw.benefits === 'object') {
-          raw.benefits = Array.isArray(raw.benefits.create) ? raw.benefits.create.map((b: any) => b.text ?? b) : [];
+        if (args.where.updatedAt !== undefined) {
+          const currentUpdatedAt = new Date(productsStore[idx].updatedAt).getTime();
+          const expectedUpdatedAt = new Date(args.where.updatedAt).getTime();
+          if (currentUpdatedAt !== expectedUpdatedAt) {
+            throw Object.assign(new Error('Record to update not found.'), { code: 'P2025' });
+          }
         }
-        if (raw.options && !Array.isArray(raw.options) && typeof raw.options === 'object') {
-          raw.options = Array.isArray(raw.options.create) ? raw.options.create : [];
+        const normalizedData = { ...args.data };
+        if (normalizedData.benefits && !Array.isArray(normalizedData.benefits) && Array.isArray(normalizedData.benefits.create)) {
+          normalizedData.benefits = normalizedData.benefits.create.map((b: any) => (typeof b === 'string' ? b : b.text));
         }
-        if (raw.categories && !Array.isArray(raw.categories) && typeof raw.categories === 'object') {
-          raw.categoryIds = Array.isArray(raw.categories.create) ? raw.categories.create.map((c: any) => c.categoryId) : [];
-          delete raw.categories;
+        if (normalizedData.options && !Array.isArray(normalizedData.options) && Array.isArray(normalizedData.options.create)) {
+          const prodId = productsStore[idx].id;
+          const mappedOptions = normalizedData.options.create.map((o: any, optIdx: number) => ({
+            id: o.id || `opt_${Date.now()}_${optIdx}`,
+            productId: prodId,
+            label: o.label,
+            isAvailable: o.isAvailable ?? true,
+            sortOrder: o.sortOrder ?? optIdx,
+          }));
+          normalizedData.options = mappedOptions;
+          productOptionsStore = productOptionsStore.filter((o) => o.productId !== prodId).concat(mappedOptions);
+          saveJson('product-options.json', productOptionsStore);
+        }
+        if (normalizedData.categories && !Array.isArray(normalizedData.categories) && Array.isArray(normalizedData.categories.create)) {
+          const catIds = normalizedData.categories.create.map((c: any) => c.categoryId);
+          normalizedData.categoryIds = catIds;
+          normalizedData.categorySlug = catIds[0]?.replace('cat_', '') || productsStore[idx].categorySlug || 'honey-types';
+          delete normalizedData.categories;
         }
         const updated = {
           ...productsStore[idx],
-          ...raw,
+          ...normalizedData,
           updatedAt: new Date().toISOString(),
         };
         if (args.data.mainImageId !== undefined) {
@@ -882,6 +943,20 @@ function createFallbackClient() {
         saveJson('product-gallery.json', productGalleryStore);
         return { ...newItem };
       },
+      async createMany(args: { data: any[] }) {
+        const items = Array.isArray(args?.data) ? args.data : [];
+        for (const item of items) {
+          const id = item.id || `pgi_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
+          productGalleryStore.push({
+            id,
+            productId: item.productId,
+            assetId: item.assetId,
+            sortOrder: item.sortOrder ?? 0,
+          });
+        }
+        saveJson('product-gallery.json', productGalleryStore);
+        return { count: items.length };
+      },
       async deleteMany(args?: { where?: any }) {
         let count = 0;
         if (!args?.where) {
@@ -927,6 +1002,20 @@ function createFallbackClient() {
         saveJson('recipe-gallery.json', recipeGalleryStore);
         return { ...newItem };
       },
+      async createMany(args: { data: any[] }) {
+        const items = Array.isArray(args?.data) ? args.data : [];
+        for (const item of items) {
+          const id = item.id || `rgi_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
+          recipeGalleryStore.push({
+            id,
+            recipeId: item.recipeId,
+            assetId: item.assetId,
+            sortOrder: item.sortOrder ?? 0,
+          });
+        }
+        saveJson('recipe-gallery.json', recipeGalleryStore);
+        return { count: items.length };
+      },
       async deleteMany(args?: { where?: any }) {
         let count = 0;
         if (!args?.where) {
@@ -946,6 +1035,16 @@ function createFallbackClient() {
       async count(args?: { where?: any }) {
         const items = await this.findMany({ where: args?.where });
         return items.length;
+      },
+      async groupBy(_args: { by: string[]; _count?: any }) {
+        const counts = new Map<string, number>();
+        for (const r of recipesStore) {
+          counts.set(r.status, (counts.get(r.status) ?? 0) + 1);
+        }
+        return Array.from(counts.entries()).map(([status, count]) => ({
+          status,
+          _count: { _all: count },
+        }));
       },
       async findUnique(args: { where: { id?: string; slug?: string }; include?: any }) {
         const r = recipesStore.find(
@@ -1044,6 +1143,20 @@ function createFallbackClient() {
           }
           if (w.isFeatured !== undefined) {
             list = list.filter((r) => r.isFeatured === w.isFeatured);
+          }
+          if (w.slug?.startsWith) {
+            list = list.filter((r) => String(r.slug || '').startsWith(w.slug.startsWith));
+          }
+          if (Array.isArray(w.OR) && w.OR.some((c: any) => c.mainImageId !== undefined || c.gallery !== undefined)) {
+            list = list.filter((r) =>
+              w.OR.some((cond: any) => {
+                if (cond.mainImageId !== undefined && r.mainImageId === cond.mainImageId) return true;
+                if (cond.gallery?.some?.assetId) {
+                  return recipeGalleryStore.some((g) => g.recipeId === r.id && g.assetId === cond.gallery.some.assetId);
+                }
+                return false;
+              })
+            );
           }
 
           // Serving filter (HOT / COLD)
@@ -1209,22 +1322,22 @@ function createFallbackClient() {
       async create(args: { data: any; include?: any }) {
         const now = new Date();
         const id = args.data.id || ('rcp_' + (args.data.slug || Date.now()));
-        const raw = { ...args.data };
-        if (raw.ingredients && !Array.isArray(raw.ingredients) && typeof raw.ingredients === 'object') {
-          raw.ingredients = Array.isArray(raw.ingredients.create) ? raw.ingredients.create : [];
+        const normalizedData = { ...args.data };
+        if (normalizedData.ingredients && !Array.isArray(normalizedData.ingredients) && Array.isArray(normalizedData.ingredients.create)) {
+          normalizedData.ingredients = normalizedData.ingredients.create;
         }
-        if (raw.steps && !Array.isArray(raw.steps) && typeof raw.steps === 'object') {
-          raw.steps = Array.isArray(raw.steps.create) ? raw.steps.create : [];
+        if (normalizedData.steps && !Array.isArray(normalizedData.steps) && Array.isArray(normalizedData.steps.create)) {
+          normalizedData.steps = normalizedData.steps.create;
         }
-        if (raw.categories && !Array.isArray(raw.categories) && typeof raw.categories === 'object') {
-          raw.categoryIds = Array.isArray(raw.categories.create) ? raw.categories.create.map((c: any) => c.categoryId) : [];
-          delete raw.categories;
+        if (normalizedData.categories && !Array.isArray(normalizedData.categories) && Array.isArray(normalizedData.categories.create)) {
+          normalizedData.categoryIds = normalizedData.categories.create.map((c: any) => c.categoryId);
+          delete normalizedData.categories;
         }
         const newRecipe = {
           ingredients: [],
           steps: [],
           categoryIds: [],
-          ...raw,
+          ...normalizedData,
           id,
           createdAt: now.toISOString(),
           updatedAt: now.toISOString(),
@@ -1238,20 +1351,20 @@ function createFallbackClient() {
           (r) => (args.where.id && r.id === args.where.id) || (args.where.slug && r.slug === args.where.slug)
         );
         if (idx === -1) throw new Error('Recipe not found');
-        const raw = { ...args.data };
-        if (raw.ingredients && !Array.isArray(raw.ingredients) && typeof raw.ingredients === 'object') {
-          raw.ingredients = Array.isArray(raw.ingredients.create) ? raw.ingredients.create : [];
+        const normalizedData = { ...args.data };
+        if (normalizedData.ingredients && !Array.isArray(normalizedData.ingredients) && Array.isArray(normalizedData.ingredients.create)) {
+          normalizedData.ingredients = normalizedData.ingredients.create;
         }
-        if (raw.steps && !Array.isArray(raw.steps) && typeof raw.steps === 'object') {
-          raw.steps = Array.isArray(raw.steps.create) ? raw.steps.create : [];
+        if (normalizedData.steps && !Array.isArray(normalizedData.steps) && Array.isArray(normalizedData.steps.create)) {
+          normalizedData.steps = normalizedData.steps.create;
         }
-        if (raw.categories && !Array.isArray(raw.categories) && typeof raw.categories === 'object') {
-          raw.categoryIds = Array.isArray(raw.categories.create) ? raw.categories.create.map((c: any) => c.categoryId) : [];
-          delete raw.categories;
+        if (normalizedData.categories && !Array.isArray(normalizedData.categories) && Array.isArray(normalizedData.categories.create)) {
+          normalizedData.categoryIds = normalizedData.categories.create.map((c: any) => c.categoryId);
+          delete normalizedData.categories;
         }
         const updated = {
           ...recipesStore[idx],
-          ...raw,
+          ...normalizedData,
           updatedAt: new Date().toISOString(),
         };
         if (args.data.mainImageId !== undefined) {
@@ -1319,16 +1432,31 @@ function createFallbackClient() {
         if (args.where.status) list = list.filter((c) => c.status === args.where.status);
         return list.length;
       },
-      async findUnique(args: { where: { id?: string; type_slug?: { type: string; slug: string }; slug?: string } }) {
+      async findUnique(args: { where: { id?: string; type_slug?: { type: string; slug: string }; slug?: string }; include?: any }) {
         const c = categoriesStore.find((x) => {
           if (args.where.id && x.id === args.where.id) return true;
           if (args.where.type_slug && x.type === args.where.type_slug.type && x.slug === args.where.type_slug.slug) return true;
           if (args.where.slug && x.slug === args.where.slug) return true;
           return false;
         });
-        return c ? { ...c } : null;
+        if (!c) return null;
+        const productCount = productsStore.filter(
+          (p) => p.categorySlug === c.slug || p.categoryIds?.includes(c.id) || p.categoryIds?.includes(`cat_${c.slug}`)
+        ).length;
+        const recipeCount = recipesStore.filter(
+          (r) => r.categories?.includes(c.slug) || r.categoryIds?.includes(c.id) || r.categoryIds?.includes(`cat_${c.slug}`)
+        ).length;
+        return {
+          ...c,
+          productCount,
+          recipeCount,
+          _count: {
+            products: productCount,
+            recipes: recipeCount,
+          },
+        };
       },
-      async findMany(args?: { where?: any; orderBy?: any; select?: any }) {
+      async findMany(args?: { where?: any; orderBy?: any; select?: any; include?: any }) {
         let list = [...categoriesStore];
         if (args?.where) {
           if (args.where.type) {
@@ -1346,16 +1474,21 @@ function createFallbackClient() {
         }
         return list.map((c) => {
           const item = { ...c };
-          // Count linked items
+          const productCount = productsStore.filter(
+            (p) => p.categorySlug === c.slug || p.categoryIds?.includes(c.id) || p.categoryIds?.includes(`cat_${c.slug}`)
+          ).length;
+          const recipeCount = recipesStore.filter(
+            (r) => r.categories?.includes(c.slug) || r.categoryIds?.includes(c.id) || r.categoryIds?.includes(`cat_${c.slug}`)
+          ).length;
           if (c.type === 'PRODUCT') {
-            item.productCount = productsStore.filter(
-              (p) => p.categorySlug === c.slug || p.categoryIds?.includes(c.id) || p.categoryIds?.includes(`cat_${c.slug}`)
-            ).length;
+            item.productCount = productCount;
           } else {
-            item.recipeCount = recipesStore.filter(
-              (r) => r.categories?.includes(c.slug) || r.categoryIds?.includes(c.id) || r.categoryIds?.includes(`cat_${c.slug}`)
-            ).length;
+            item.recipeCount = recipeCount;
           }
+          item._count = {
+            products: productCount,
+            recipes: recipeCount,
+          };
           return item;
         });
       },
@@ -1442,7 +1575,13 @@ function createFallbackClient() {
             if (w.showInFooter !== undefined && ch.showInFooter !== w.showInFooter) return false;
             if (w.showInContactPage !== undefined && ch.showInContactPage !== w.showInContactPage) return false;
             if (w.acceptsOrders !== undefined && ch.acceptsOrders !== w.acceptsOrders) return false;
-            if (w.type && ch.type !== w.type) return false;
+            if (w.type) {
+              if (typeof w.type === 'object' && Array.isArray(w.type.in)) {
+                if (!w.type.in.includes(ch.type)) return false;
+              } else if (ch.type !== w.type) {
+                return false;
+              }
+            }
             return true;
           });
         }
@@ -1692,6 +1831,25 @@ function createFallbackClient() {
           if (w.customerMobile) {
             list = list.filter((o) => o.customerMobile?.includes(w.customerMobile));
           }
+          if (Array.isArray(w.OR) && w.OR.length > 0) {
+            list = list.filter((o) =>
+              w.OR.some((cond: any) => {
+                if (cond.code?.contains) {
+                  return o.code?.toLowerCase().includes(String(cond.code.contains).toLowerCase());
+                }
+                if (cond.customerName?.contains) {
+                  return o.customerName?.toLowerCase().includes(String(cond.customerName.contains).toLowerCase());
+                }
+                if (cond.customerMobile?.contains) {
+                  return o.customerMobile?.includes(String(cond.customerMobile.contains));
+                }
+                if (cond.customerAddress?.contains) {
+                  return o.customerAddress?.toLowerCase().includes(String(cond.customerAddress.contains).toLowerCase());
+                }
+                return false;
+              })
+            );
+          }
         }
         if (args?.orderBy?.createdAt === 'asc') {
           list.sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
@@ -1779,6 +1937,17 @@ function createFallbackClient() {
           filtered = filtered.filter((o) => o.status === args.where.status);
         }
         return filtered.length;
+      },
+      async groupBy(args: { by: string[]; _count?: any }) {
+        const list: OrderRecord[] = loadJson('orders.json', ordersStore);
+        const counts = new Map<string, number>();
+        for (const o of list) {
+          counts.set(o.status, (counts.get(o.status) ?? 0) + 1);
+        }
+        return Array.from(counts.entries()).map(([status, count]) => ({
+          status,
+          _count: { _all: count },
+        }));
       },
     },
 
@@ -2012,6 +2181,21 @@ function createFallbackClient() {
         homepageSectionsStore.push(newSection);
         saveJson('homepage-sections.json', homepageSectionsStore);
         return { ...newSection };
+      },
+      async createMany(args: { data: any[] }) {
+        const items = Array.isArray(args?.data) ? args.data : [];
+        const now = new Date();
+        for (const item of items) {
+          const id = item.id || ('sec_' + Date.now() + '_' + Math.random().toString(36).substring(2, 7));
+          homepageSectionsStore.push({
+            ...item,
+            id,
+            createdAt: item.createdAt || now.toISOString(),
+            updatedAt: item.updatedAt || now.toISOString(),
+          });
+        }
+        saveJson('homepage-sections.json', homepageSectionsStore);
+        return { count: items.length };
       },
       async update(args: { where: { id: string }; data: any }) {
         const idx = homepageSectionsStore.findIndex((s) => s.id === args.where.id);
@@ -2297,9 +2481,9 @@ function createFallbackClient() {
         return this.create({ data: args.create });
       },
     },
-    $transaction: async (promisesOrFn: any) => {
+    $transaction: async (promisesOrFn: any, _options?: any) => {
       if (typeof promisesOrFn === 'function') {
-        return promisesOrFn(clientInstance || createFallbackClient());
+        return promisesOrFn(clientInstance || fallbackClient);
       }
       if (Array.isArray(promisesOrFn)) {
         return Promise.all(promisesOrFn);

@@ -9,7 +9,7 @@
  * - Non-admin users are rejected with 403.
  */
 
-import { cookies, headers } from 'next/headers';
+import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { db, UserRecord, SessionRecord } from '@/server/db/client';
 import { uiStringsFa } from '@/content/ui-strings.fa';
@@ -35,8 +35,11 @@ export interface RequireAdminOptions {
   allowRedirect?: boolean;
 }
 
+const SESSION_IDLE_TIMEOUT_MS = 2 * 60 * 60 * 1000; // 2 hours (matches updateAge)
+const SESSION_TOUCH_INTERVAL_MS = 5 * 60 * 1000;
+
 /**
- * Extracts session token from cookies or authorization header.
+ * Extracts session token from HttpOnly cookies.
  */
 export async function getSessionToken(): Promise<string | null> {
   try {
@@ -48,17 +51,7 @@ export async function getSessionToken(): Promise<string | null> {
 
     if (token) return token;
   } catch {
-    // If called outside request context (e.g. CLI or unit test), check headers
-  }
-
-  try {
-    const headersList = await headers();
-    const authHeader = headersList.get('authorization');
-    if (authHeader?.startsWith('Bearer ')) {
-      return authHeader.substring(7).trim();
-    }
-  } catch {
-    // Header access not available
+    // Outside request context (e.g. CLI or unit test)
   }
 
   return null;
@@ -85,8 +78,15 @@ export async function getCurrentAdminSession(tokenOverride?: string): Promise<Ad
 
   if (!session) return null;
 
-  // Check expiration
-  if (new Date() > new Date(session.expiresAt)) {
+  // Check expiration and idle timeout
+  const nowMs = Date.now();
+  if (nowMs > new Date(session.expiresAt).getTime()) {
+    await db.session.delete({ where: { token } }).catch(() => {});
+    return null;
+  }
+
+  const lastActivityMs = new Date(session.updatedAt || session.createdAt).getTime();
+  if (nowMs - lastActivityMs > SESSION_IDLE_TIMEOUT_MS) {
     await db.session.delete({ where: { token } }).catch(() => {});
     return null;
   }
@@ -111,6 +111,13 @@ export async function getCurrentAdminSession(tokenOverride?: string): Promise<Ad
   // Strict role check
   if (user.role !== 'ADMIN') {
     return null;
+  }
+
+  if (nowMs - lastActivityMs > SESSION_TOUCH_INTERVAL_MS) {
+    await db.session.update({
+      where: { token },
+      data: { updatedAt: new Date(nowMs) },
+    }).catch(() => {});
   }
 
   return { user, session };

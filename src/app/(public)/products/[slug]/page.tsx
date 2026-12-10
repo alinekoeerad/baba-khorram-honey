@@ -98,10 +98,13 @@ export async function generateMetadata({ params }: ProductPageProps): Promise<Me
 
 export default async function ProductDetailPage({ params, searchParams }: ProductPageProps) {
   const { slug } = await params;
-  const resolvedSearchParams = searchParams ? await searchParams : {};
-  const themeOverride = resolvedSearchParams?.theme;
-  const { product, relatedProducts, redirect } = await getPublicProductBySlug(slug);
-  const settings = await getPublicSiteSettings();
+  const [resolvedSearchParams, { product, relatedProducts, redirect }, settings] = await Promise.all([
+    searchParams ? searchParams : Promise.resolve({} as Record<string, string | string[] | undefined>),
+    getPublicProductBySlug(slug),
+    getPublicSiteSettings(),
+  ]);
+  const rawTheme = resolvedSearchParams?.theme;
+  const themeOverride = typeof rawTheme === 'string' ? rawTheme : undefined;
 
   // 1. Handle 301 Permanent Redirect
   if (redirect) {

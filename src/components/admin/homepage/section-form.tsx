@@ -445,6 +445,7 @@ export function SectionForm({ initialData, isNew = false }: SectionFormProps) {
     const file = e.target.files?.[0];
     if (!file) return;
     setIsUploadingHeritageBg(true);
+    setErrorMessage(null);
     try {
       const formData = new FormData();
       formData.append('file', file);
@@ -453,11 +454,15 @@ export function SectionForm({ initialData, isNew = false }: SectionFormProps) {
       if (res.success && res.data) {
         const url = res.data.url || (res.data.storageKey ? `/uploads/${res.data.storageKey}` : '');
         updateContentField('bgImageUrl', url);
+      } else {
+        setErrorMessage(res.error || 'خطا در بارگذاری تصویر پس‌زمینه');
       }
-    } catch (err) {
+    } catch (err: any) {
       console.error(err);
+      setErrorMessage(err?.message || 'خطا در بارگذاری تصویر پس‌زمینه');
     } finally {
       setIsUploadingHeritageBg(false);
+      e.target.value = '';
     }
   };
   const handleAddHeritagePillar = () => {

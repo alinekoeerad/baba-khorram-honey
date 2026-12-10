@@ -19,7 +19,6 @@ import { ContactView } from '@/components/public/contact-view';
 import { serializeJsonLd } from '@/lib/utils';
 
 export const dynamic = 'force-dynamic';
-export const revalidate = 0;
 
 export async function generateMetadata(): Promise<Metadata> {
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://babakhorram.com';
@@ -55,26 +54,15 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function ContactPage() {
-  let settings: any = DEFAULT_SETTINGS;
-  try {
-    const fetchedSettings = await getPublicSiteSettings();
-    if (fetchedSettings) {
-      settings = fetchedSettings;
-    }
-  } catch {
-    settings = DEFAULT_SETTINGS;
-  }
+  const [settings, rawChannels] = await Promise.all([
+    getPublicSiteSettings().catch(() => DEFAULT_SETTINGS),
+    SettingsService.getChannels({ onlyActive: true }).catch(() => []),
+  ]);
 
-  let channels: any[] = [];
-  try {
-    const rawChannels = await SettingsService.getChannels({ onlyActive: true });
-    channels = (rawChannels || []).map((ch) => ({
-      ...ch,
-      url: buildChannelUrl(ch.type, ch.value),
-    }));
-  } catch {
-    channels = [];
-  }
+  const channels = (rawChannels || []).map((ch) => ({
+    ...ch,
+    url: buildChannelUrl(ch.type, ch.value),
+  }));
 
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://babakhorram.com';
 

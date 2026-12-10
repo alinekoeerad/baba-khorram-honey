@@ -205,19 +205,21 @@ export class SettingsService {
           : DEFAULT_CARD_PALETTE,
       };
 
-      if (merged.logoId && !merged.logo && typeof db.mediaAsset?.findUnique === 'function') {
+      const missingIds = [
+        merged.logoId && !merged.logo ? merged.logoId : null,
+        merged.footerLogoId && !merged.footerLogo ? merged.footerLogoId : null,
+        merged.ogImageId && !merged.ogImage ? merged.ogImageId : null,
+      ].filter((id): id is string => Boolean(id));
+
+      if (missingIds.length > 0 && typeof db.mediaAsset?.findMany === 'function') {
         try {
-          merged.logo = await db.mediaAsset.findUnique({ where: { id: merged.logoId } });
-        } catch {}
-      }
-      if (merged.footerLogoId && !merged.footerLogo && typeof db.mediaAsset?.findUnique === 'function') {
-        try {
-          merged.footerLogo = await db.mediaAsset.findUnique({ where: { id: merged.footerLogoId } });
-        } catch {}
-      }
-      if (merged.ogImageId && !merged.ogImage && typeof db.mediaAsset?.findUnique === 'function') {
-        try {
-          merged.ogImage = await db.mediaAsset.findUnique({ where: { id: merged.ogImageId } });
+          const assets = await db.mediaAsset.findMany({
+            where: { id: { in: Array.from(new Set(missingIds)) } },
+          });
+          const assetMap = new Map(assets.map((a) => [a.id, a]));
+          if (merged.logoId && !merged.logo) merged.logo = assetMap.get(merged.logoId) ?? null;
+          if (merged.footerLogoId && !merged.footerLogo) merged.footerLogo = assetMap.get(merged.footerLogoId) ?? null;
+          if (merged.ogImageId && !merged.ogImage) merged.ogImage = assetMap.get(merged.ogImageId) ?? null;
         } catch {}
       }
 
@@ -416,10 +418,15 @@ export class SettingsService {
     const updated = await db.contactChannel.update({
       where: { id },
       data: {
-        ...data,
         type,
         value: validation.normalizedValue,
         acceptsOrders,
+        ...(data.label !== undefined ? { label: data.label?.trim() || null } : {}),
+        ...(data.isActive !== undefined ? { isActive: data.isActive } : {}),
+        ...(data.sortOrder !== undefined ? { sortOrder: data.sortOrder } : {}),
+        ...(data.showInContactBar !== undefined ? { showInContactBar: data.showInContactBar } : {}),
+        ...(data.showInFooter !== undefined ? { showInFooter: data.showInFooter } : {}),
+        ...(data.showInContactPage !== undefined ? { showInContactPage: data.showInContactPage } : {}),
       },
     });
 

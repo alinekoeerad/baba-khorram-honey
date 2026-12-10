@@ -210,16 +210,6 @@ export class ProductService {
       throw new Error(`محصولی با شناسه لاتین «${validated.slug}» از قبل وجود دارد.`);
     }
 
-    // Circular redirect loop prevention
-    try {
-      await db.slugRedirect.deleteMany({
-        where: {
-          entityType: 'PRODUCT',
-          oldSlug: validated.slug,
-        },
-      });
-    } catch {}
-
     // Compute normalized search text
     const searchText = buildProductSearchText({
       nameFa: validated.nameFa,
@@ -234,35 +224,72 @@ export class ProductService {
       categoryNames,
     });
 
-    const createData = normalizePrismaCreateData(
-      {
-        ...validated,
-        focalPoint: validated.focalPoint || 'center',
-        searchText,
-      },
-      PRODUCT_PRISMA_OPTIONS
-    );
-
-    const created = await db.product.create({
-      data: createData as any,
-      include: { categories: true, benefits: true, options: true, mainImage: true },
-    });
-
-    if (validated.galleryAssetIds && validated.galleryAssetIds.length > 0) {
+    const created = await db.$transaction(async (tx: any) => {
       try {
-        for (let i = 0; i < validated.galleryAssetIds.length; i++) {
-          await db.productGalleryItem.create({
-            data: {
-              productId: created.id,
-              assetId: validated.galleryAssetIds[i],
-              sortOrder: i,
-            },
-          });
-        }
-      } catch (err) {
-        console.error('Failed to create product gallery items:', err);
+        await tx.slugRedirect.deleteMany({
+          where: {
+            entityType: 'PRODUCT',
+            oldSlug: validated.slug,
+          },
+        });
+      } catch {}
+
+      const prod = await tx.product.create({
+        data: {
+          nameFa: validated.nameFa,
+          nameOriginal: validated.nameOriginal || null,
+          slug: validated.slug,
+          status: validated.status,
+          isAvailable: validated.isAvailable,
+          isFeatured: validated.isFeatured,
+          cardTheme: validated.cardTheme,
+          sortOrder: validated.sortOrder,
+          shortDescription: validated.shortDescription || null,
+          description: validated.description || null,
+          foodNature: validated.foodNature || null,
+          vitamins: validated.vitamins || null,
+          harvestSeason: validated.harvestSeason || null,
+          harvestPlace: validated.harvestPlace || null,
+          color: validated.color || null,
+          usageWarning: validated.usageWarning || null,
+          mainImageId: validated.mainImageId || null,
+          focalPoint: validated.focalPoint || 'center',
+          searchText,
+          benefits:
+            validated.benefits.length > 0
+              ? { create: validated.benefits.map((text, sortOrder) => ({ text, sortOrder })) }
+              : undefined,
+          options:
+            validated.options.length > 0
+              ? {
+                  create: validated.options.map((opt, idx) => ({
+                    ...(opt.id ? { id: opt.id } : {}),
+                    label: opt.label,
+                    isAvailable: opt.isAvailable,
+                    sortOrder: opt.sortOrder ?? idx,
+                  })),
+                }
+              : undefined,
+          categories:
+            validated.categoryIds.length > 0
+              ? { create: validated.categoryIds.map((categoryId) => ({ categoryId })) }
+              : undefined,
+        },
+        include: { categories: true, mainImage: true, benefits: true, options: true },
+      });
+
+      if (validated.galleryAssetIds && validated.galleryAssetIds.length > 0) {
+        await tx.productGalleryItem.createMany({
+          data: validated.galleryAssetIds.map((assetId, sortOrder) => ({
+            productId: prod.id,
+            assetId,
+            sortOrder,
+          })),
+        });
       }
-    }
+
+      return prod;
+    });
 
     ProductService.revalidateAllProductPaths(created.slug, created.id);
 
@@ -298,7 +325,7 @@ export class ProductService {
     if (expectedUpdatedAt && existing.updatedAt) {
       const existingTime = new Date(existing.updatedAt).getTime();
       const expectedTime = new Date(expectedUpdatedAt).getTime();
-      if (Math.abs(existingTime - expectedTime) > 1000) {
+      if (existingTime !== expectedTime) {
         throw new ConcurrencyConflictError(
           'این محصول از زمان بارگذاری توسط کاربر دیگری تغییر یافته است. لطفاً صفحه را تازه‌سازی نمایید.'
         );
@@ -308,32 +335,6 @@ export class ProductService {
     // Slug Redirect Maintenance
     const oldSlug = existing.slug;
     const newSlug = rawInput.slug ?? existing.slug;
-
-    if (rawInput.slug && rawInput.slug !== oldSlug) {
-      const conflict = await db.product.findUnique({ where: { slug: newSlug } });
-      if (conflict && conflict.id !== id) {
-        throw new Error(`محصول دیگری با شناسه لاتین «${newSlug}» ثبت شده است.`);
-      }
-
-      // Circular redirect loop prevention
-      try {
-        await db.slugRedirect.deleteMany({
-          where: {
-            entityType: 'PRODUCT',
-            oldSlug: newSlug,
-          },
-        });
-      } catch {}
-
-      // Create permanent 301 redirect entry
-      await db.slugRedirect.create({
-        data: {
-          entityType: 'PRODUCT',
-          oldSlug,
-          targetId: id,
-        },
-      });
-    }
 
     const categoryIds = rawInput.categoryIds ?? existing.categories.map((c: any) => c.categoryId);
     const categories = await this.validateProductCategories(categoryIds);
@@ -373,7 +374,116 @@ export class ProductService {
     if (rawInput.benefits) changedFields.push('benefits');
     if (rawInput.galleryAssetIds) changedFields.push('gallery');
 
-    // Clean up old mainImage files and orphan asset if main image is being replaced
+    let updated: any;
+    try {
+      updated = await db.$transaction(async (tx: any) => {
+        if (rawInput.slug && rawInput.slug !== oldSlug) {
+          const conflict = await tx.product.findUnique({ where: { slug: newSlug } });
+          if (conflict && conflict.id !== id) {
+            throw new Error(`محصول دیگری با شناسه لاتین «${newSlug}» ثبت شده است.`);
+          }
+
+          try {
+            await tx.slugRedirect.deleteMany({
+              where: {
+                entityType: 'PRODUCT',
+                oldSlug: newSlug,
+              },
+            });
+          } catch {}
+
+          await tx.slugRedirect.create({
+            data: {
+              entityType: 'PRODUCT',
+              oldSlug,
+              targetId: id,
+            },
+          });
+        }
+
+        const prod = await tx.product.update({
+          where: {
+            id,
+            ...(existing.updatedAt ? { updatedAt: existing.updatedAt } : {}),
+          },
+          data: {
+            nameFa,
+            nameOriginal,
+            slug: newSlug,
+            status: rawInput.status ?? existing.status,
+            isAvailable: rawInput.isAvailable ?? existing.isAvailable,
+            isFeatured: rawInput.isFeatured ?? existing.isFeatured,
+            cardTheme: rawInput.cardTheme ?? existing.cardTheme,
+            sortOrder: rawInput.sortOrder ?? existing.sortOrder,
+            shortDescription: rawInput.shortDescription !== undefined ? rawInput.shortDescription : existing.shortDescription,
+            description: rawInput.description !== undefined ? rawInput.description : existing.description,
+            foodNature,
+            vitamins,
+            harvestSeason,
+            harvestPlace,
+            color,
+            usageWarning,
+            mainImageId: rawInput.mainImageId !== undefined ? rawInput.mainImageId : existing.mainImageId,
+            focalPoint: rawInput.focalPoint !== undefined ? rawInput.focalPoint : (existing.focalPoint || 'center'),
+            searchText,
+            ...(rawInput.benefits !== undefined
+              ? {
+                  benefits: {
+                    deleteMany: {},
+                    create: benefits.map((text: string, sortOrder: number) => ({ text, sortOrder })),
+                  },
+                }
+              : {}),
+            ...(rawInput.options !== undefined
+              ? {
+                  options: {
+                    deleteMany: {},
+                    create: options.map((opt: any, idx: number) => ({
+                      ...(opt.id ? { id: opt.id } : {}),
+                      label: opt.label,
+                      isAvailable: opt.isAvailable ?? true,
+                      sortOrder: opt.sortOrder ?? idx,
+                    })),
+                  },
+                }
+              : {}),
+            ...(rawInput.categoryIds !== undefined
+              ? {
+                  categories: {
+                    deleteMany: {},
+                    create: rawInput.categoryIds.map((categoryId) => ({ categoryId })),
+                  },
+                }
+              : {}),
+          },
+          include: { categories: true, mainImage: true, benefits: true, options: true },
+        });
+
+        if (rawInput.galleryAssetIds !== undefined) {
+          await tx.productGalleryItem.deleteMany({ where: { productId: id } });
+          if (Array.isArray(rawInput.galleryAssetIds) && rawInput.galleryAssetIds.length > 0) {
+            await tx.productGalleryItem.createMany({
+              data: rawInput.galleryAssetIds.map((assetId, sortOrder) => ({
+                productId: id,
+                assetId,
+                sortOrder,
+              })),
+            });
+          }
+        }
+
+        return prod;
+      });
+    } catch (err: any) {
+      if (err?.code === 'P2025') {
+        throw new ConcurrencyConflictError(
+          'این محصول از زمان بارگذاری توسط کاربر دیگری تغییر یافته است. لطفاً صفحه را تازه‌سازی نمایید.'
+        );
+      }
+      throw err;
+    }
+
+    // Clean up old mainImage files and orphan asset ONLY AFTER DB transaction succeeds
     if (rawInput.mainImageId !== undefined && rawInput.mainImageId !== existing.mainImageId) {
       if (existing.mainImageId) {
         try {
@@ -393,60 +503,6 @@ export class ProductService {
         try {
           await deletePhysicalImageFile(legacyImageUrl);
         } catch {}
-      }
-    }
-
-    const updateData = normalizePrismaUpdateData(
-      {
-        ...validatedPartial,
-        nameFa,
-        nameOriginal,
-        slug: newSlug,
-        status: validatedPartial.status ?? existing.status,
-        isAvailable: validatedPartial.isAvailable ?? existing.isAvailable,
-        isFeatured: validatedPartial.isFeatured ?? existing.isFeatured,
-        cardTheme: validatedPartial.cardTheme ?? existing.cardTheme,
-        sortOrder: validatedPartial.sortOrder ?? existing.sortOrder,
-        shortDescription: validatedPartial.shortDescription !== undefined ? validatedPartial.shortDescription : existing.shortDescription,
-        description: validatedPartial.description !== undefined ? validatedPartial.description : existing.description,
-        foodNature,
-        vitamins,
-        harvestSeason,
-        harvestPlace,
-        color,
-        usageWarning,
-        benefits: validatedPartial.benefits !== undefined ? validatedPartial.benefits : undefined,
-        options: validatedPartial.options !== undefined ? validatedPartial.options : undefined,
-        categoryIds: validatedPartial.categoryIds !== undefined ? validatedPartial.categoryIds : undefined,
-        mainImageId: validatedPartial.mainImageId !== undefined ? validatedPartial.mainImageId : existing.mainImageId,
-        focalPoint: validatedPartial.focalPoint !== undefined ? validatedPartial.focalPoint : ((existing as any).focalPoint || 'center'),
-        searchText,
-      },
-      PRODUCT_PRISMA_OPTIONS
-    );
-
-    const updated = await db.product.update({
-      where: { id },
-      data: updateData as any,
-      include: { categories: true, benefits: true, options: true, mainImage: true },
-    });
-
-    if (rawInput.galleryAssetIds !== undefined) {
-      try {
-        await db.productGalleryItem.deleteMany({ where: { productId: id } });
-        if (Array.isArray(rawInput.galleryAssetIds) && rawInput.galleryAssetIds.length > 0) {
-          for (let i = 0; i < rawInput.galleryAssetIds.length; i++) {
-            await db.productGalleryItem.create({
-              data: {
-                productId: id,
-                assetId: rawInput.galleryAssetIds[i],
-                sortOrder: i,
-              },
-            });
-          }
-        }
-      } catch (err) {
-        console.error('Failed to update product gallery items:', err);
       }
     }
 
@@ -496,16 +552,26 @@ export class ProductService {
       include: { options: true, benefits: true, categories: true },
     });
 
-    const allProducts = await db.product.findMany();
-    const existingSlugs = allProducts.map((p: any) => p.slug);
+    const allProducts = await db.product.findMany({
+      where: { slug: { startsWith: `${source.slug}-copy` } },
+      select: { slug: true },
+    });
+    const existingSlugs = allProducts.map((p) => p.slug);
     const newSlug = resolveSlugCollision(`${source.slug}-copy`, new Set(existingSlugs));
 
-    const sourceCategoryIds = Array.isArray((source as any).categoryIds)
-      ? (source as any).categoryIds
-      : (source.categories || []).map((c: any) => c.categoryId);
+    const sourceBenefits = (source.benefits || []).map((b: any, idx: number) => ({
+      text: typeof b === 'string' ? b : b.text,
+      sortOrder: typeof b === 'string' ? idx : (b.sortOrder ?? idx),
+    }));
+    const sourceOptions = (source.options || []).map((o: any, idx: number) => ({
+      label: o.label,
+      isAvailable: o.isAvailable ?? true,
+      sortOrder: o.sortOrder ?? idx,
+    }));
+    const sourceCategoryIds = (source.categories || []).map((c: any) => c.categoryId ?? c.id).filter(Boolean);
 
-    const duplicateData = normalizePrismaCreateData(
-      {
+    const duplicated = await db.product.create({
+      data: {
         nameFa: `${source.nameFa} (کپی)`,
         nameOriginal: source.nameOriginal,
         slug: newSlug,
@@ -522,22 +588,17 @@ export class ProductService {
         harvestPlace: source.harvestPlace,
         color: source.color,
         usageWarning: source.usageWarning,
-        benefits: ((source as any).benefits || []).map((b: any) => (typeof b === 'string' ? b : b.text)),
-        options: ((source as any).options || []).map((o: any, idx: number) => ({
-          label: o.label,
-          isAvailable: o.isAvailable ?? true,
-          sortOrder: o.sortOrder ?? idx,
-        })),
-        categoryIds: sourceCategoryIds,
         mainImageId: source.mainImageId,
-        focalPoint: (source as any).focalPoint || 'center',
-        searchText: source.searchText || '',
+        focalPoint: source.focalPoint || 'center',
+        searchText: source.searchText,
+        benefits: sourceBenefits.length > 0 ? { create: sourceBenefits } : undefined,
+        options: sourceOptions.length > 0 ? { create: sourceOptions } : undefined,
+        categories:
+          sourceCategoryIds.length > 0
+            ? { create: sourceCategoryIds.map((categoryId: string) => ({ categoryId })) }
+            : undefined,
       },
-      PRODUCT_PRISMA_OPTIONS
-    );
-
-    const duplicated = await db.product.create({
-      data: duplicateData as any,
+      include: { categories: true, mainImage: true, benefits: true, options: true },
     });
 
     ProductService.revalidateAllProductPaths(duplicated.slug, duplicated.id);

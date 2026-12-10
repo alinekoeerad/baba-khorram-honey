@@ -23,12 +23,20 @@ import { ArtisanHeritageShowcase } from '@/components/public/artisan-heritage-sh
 import { HoneyFinder } from '@/components/public/honey-finder';
 import { TestimonialsSection } from '@/components/public/testimonials-section';
 import { FaqSection } from '@/components/public/faq-section';
+import { FAQ_ENTRIES } from '@/content/faq-data';
 import { getPublicHomepageSections } from '@/server/queries/homepage-sections';
 import { getPublicProducts } from '@/server/queries/products';
 import { getPublicRecipes } from '@/server/queries/recipes';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
+
+const DEFAULT_HOME_FAQS = FAQ_ENTRIES.filter((entry) => entry.featuredOnHome).map((entry) => ({
+  id: entry.id,
+  question: entry.question,
+  answer: entry.shortAnswer,
+  categoryLabel: entry.categoryLabel,
+}));
 
 function isSectionVisible(section: any, products: any[], recipes: any[]): boolean {
   if (section.type === 'VIDEO') {
@@ -56,29 +64,27 @@ function isSectionVisible(section: any, products: any[], recipes: any[]): boolea
 }
 
 export default async function HomePage() {
-  let dbSections: any[] = [];
-  let dbProducts: any[] = [];
-  let dbRecipes: any[] = [];
+  const [dbSections, productsRes, recipesRes] = await Promise.all([
+    getPublicHomepageSections().catch((err) => {
+      console.error('[HomePage] Failed to load homepage sections:', err);
+      return [] as any[];
+    }),
+    getPublicProducts({ take: 12 }).catch((err) => {
+      console.error('[HomePage] Failed to load products:', err);
+      return null;
+    }),
+    getPublicRecipes({ take: 48 }).catch((err) => {
+      console.error('[HomePage] Failed to load recipes:', err);
+      return null;
+    }),
+  ]);
 
-  try {
-    dbSections = await getPublicHomepageSections();
-  } catch {
-    dbSections = [];
-  }
-
-  try {
-    const productsRes = await getPublicProducts({ take: 12 });
-    dbProducts = productsRes.products || productsRes.items || (Array.isArray(productsRes) ? productsRes : []);
-  } catch {
-    dbProducts = [];
-  }
-
-  try {
-    const recipesRes = await getPublicRecipes({ take: 48 });
-    dbRecipes = recipesRes.recipes || recipesRes.items || (Array.isArray(recipesRes) ? recipesRes : []);
-  } catch {
-    dbRecipes = [];
-  }
+  const dbProducts: any[] = productsRes
+    ? productsRes.products || productsRes.items || (Array.isArray(productsRes) ? productsRes : [])
+    : [];
+  const dbRecipes: any[] = recipesRes
+    ? recipesRes.recipes || recipesRes.items || (Array.isArray(recipesRes) ? recipesRes : [])
+    : [];
 
   // Ensure CARD_CAROUSEL sections using SELECTED items beyond the first 12 are hydrated
   const selectedIds = new Set<string>();
@@ -106,13 +112,12 @@ export default async function HomePage() {
 
     if (missingIds.length > 0) {
       try {
-        const missingSet = new Set(missingIds);
         const [allProdsRes, allRecsRes] = await Promise.all([
-          getPublicProducts({ take: 200 }),
-          getPublicRecipes({ take: 200 }),
+          getPublicProducts({ ids: missingIds, take: missingIds.length }),
+          getPublicRecipes({ ids: missingIds, take: missingIds.length }),
         ]);
-        const extraProducts = (allProdsRes.products || []).filter((p: any) => missingSet.has(p.id));
-        const extraRecipes = (allRecsRes.recipes || []).filter((r: any) => missingSet.has(r.id));
+        const extraProducts = allProdsRes.products || [];
+        const extraRecipes = allRecsRes.recipes || [];
         if (extraProducts.length > 0) {
           displayProducts = [...dbProducts, ...extraProducts];
         }
@@ -311,7 +316,7 @@ export default async function HomePage() {
       </WoodGroup>
 
       {/* 6. Honey FAQ Accordion Section */}
-      <FaqSection />
+      <FaqSection items={DEFAULT_HOME_FAQS} totalCount={FAQ_ENTRIES.length} />
     </div>
   );
 }

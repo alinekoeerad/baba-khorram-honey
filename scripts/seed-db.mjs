@@ -23,8 +23,12 @@
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '@prisma/client';
+import { PrismaPg } from '@prisma/adapter-pg';
+
+try {
+  process.loadEnvFile?.();
+} catch {}
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -95,10 +99,10 @@ export async function runDatabaseSeed() {
   console.log('🍯 IDEMPOTENT DATABASE SEED: JSON Seed -> PostgreSQL Database');
   console.log('========================================================================\n');
 
-  const connectionString =
-    process.env.DATABASE_URL ||
-    'postgresql://honey_admin:ChangeMeSecurePassword123!@localhost:5432/honey_prod?schema=public';
-
+  const connectionString = process.env.DATABASE_URL;
+  if (!connectionString) {
+    throw new Error('DATABASE_URL environment variable is required to run seed-db.mjs');
+  }
   const adapter = new PrismaPg({ connectionString });
   const prisma = new PrismaClient({ adapter });
 

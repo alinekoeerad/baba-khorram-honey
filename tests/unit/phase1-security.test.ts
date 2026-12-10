@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { buildInvoicePrintHtml, buildInvoiceWordHtml } from '@/lib/invoice-export';
 import { serializeJsonLd } from '@/lib/utils';
 import { validateEnv } from '@/lib/env';
@@ -6,6 +6,9 @@ import { isRateLimitLocked, recordLoginFailure, resetRateLimit } from '@/lib/rat
 import { LocalDiskStorage } from '@/server/storage/storage-provider';
 import { GET as serveUploadGet } from '@/app/uploads/[...path]/route';
 import { NextRequest } from 'next/server';
+import { getCurrentAdminSession } from '@/server/auth/require-admin';
+import { adminLoginAction } from '@/server/actions/auth-actions';
+import { db } from '@/server/db/client';
 
 describe('Phase 1 Security Hardening', () => {
   it('escapes HTML payloads in print and Word invoice exports', () => {
@@ -101,5 +104,58 @@ describe('Phase 1 Security Hardening', () => {
       params: Promise.resolve({ path: ['..', 'secret.webp'] }),
     });
     expect(dotdotRes.status).toBe(403);
+  });
+
+  it('expires admin session after 2 hours of inactivity (idle timeout)', async () => {
+    vi.restoreAllMocks();
+    const staleDate = new Date(Date.now() - 2 * 60 * 60 * 1000 - 10_000);
+    const deleteSpy = vi.spyOn(db.session, 'delete').mockResolvedValue({} as any);
+    vi.spyOn(db.session, 'findUnique').mockResolvedValueOnce({
+      id: 'sess_stale',
+      userId: 'u_admin',
+      token: 'tok_stale',
+      expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
+      createdAt: staleDate,
+      updatedAt: staleDate,
+      user: {
+        id: 'u_admin',
+        email: 'admin@honey.ir',
+        role: 'ADMIN',
+        isActive: true,
+      },
+    } as any);
+
+    const res = await getCurrentAdminSession('tok_stale');
+    expect(res).toBeNull();
+    expect(deleteSpy).toHaveBeenCalledWith({ where: { token: 'tok_stale' } });
+  });
+
+  it('locks login by email key even if IP changes across attempts', async () => {
+    vi.restoreAllMocks();
+    const email = 'brute-target@honey.ir';
+    resetRateLimit(`login:email:${email}`);
+    resetRateLimit(`login:127.0.0.1:${email}`);
+    resetRateLimit('login:ip:127.0.0.1');
+
+    const findUserSpy = vi.spyOn(db.user, 'findUnique').mockResolvedValue(null);
+    vi.spyOn(db.auditLog, 'create').mockResolvedValue({} as any);
+
+    for (let i = 0; i < 4; i++) {
+      const attempt = await adminLoginAction({ email, password: 'wrong-password' });
+      expect(attempt.success).toBe(false);
+    }
+
+    expect(isRateLimitLocked(`login:email:${email}`).locked).toBe(true);
+
+    // Simulate a fresh IP key: email lock must still block before querying DB
+    resetRateLimit(`login:127.0.0.1:${email}`);
+    findUserSpy.mockClear();
+    const blocked = await adminLoginAction({ email, password: 'wrong-password' });
+    expect(blocked.success).toBe(false);
+    expect(findUserSpy).not.toHaveBeenCalled();
+
+    resetRateLimit(`login:email:${email}`);
+    resetRateLimit(`login:127.0.0.1:${email}`);
+    resetRateLimit('login:ip:127.0.0.1');
   });
 });

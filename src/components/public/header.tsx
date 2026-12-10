@@ -278,7 +278,6 @@ export function Header({
               width={160}
               height={160}
               decoding="async"
-              fetchPriority="high"
               className="h-10 w-10 xl:h-11 xl:w-11 2xl:h-12 2xl:w-12 object-contain shrink-0 group-hover:scale-105 transition-transform"
             />
 

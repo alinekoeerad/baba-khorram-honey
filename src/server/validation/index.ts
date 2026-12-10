@@ -160,3 +160,22 @@ export const recipeInputSchema = z.object({
 });
 
 export type RecipeInput = z.infer<typeof recipeInputSchema>;
+
+/**
+ * Filters a `.partial()` Zod parse result to only keys explicitly provided in rawInput,
+ * preventing `.default(...)` fields from overwriting omitted columns on partial updates.
+ */
+export function pickProvidedKeys<T extends Record<string, any>>(
+  parsed: T,
+  raw: unknown
+): Partial<T> {
+  if (!raw || typeof raw !== 'object') return {};
+  const rawObj = raw as Record<string, unknown>;
+  const out: Partial<T> = {};
+  for (const key of Object.keys(parsed) as Array<keyof T>) {
+    if (Object.prototype.hasOwnProperty.call(rawObj, key) && rawObj[key as string] !== undefined) {
+      out[key] = parsed[key];
+    }
+  }
+  return out;
+}

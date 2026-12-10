@@ -1,5 +1,3 @@
-'use client';
-
 /**
  * Contact View Component (Phase 10 Tasks 3-5)
  *

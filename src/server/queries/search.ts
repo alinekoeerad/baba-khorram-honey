@@ -55,15 +55,8 @@ export async function searchGlobal({
 
   const buildTermCondition = (term: string) => {
     const persianTerm = toPersianDigits(term);
-    const orList: any[] = [
-      { searchText: { contains: term } },
-      { nameFa: { contains: queryText } },
-      { nameFa: { contains: term } },
-      { nameOriginal: { contains: queryText, mode: 'insensitive' } },
-      { nameOriginal: { contains: term, mode: 'insensitive' } },
-    ];
+    const orList: any[] = [{ searchText: { contains: term } }];
     if (persianTerm !== term) {
-      orList.push({ nameFa: { contains: persianTerm } });
       orList.push({ searchText: { contains: persianTerm } });
     }
     return { OR: orList };

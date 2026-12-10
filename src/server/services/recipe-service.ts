@@ -212,31 +212,63 @@ export class RecipeService {
       categoryNames,
     });
 
-    const createData = normalizePrismaCreateData(
-      {
-        ...validated,
+    const created = await db.recipe.create({
+      data: {
+        nameFa: validated.nameFa,
+        nameOriginal: validated.nameOriginal || null,
+        slug: validated.slug,
+        country: validated.country || null,
+        servingTypes: validated.servingTypes,
+        yieldText: validated.yieldText || null,
+        shortDescription: validated.shortDescription || null,
+        longDescription: validated.longDescription || null,
+        status: validated.status,
+        isFeatured: validated.isFeatured,
+        cardTheme: validated.cardTheme,
+        sortOrder: validated.sortOrder,
+        mainImageId: validated.mainImageId || null,
         focalPoint: validated.focalPoint || 'center',
         searchText,
+        ingredients:
+          validated.ingredients.length > 0
+            ? {
+                create: validated.ingredients.map((ing, idx) => ({
+                  name: ing.name,
+                  quantityText: ing.quantityText ?? null,
+                  unit: ing.unit ?? null,
+                  equivalentText: ing.equivalentText ?? null,
+                  isOptional: ing.isOptional ?? false,
+                  note: ing.note ?? null,
+                  sortOrder: ing.sortOrder ?? idx,
+                })),
+              }
+            : undefined,
+        steps:
+          validated.steps.length > 0
+            ? {
+                create: validated.steps.map((st, idx) => ({
+                  text: st.text,
+                  sortOrder: st.sortOrder ?? idx,
+                })),
+              }
+            : undefined,
+        categories:
+          validated.categoryIds.length > 0
+            ? { create: validated.categoryIds.map((categoryId) => ({ categoryId })) }
+            : undefined,
       },
-      RECIPE_PRISMA_OPTIONS
-    );
-
-    const created = await db.recipe.create({
-      data: createData as any,
-      include: { categories: true, ingredients: true, steps: true, mainImage: true },
+      include: { categories: true, mainImage: true, ingredients: true, steps: true },
     });
 
     if (validated.galleryAssetIds && validated.galleryAssetIds.length > 0) {
       try {
-        for (let i = 0; i < validated.galleryAssetIds.length; i++) {
-          await db.recipeGalleryItem.create({
-            data: {
-              recipeId: created.id,
-              assetId: validated.galleryAssetIds[i],
-              sortOrder: i,
-            },
-          });
-        }
+        await db.recipeGalleryItem.createMany({
+          data: validated.galleryAssetIds.map((assetId, sortOrder) => ({
+            recipeId: created.id,
+            assetId,
+            sortOrder,
+          })),
+        });
       } catch (err) {
         console.error('Failed to create recipe gallery items:', err);
       }
@@ -372,9 +404,9 @@ export class RecipeService {
       }
     }
 
-    const updateData = normalizePrismaUpdateData(
-      {
-        ...validatedPartial,
+    const updated = await db.recipe.update({
+      where: { id },
+      data: {
         nameFa,
         nameOriginal,
         slug: newSlug,
@@ -383,39 +415,63 @@ export class RecipeService {
         yieldText,
         shortDescription,
         longDescription,
-        status: validatedPartial.status ?? existing.status,
-        isFeatured: validatedPartial.isFeatured ?? existing.isFeatured,
-        cardTheme: validatedPartial.cardTheme ?? existing.cardTheme,
-        sortOrder: validatedPartial.sortOrder ?? existing.sortOrder,
-        ingredients: validatedPartial.ingredients !== undefined ? validatedPartial.ingredients : undefined,
-        steps: validatedPartial.steps !== undefined ? validatedPartial.steps : undefined,
-        categoryIds: validatedPartial.categoryIds !== undefined ? validatedPartial.categoryIds : undefined,
-        mainImageId: validatedPartial.mainImageId !== undefined ? validatedPartial.mainImageId : existing.mainImageId,
-        focalPoint: validatedPartial.focalPoint !== undefined ? validatedPartial.focalPoint : ((existing as any).focalPoint || 'center'),
+        status: rawInput.status ?? existing.status,
+        isFeatured: rawInput.isFeatured ?? existing.isFeatured,
+        cardTheme: rawInput.cardTheme ?? existing.cardTheme,
+        sortOrder: rawInput.sortOrder ?? existing.sortOrder,
+        mainImageId: rawInput.mainImageId !== undefined ? rawInput.mainImageId : existing.mainImageId,
+        focalPoint: rawInput.focalPoint !== undefined ? rawInput.focalPoint : (existing.focalPoint || 'center'),
         searchText,
+        ...(rawInput.ingredients !== undefined
+          ? {
+              ingredients: {
+                deleteMany: {},
+                create: ingredients.map((ing: any, idx: number) => ({
+                  name: ing.name,
+                  quantityText: ing.quantityText ?? null,
+                  unit: ing.unit ?? null,
+                  equivalentText: ing.equivalentText ?? null,
+                  isOptional: ing.isOptional ?? false,
+                  note: ing.note ?? null,
+                  sortOrder: ing.sortOrder ?? idx,
+                })),
+              },
+            }
+          : {}),
+        ...(rawInput.steps !== undefined
+          ? {
+              steps: {
+                deleteMany: {},
+                create: steps.map((st: any, idx: number) => ({
+                  text: typeof st === 'string' ? st : st.text,
+                  sortOrder: typeof st === 'string' ? idx : (st.sortOrder ?? idx),
+                })),
+              },
+            }
+          : {}),
+        ...(rawInput.categoryIds !== undefined
+          ? {
+              categories: {
+                deleteMany: {},
+                create: rawInput.categoryIds.map((categoryId) => ({ categoryId })),
+              },
+            }
+          : {}),
       },
-      RECIPE_PRISMA_OPTIONS
-    );
-
-    const updated = await db.recipe.update({
-      where: { id },
-      data: updateData as any,
-      include: { categories: true, ingredients: true, steps: true, mainImage: true },
+      include: { categories: true, mainImage: true, ingredients: true, steps: true },
     });
 
     if (rawInput.galleryAssetIds !== undefined) {
       try {
         await db.recipeGalleryItem.deleteMany({ where: { recipeId: id } });
         if (Array.isArray(rawInput.galleryAssetIds) && rawInput.galleryAssetIds.length > 0) {
-          for (let i = 0; i < rawInput.galleryAssetIds.length; i++) {
-            await db.recipeGalleryItem.create({
-              data: {
-                recipeId: id,
-                assetId: rawInput.galleryAssetIds[i],
-                sortOrder: i,
-              },
-            });
-          }
+          await db.recipeGalleryItem.createMany({
+            data: rawInput.galleryAssetIds.map((assetId, sortOrder) => ({
+              recipeId: id,
+              assetId,
+              sortOrder,
+            })),
+          });
         }
       } catch (err) {
         console.error('Failed to update recipe gallery items:', err);
@@ -444,16 +500,30 @@ export class RecipeService {
       include: { ingredients: true, steps: true, categories: true },
     });
 
-    const allRecipes = await db.recipe.findMany();
-    const existingSlugs = allRecipes.map((r: any) => r.slug);
+    const allRecipes = await db.recipe.findMany({
+      where: { slug: { startsWith: `${source.slug}-copy` } },
+      select: { slug: true },
+    });
+    const existingSlugs = allRecipes.map((r) => r.slug);
     const newSlug = resolveSlugCollision(`${source.slug}-copy`, new Set(existingSlugs));
 
-    const sourceCategoryIds = Array.isArray((source as any).categoryIds)
-      ? (source as any).categoryIds
-      : (source.categories || []).map((c: any) => c.categoryId);
+    const sourceIngredients = (source.ingredients || []).map((ing: any, idx: number) => ({
+      name: ing.name,
+      quantityText: ing.quantityText ?? null,
+      unit: ing.unit ?? null,
+      equivalentText: ing.equivalentText ?? null,
+      isOptional: ing.isOptional ?? false,
+      note: ing.note ?? null,
+      sortOrder: ing.sortOrder ?? idx,
+    }));
+    const sourceSteps = (source.steps || []).map((st: any, idx: number) => ({
+      text: typeof st === 'string' ? st : st.text,
+      sortOrder: typeof st === 'string' ? idx : (st.sortOrder ?? idx),
+    }));
+    const sourceCategoryIds = (source.categories || []).map((c: any) => c.categoryId ?? c.id).filter(Boolean);
 
-    const duplicateData = normalizePrismaCreateData(
-      {
+    const duplicated = await db.recipe.create({
+      data: {
         nameFa: `${source.nameFa} (کپی)`,
         nameOriginal: source.nameOriginal,
         slug: newSlug,
@@ -466,18 +536,17 @@ export class RecipeService {
         isFeatured: false,
         cardTheme: source.cardTheme || 'AUTO',
         sortOrder: source.sortOrder ?? 0,
-        ingredients: source.ingredients || [],
-        steps: source.steps || [],
-        categoryIds: sourceCategoryIds,
         mainImageId: source.mainImageId,
-        focalPoint: (source as any).focalPoint || 'center',
-        searchText: source.searchText || '',
+        focalPoint: source.focalPoint || 'center',
+        searchText: source.searchText,
+        ingredients: sourceIngredients.length > 0 ? { create: sourceIngredients } : undefined,
+        steps: sourceSteps.length > 0 ? { create: sourceSteps } : undefined,
+        categories:
+          sourceCategoryIds.length > 0
+            ? { create: sourceCategoryIds.map((categoryId: string) => ({ categoryId })) }
+            : undefined,
       },
-      RECIPE_PRISMA_OPTIONS
-    );
-
-    const duplicated = await db.recipe.create({
-      data: duplicateData as any,
+      include: { categories: true, mainImage: true, ingredients: true, steps: true },
     });
 
     RecipeService.revalidateAllRecipePaths(duplicated.slug, duplicated.id);

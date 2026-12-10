@@ -17,10 +17,18 @@ import { ArtisanHeritageShowcase } from '@/components/public/artisan-heritage-sh
 import { HoneyFinder } from '@/components/public/honey-finder';
 import { TestimonialsSection } from '@/components/public/testimonials-section';
 import { FaqSection } from '@/components/public/faq-section';
+import { FAQ_ENTRIES } from '@/content/faq-data';
 import { resolveControlledLink } from '@/server/validation/homepage-schemas';
 import { SafeImg } from '@/components/ui/safe-img';
 import { DEFAULT_PRODUCT_IMAGE } from '@/lib/media-url';
 import Link from 'next/link';
+
+const DEFAULT_HOME_FAQS = FAQ_ENTRIES.filter((entry) => entry.featuredOnHome).map((entry) => ({
+  id: entry.id,
+  question: entry.question,
+  answer: entry.shortAnswer,
+  categoryLabel: entry.categoryLabel,
+}));
 
 interface DynamicSectionRendererProps {
   section: HomepageSectionViewModel;
@@ -217,6 +225,9 @@ export function DynamicSectionRenderer({
                 <img
                   src={images[0]?.url || '/images/blog-honey.jpg'}
                   alt={images[0]?.alt || title}
+                  loading="lazy"
+                  width={420}
+                  height={420}
                   className="w-full h-auto object-contain drop-shadow-2xl z-10"
                 />
               </div>
@@ -416,9 +427,13 @@ export function DynamicSectionRenderer({
 
   // 10. FAQ_SECTION (faq-default)
   if (type === 'FAQ_SECTION' || template === 'faq-default') {
+    const faqItems =
+      Array.isArray((content as any)?.items) && (content as any).items.length > 0
+        ? (content as any).items
+        : DEFAULT_HOME_FAQS;
     return (
       <div id={`section-${section.id}`}>
-        <FaqSection {...(content as any)} />
+        <FaqSection {...(content as any)} items={faqItems} totalCount={FAQ_ENTRIES.length} />
       </div>
     );
   }

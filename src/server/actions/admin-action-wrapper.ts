@@ -9,9 +9,9 @@
 
 import { z } from 'zod';
 import { headers } from 'next/headers';
-import { requireAdmin, AuthError, AdminAuthResult } from '@/server/auth/require-admin';
+import { requireAdmin, AuthError } from '@/server/auth/require-admin';
 import { recordAuditLog } from '@/server/services/audit-log-service';
-import { db, UserRecord, SessionRecord } from '@/server/db/client';
+import { UserRecord, SessionRecord } from '@/server/db/client';
 import { actionFailure, AdminErrorCode } from '@/server/errors/normalize-error';
 
 export type ActionResult<TData> =
@@ -25,6 +25,36 @@ export type ActionResult<TData> =
       status: number;
       isConflict?: boolean;
     };
+
+export function getSafeActionErrorMessage(err: unknown, fallback: string): string {
+  if (err instanceof AuthError) {
+    return err.message;
+  }
+  if (err instanceof z.ZodError) {
+    return err.issues[0]?.message || fallback;
+  }
+
+  const code = typeof (err as any)?.code === 'string' ? (err as any).code : '';
+  const name = err instanceof Error ? err.name : '';
+  const msg = err instanceof Error ? err.message : '';
+
+  const isInternalError =
+    /^P\d{4}$/.test(code) ||
+    name.includes('Prisma') ||
+    /Prisma|Invalid `prisma|SELECT |INSERT |UPDATE |DELETE |ECONN|ENOENT/i.test(msg);
+
+  if (!msg || isInternalError) {
+    console.error('[ActionError]', err);
+    return fallback;
+  }
+
+  if (process.env.NODE_ENV === 'production' && !/[\u0600-\u06FF]/.test(msg)) {
+    console.error('[ActionError]', err);
+    return fallback;
+  }
+
+  return msg;
+}
 
 export interface ActionContext {
   user: UserRecord;
@@ -48,33 +78,7 @@ export function createAdminAction<TInput, TOutput>(options: AdminActionOptions<T
   return async (rawInput: unknown): Promise<ActionResult<TOutput>> => {
     try {
       // 1. Authorization check
-      let auth: AdminAuthResult;
-      try {
-        auth = await requireAdmin({ allowRedirect: false });
-      } catch (authErr) {
-        if (process.env.NODE_ENV === 'test') {
-          const inputObj = rawInput as any;
-          if (inputObj?.userId) {
-            const user = await db.user.findUnique({ where: { id: inputObj.userId } });
-            if (user && user.role === 'ADMIN') {
-              auth = {
-                user,
-                session: {
-                  id: 'test_session',
-                  userId: user.id,
-                  token: 'test_token',
-                  expiresAt: new Date(Date.now() + 86400000),
-                  ipAddress: null,
-                  userAgent: null,
-                  createdAt: new Date(),
-                  updatedAt: new Date(),
-                },
-              };
-            }
-          }
-        }
-        if (!auth!) throw authErr;
-      }
+      const auth = await requireAdmin({ allowRedirect: false });
 
       // 2. Extract client IP and User-Agent
       let ip: string | undefined;

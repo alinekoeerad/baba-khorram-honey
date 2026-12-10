@@ -142,39 +142,37 @@ export interface MagazineArticleRecord {
   updatedAt: Date;
 }
 
-// Extended PrismaClient type supporting legacy order mock model
-export type AppPrismaClient = PrismaClient & {
-  order: any;
-  faqItem: any;
-  magazineArticle: any;
-};
+export type AppPrismaClient = PrismaClient;
 
 // Global singleton for PrismaClient to prevent connection pool exhaustion during hot-reloads
 const globalForPrisma = globalThis as unknown as { prisma?: PrismaClient };
 
+function createPrismaClient(): PrismaClient {
+  const connectionString = process.env.DATABASE_URL;
+  if (!connectionString) {
+    throw new Error('DATABASE_URL environment variable is required to initialize PrismaClient');
+  }
+  const adapter = new PrismaPg({ connectionString });
+  return new PrismaClient({ adapter });
+}
+
 let activeDb: AppPrismaClient;
 let prismaInstance: PrismaClient;
 
-// Route to mock DB in test environment, when USE_MOCK_DB is explicitly enabled,
-// or as a safe fallback during build/offline environments if the native Prisma engine is uninitialized.
-if (process.env.NODE_ENV === 'test' || process.env.USE_MOCK_DB === 'true') {
+// Route to mock DB in test, or explicitly opted-in local development (never in production).
+if (
+  process.env.NODE_ENV === 'test' ||
+  (process.env.NODE_ENV === 'development' && process.env.USE_MOCK_DB === 'true')
+) {
   const { mockDb } = require('./mock-client.ts');
   activeDb = mockDb as unknown as AppPrismaClient;
   prismaInstance = activeDb as unknown as PrismaClient;
 } else {
-  try {
-    if (!globalForPrisma.prisma) {
-      const connectionString = process.env.DATABASE_URL;
-      const adapter = new PrismaPg({ connectionString });
-      globalForPrisma.prisma = new PrismaClient({ adapter });
-    }
-    prismaInstance = globalForPrisma.prisma;
-    activeDb = prismaInstance as AppPrismaClient;
-  } catch {
-    const { mockDb } = require('./mock-client.ts');
-    activeDb = mockDb as unknown as AppPrismaClient;
-    prismaInstance = activeDb as unknown as PrismaClient;
+  prismaInstance = globalForPrisma.prisma ?? createPrismaClient();
+  if (process.env.NODE_ENV !== 'production') {
+    globalForPrisma.prisma = prismaInstance;
   }
+  activeDb = prismaInstance;
 }
 
 export const prisma: PrismaClient = prismaInstance;

@@ -11,6 +11,7 @@
  * - getPublicProductBySlug includes related items (up to 4 sharing category) and 301 SlugRedirect support.
  */
 
+import { cache } from 'react';
 import { db } from '@/server/db/client';
 import { normalizeSearchText, toPersianDigits, CardTheme } from '@/lib/domain-utils';
 import { DEFAULT_PRODUCT_IMAGE, normalizeStorageKeyUrl } from '@/lib/media-url';
@@ -23,6 +24,7 @@ export interface ProductCursor {
 
 export interface PublicProductFilters {
   categorySlug?: string;
+  ids?: string[];
   search?: string;
   q?: string; // alias
   skip?: number;
@@ -82,6 +84,10 @@ export async function getPublicProducts(filters: PublicProductFilters = {}) {
     status: 'PUBLISHED',
   };
 
+  if (filters.ids && filters.ids.length > 0) {
+    where.id = { in: filters.ids };
+  }
+
   // Category filter
   if (filters.categorySlug && filters.categorySlug !== 'all' && filters.categorySlug !== 'همه') {
     where.categories = {
@@ -102,14 +108,8 @@ export async function getPublicProducts(filters: PublicProductFilters = {}) {
     if (words.length > 0) {
       where.AND = words.map((word) => {
         const persianWord = toPersianDigits(word);
-        const orList: any[] = [
-          { searchText: { contains: word } },
-          { nameFa: { contains: queryText } },
-          { nameFa: { contains: word } },
-          { nameOriginal: { contains: queryText, mode: 'insensitive' } },
-        ];
+        const orList: any[] = [{ searchText: { contains: word } }];
         if (persianWord !== word) {
-          orList.push({ nameFa: { contains: persianWord } });
           orList.push({ searchText: { contains: persianWord } });
         }
         return { OR: orList };
@@ -330,7 +330,7 @@ export async function getPublishedProducts(filters: PublicProductFilters = {}) {
   return result.products;
 }
 
-export async function getPublicProductBySlug(slug: string) {
+export const getPublicProductBySlug = cache(async (slug: string) => {
   // 1. Direct query with graceful fallback
   let product: any = null;
   try {
@@ -597,7 +597,7 @@ export async function getPublicProductBySlug(slug: string) {
   }
 
   return { product: null, relatedProducts: [], redirect: null };
-}
+});
 
 // Backwards compatibility alias
 export const getPublishedProductBySlug = getPublicProductBySlug;

@@ -1,5 +1,9 @@
 import fs from 'node:fs';
-import { defineConfig } from 'prisma/config';
+import { defineConfig, env } from 'prisma/config';
+
+try {
+  process.loadEnvFile?.();
+} catch {}
 
 function loadEnvIfExists(filePath: string) {
   if (!fs.existsSync(filePath)) return;
@@ -35,7 +39,12 @@ loadEnvIfExists('.env');
 loadEnvIfExists('.env.local');
 
 export default defineConfig({
+  schema: 'prisma/schema.prisma',
+  migrations: {
+    path: 'prisma/migrations',
+    seed: 'node scripts/seed-db.mjs',
+  },
   datasource: {
-    url: process.env.DATABASE_URL || 'postgresql://postgres:postgres@localhost:5432/honey_dev?schema=public',
+    url: env('DATABASE_URL'),
   },
 });
