@@ -10,7 +10,7 @@ import { getPublicCategories } from '@/server/queries/categories';
 import { ShellLayout } from '@/components/public/shell-layout';
 import { Footer } from '@/components/public/footer';
 
-export const revalidate = 3600; // 1 hour default ISR, actively revalidated on admin mutation
+export const dynamic = 'force-dynamic';
 
 export default async function PublicLayout({
   children,

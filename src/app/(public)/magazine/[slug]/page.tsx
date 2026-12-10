@@ -8,6 +8,9 @@ import { serializeJsonLd } from '@/lib/utils';
 export const revalidate = 3600;
 
 export async function generateStaticParams() {
+  if (process.env.NEXT_PHASE === 'phase-production-build') {
+    return [];
+  }
   return MAGAZINE_ARTICLES.map((article) => ({ slug: article.slug }));
 }
 
