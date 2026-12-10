@@ -23,6 +23,8 @@ import { usePathname } from 'next/navigation';
 import {
   X,
   Home,
+  BookOpen,
+  HelpCircle,
   ShoppingBag,
   UtensilsCrossed,
   Phone,
@@ -134,7 +136,19 @@ export function HamburgerDrawer({
       href: '/recipes',
       label: 'دستورها و دسرها',
       icon: UtensilsCrossed,
-      description: 'ترکیبات، نوشیدنی‌ها و دسرهای خوش‌طعم',
+      description: 'ترکیبات، نوشیدنی‌ها، صبحانه‌ها و دسرهای عسلی',
+    },
+    {
+      href: '/magazine',
+      label: 'مجله علمی',
+      icon: BookOpen,
+      description: 'رویال ژل، گرده گل، بره‌موم، رس بستن و طبع‌شناسی',
+    },
+    {
+      href: '/faq',
+      label: 'سوالات متداول',
+      icon: HelpCircle,
+      description: 'تشخیص عسل اصل، طبع عسل و علت تفاوت طعم و غلظت',
     },
     {
       href: '/contact',
@@ -229,10 +243,10 @@ export function HamburgerDrawer({
                     <Icon className="w-5 h-5" />
                   </div>
                   <div className="flex flex-col min-w-0">
-                    <span className="font-black text-base sm:text-lg tracking-tight">
+                    <span className="font-black text-base sm:text-lg leading-snug">
                       {item.label}
                     </span>
-                    <span className="text-xs text-[#5C5248] group-hover:text-[#2B2017] truncate font-bold mt-0.5">
+                    <span className="text-xs text-[#5C5248] group-hover:text-[#2B2017] truncate font-bold mt-0.5 leading-normal">
                       {item.description}
                     </span>
                   </div>
@@ -259,7 +273,7 @@ export function HamburgerDrawer({
                   <Search className="w-5 h-5" />
                 </div>
                 <div className="flex flex-col min-w-0">
-                  <span className="font-black text-base sm:text-lg tracking-tight">
+                  <span className="font-black text-base sm:text-lg leading-snug">
                     جستجو در سایت
                   </span>
                   <span className="text-xs text-[#5C5248] font-bold mt-0.5">

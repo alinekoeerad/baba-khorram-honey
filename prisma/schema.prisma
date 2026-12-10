@@ -465,6 +465,10 @@ model SiteSettings {
   cartNotice     String   @default("قیمت و هزینه‌ی ارسال پس از تأیید اعلام می‌شود.")
   orderIntroText String?
   orderOutroText String?
+  baleBotToken   String?
+  baleChatId     String?
+  eitaaBotToken  String?
+  eitaaChatId    String?
   isPlaceholder  Boolean  @default(true)
   updatedAt      DateTime @updatedAt
 
@@ -609,4 +613,65 @@ model Feedback {
   updatedAt    DateTime       @updatedAt
 
   @@map("feedbacks")
+}
+
+// ---------------------------------------------------------------
+// FAQ Items (CMS)
+// ---------------------------------------------------------------
+
+model FaqItem {
+  id                  String   @id @default(cuid())
+  anchorId            String   @unique
+  question            String
+  answer              String
+  category            String
+  categoryLabel       String?
+  sortOrder           Int      @default(0)
+  isPublished         Boolean  @default(true)
+  featuredInNav       Boolean  @default(false)
+  featuredOnHome      Boolean  @default(false)
+  relatedArticleSlug  String?
+  relatedArticleLabel String?
+  extraData           Json?
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  @@index([category])
+  @@index([sortOrder])
+  @@map("faq_items")
+}
+
+// ---------------------------------------------------------------
+// Magazine Articles (CMS)
+// ---------------------------------------------------------------
+
+model MagazineArticle {
+  id                  String     @id @default(cuid())
+  slug                String     @unique
+  title               String
+  shortTitle          String?
+  subtitle            String?
+  excerpt             String
+  coverImage          String?
+  category            String
+  categoryLabel       String?
+  badge               String?
+  theme               CardTheme  @default(AUTO)
+  readTime            String?
+  readTimeMinutes     Int?       @default(5)
+  status              ItemStatus @default(PUBLISHED)
+  sortOrder           Int        @default(0)
+  featuredInNav       Boolean    @default(false)
+  navOrder            Int        @default(0)
+  sections            Json?
+  seoTitle            String?
+  seoDescription      String?
+  publishedAt         DateTime?  @default(now())
+  createdAt           DateTime   @default(now())
+  updatedAt           DateTime   @updatedAt
+
+  @@index([category])
+  @@index([status])
+  @@index([sortOrder])
+  @@map("magazine_articles")
 }

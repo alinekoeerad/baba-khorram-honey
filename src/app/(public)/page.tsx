@@ -10,6 +10,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { PillButton } from '@/components/ui/pill-button';
+import { serializeJsonLd } from '@/lib/utils';
 import { WoodBackground } from '@/components/ui/wood-background';
 import { WoodGroup } from '@/components/ui/wood-group';
 import { Container } from '@/components/ui/container';
@@ -77,8 +78,50 @@ export default async function HomePage() {
     dbRecipes = [];
   }
 
-  const displayProducts = dbProducts;
-  const displayRecipes = dbRecipes;
+  // Ensure CARD_CAROUSEL sections using SELECTED items beyond the first 12 are hydrated
+  const selectedIds = new Set<string>();
+  for (const sec of dbSections) {
+    if (
+      sec?.type === 'CARD_CAROUSEL' &&
+      sec?.content?.source === 'SELECTED' &&
+      Array.isArray(sec?.content?.selectedItems)
+    ) {
+      for (const id of sec.content.selectedItems) {
+        if (typeof id === 'string' && id) selectedIds.add(id);
+      }
+    }
+  }
+
+  let displayProducts = dbProducts;
+  let displayRecipes = dbRecipes;
+
+  if (selectedIds.size > 0) {
+    const existingProductIds = new Set(dbProducts.map((p: any) => p.id));
+    const existingRecipeIds = new Set(dbRecipes.map((r: any) => r.id));
+    const missingIds = Array.from(selectedIds).filter(
+      (id) => !existingProductIds.has(id) && !existingRecipeIds.has(id)
+    );
+
+    if (missingIds.length > 0) {
+      try {
+        const missingSet = new Set(missingIds);
+        const [allProdsRes, allRecsRes] = await Promise.all([
+          getPublicProducts({ take: 200 }),
+          getPublicRecipes({ take: 200 }),
+        ]);
+        const extraProducts = (allProdsRes.products || []).filter((p: any) => missingSet.has(p.id));
+        const extraRecipes = (allRecsRes.recipes || []).filter((r: any) => missingSet.has(r.id));
+        if (extraProducts.length > 0) {
+          displayProducts = [...dbProducts, ...extraProducts];
+        }
+        if (extraRecipes.length > 0) {
+          displayRecipes = [...dbRecipes, ...extraRecipes];
+        }
+      } catch {
+        // Non-blocking fallback
+      }
+    }
+  }
 
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://babakhorram.com';
   const jsonLd = {
@@ -90,7 +133,7 @@ export default async function HomePage() {
         name: 'عسل باباخُرم',
         url: siteUrl,
         logo: `${siteUrl}/images/footer-logo.webp`,
-        description: 'تولید و عرضه مستقیم انواع عسل طبیعی و ارگانیک با برگه آزمایش ساکارز',
+        description: 'تولید و عرضه مستقیم انواع عسل طبیعی، خام و ارگانیک از دل کوهستان',
         address: {
           '@type': 'PostalAddress',
           addressCountry: 'IR',
@@ -134,7 +177,7 @@ export default async function HomePage() {
       <div className="flex flex-col w-full overflow-hidden">
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+          dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
         />
         {groupedSections.map((group, gIdx) => {
           if (group.isWood) {
@@ -170,7 +213,7 @@ export default async function HomePage() {
     <div className="flex flex-col w-full overflow-hidden">
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
       />
       {/* 1. Hero Section (Slideshow with Blur-Fade & Ken Burns Zoom, NO buttons, NO dots) */}
       <HeroSlider />
@@ -183,7 +226,7 @@ export default async function HomePage() {
             <div className="lg:col-span-7 space-y-5 sm:space-y-6 text-right">
               <h2
                 id="beekeeping-heading"
-                className="text-2xl sm:text-4xl lg:text-5xl font-black text-[#2E6930] leading-tight tracking-tight"
+                className="text-2xl sm:text-4xl lg:text-5xl font-black text-[#2E6930] leading-snug sm:leading-normal"
               >
                 تجلیل از صنعت زنبورداری
               </h2>
@@ -256,7 +299,7 @@ export default async function HomePage() {
               </div>
               <h2
                 id="versatility-heading"
-                className="text-2xl sm:text-4xl lg:text-6xl font-black text-[#C86A00] leading-tight sm:leading-none"
+                className="text-2xl sm:text-4xl lg:text-6xl font-black text-[#C86A00] leading-snug sm:leading-normal"
               >
                 هر کاری برمی‌آید
               </h2>
@@ -316,7 +359,7 @@ export default async function HomePage() {
                 </div>
                 <h2
                   id="blog-heading"
-                  className="text-2xl sm:text-4xl lg:text-5xl font-black text-[#2B2017] leading-tight drop-shadow-xs"
+                  className="text-2xl sm:text-4xl lg:text-5xl font-black text-[#2B2017] leading-snug sm:leading-normal drop-shadow-xs"
                 >
                   ماه ملی عسل (HONEY MONTH)
                 </h2>

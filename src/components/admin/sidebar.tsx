@@ -16,6 +16,8 @@ import {
   BookOpen,
   FolderTree,
   Sliders,
+  HelpCircle,
+  Newspaper,
   Settings,
   Users,
   Shield,
@@ -25,9 +27,7 @@ import {
 } from 'lucide-react';
 import { toPersianDigits } from '@/lib/domain-utils';
 import { uiStringsFa } from '@/content/ui-strings.fa';
-
-import { getAdminFeedbacksAction } from '@/server/actions/feedback-actions';
-import { getAdminOrdersAction } from '@/server/actions/order-actions';
+import { useAdminBadges } from '@/components/admin/admin-badge-context';
 import { adminLogoutAction } from '@/server/actions/auth-actions';
 
 interface NavItem {
@@ -44,6 +44,8 @@ const BASE_NAV_ITEMS: NavItem[] = [
   { href: '/admin/recipes', label: 'دستورهای مصرف', icon: BookOpen },
   { href: '/admin/categories', label: 'دسته‌بندی‌ها', icon: FolderTree },
   { href: '/admin/homepage', label: 'سکشن‌های صفحه اصلی', icon: Sliders },
+  { href: '/admin/magazine', label: 'مجله علمی', icon: Newspaper },
+  { href: '/admin/faq', label: 'سوالات متداول (FAQ)', icon: HelpCircle },
   { href: '/admin/feedbacks', label: 'انتقادات و پیشنهادات', icon: MessageSquareHeart },
   { href: '/admin/settings', label: 'تنظیمات و ارتباطات', icon: Settings },
   { href: '/admin/users', label: 'مدیران سامانه', icon: Users },
@@ -52,8 +54,7 @@ const BASE_NAV_ITEMS: NavItem[] = [
 
 export function AdminSidebar({ onClose }: { onClose?: () => void }) {
   const pathname = usePathname();
-  const [unreadCount, setUnreadCount] = React.useState<number>(0);
-  const [newOrdersCount, setNewOrdersCount] = React.useState<number>(0);
+  const { newOrdersCount, unreadFeedbacksCount: unreadCount } = useAdminBadges();
   const [isLoggingOut, setIsLoggingOut] = React.useState(false);
 
   const handleLogout = async () => {
@@ -68,29 +69,6 @@ export function AdminSidebar({ onClose }: { onClose?: () => void }) {
     }
   };
 
-  React.useEffect(() => {
-    let mounted = true;
-    getAdminFeedbacksAction({ status: 'NEW' })
-      .then((res) => {
-        if (mounted && res.success && typeof res.unreadCount === 'number') {
-          setUnreadCount(res.unreadCount);
-        }
-      })
-      .catch(() => {});
-
-    getAdminOrdersAction({ status: 'NEW' })
-      .then((res) => {
-        if (mounted && res.success && res.counts?.new !== undefined) {
-          setNewOrdersCount(res.counts.new);
-        }
-      })
-      .catch(() => {});
-
-    return () => {
-      mounted = false;
-    };
-  }, [pathname]);
-
   return (
     <aside className="h-full flex flex-col bg-[#332115] text-[#E8E2D9] border-s border-black/20 select-none">
       {/* Brand Header */}
@@ -104,7 +82,7 @@ export function AdminSidebar({ onClose }: { onClose?: () => void }) {
           className="w-9 h-9 object-contain shrink-0 group-hover:scale-105 transition-transform"
         />
         <div className="flex flex-col">
-          <span className="font-black text-base text-white tracking-tight group-hover:text-[#FBBF24] transition-colors">عسل باباخُرم</span>
+          <span className="font-black text-base text-white group-hover:text-[#FBBF24] transition-colors leading-snug">عسل باباخُرم</span>
           <span className="text-[10px] text-[#FBBF24] font-medium tracking-wide">پنل مدیریت یکپارچه</span>
         </div>
       </Link>

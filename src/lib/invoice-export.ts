@@ -34,6 +34,16 @@ export interface InvoiceExportData {
   printMode?: 'BOTH' | 'LABEL_ONLY' | 'INVOICE_ONLY';
 }
 
+function escapeHtml(value: unknown): string {
+  if (value === null || value === undefined) return '';
+  return String(value)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 function formatToman(amount: number): string {
   if (isNaN(amount) || !isFinite(amount)) return '۰';
   const rounded = Math.round(amount);
@@ -46,23 +56,41 @@ function formatToman(amount: number): string {
  */
 export function buildInvoicePrintHtml(data: InvoiceExportData): string {
   const {
-    orderCode,
-    invoiceDate,
-    senderName,
-    senderPhone,
-    senderAddress,
-    senderPostalCode,
-    customerName,
-    customerMobile,
-    customerCity,
-    customerAddress,
-    customerPostalCode,
-    customerNotes,
-    lines,
+    orderCode: rawOrderCode,
+    invoiceDate: rawInvoiceDate,
+    senderName: rawSenderName,
+    senderPhone: rawSenderPhone,
+    senderAddress: rawSenderAddress,
+    senderPostalCode: rawSenderPostalCode,
+    customerName: rawCustomerName,
+    customerMobile: rawCustomerMobile,
+    customerCity: rawCustomerCity,
+    customerAddress: rawCustomerAddress,
+    customerPostalCode: rawCustomerPostalCode,
+    customerNotes: rawCustomerNotes,
+    lines: rawLines,
     shippingCost = 0,
     discount = 0,
     printMode = 'BOTH',
   } = data;
+
+  const orderCode = escapeHtml(rawOrderCode);
+  const invoiceDate = escapeHtml(rawInvoiceDate);
+  const senderName = escapeHtml(rawSenderName);
+  const senderPhone = escapeHtml(rawSenderPhone);
+  const senderAddress = escapeHtml(rawSenderAddress);
+  const senderPostalCode = escapeHtml(rawSenderPostalCode);
+  const customerName = escapeHtml(rawCustomerName);
+  const customerMobile = escapeHtml(rawCustomerMobile);
+  const customerCity = rawCustomerCity ? escapeHtml(rawCustomerCity) : null;
+  const customerAddress = rawCustomerAddress ? escapeHtml(rawCustomerAddress) : null;
+  const customerPostalCode = rawCustomerPostalCode ? escapeHtml(rawCustomerPostalCode) : null;
+  const customerNotes = rawCustomerNotes ? escapeHtml(rawCustomerNotes) : null;
+  const lines = rawLines.map((line) => ({
+    ...line,
+    productNameFa: escapeHtml(line.productNameFa),
+    optionLabel: escapeHtml(line.optionLabel),
+  }));
 
   const itemsTotal = lines.reduce((acc, curr) => acc + curr.qty * (curr.unitPrice || 0), 0);
   const grandTotal = Math.max(0, itemsTotal + shippingCost - discount);
@@ -297,7 +325,7 @@ export function buildInvoicePrintHtml(data: InvoiceExportData): string {
       <tr>
         <td style="width: 60%; text-align: right; vertical-align: top; font-size: 8.5pt; color: #5C5248; background-color: #FAF7F2;">
           <strong style="color: #2B2017; font-size: 9.5pt;">ضمانت اصالت و بازگشت کالا:</strong><br/>
-          تمامی محصولات عسل باباخُرم دارای ضمانت اصالت ۱۰۰٪ آزمایشگاهی و طبیعی می‌باشند.<br/>
+          تمامی محصولات عسل باباخُرم دارای ضمانت اصالت ۱۰۰٪ طبیعی و برداشت سنتی می‌باشند.<br/>
           در صورت هرگونه نارضایتی، مرسوله تا ۷ روز کاری پس از تحویل قابل عودت کامل می‌باشد.<br/>
           تلفن پشتیبانی: ${toPersianDigits(senderPhone)} | وب‌سایت: عسل طبیعی باباخُرم
         </td>
@@ -381,22 +409,40 @@ export function buildInvoicePrintHtml(data: InvoiceExportData): string {
  */
 export function buildInvoiceWordHtml(data: InvoiceExportData): string {
   const {
-    orderCode,
-    invoiceDate,
-    senderName,
-    senderPhone,
-    senderAddress,
-    senderPostalCode,
-    customerName,
-    customerMobile,
-    customerCity,
-    customerAddress,
-    customerPostalCode,
-    customerNotes,
-    lines,
+    orderCode: rawOrderCode,
+    invoiceDate: rawInvoiceDate,
+    senderName: rawSenderName,
+    senderPhone: rawSenderPhone,
+    senderAddress: rawSenderAddress,
+    senderPostalCode: rawSenderPostalCode,
+    customerName: rawCustomerName,
+    customerMobile: rawCustomerMobile,
+    customerCity: rawCustomerCity,
+    customerAddress: rawCustomerAddress,
+    customerPostalCode: rawCustomerPostalCode,
+    customerNotes: rawCustomerNotes,
+    lines: rawLines,
     shippingCost = 0,
     discount = 0,
   } = data;
+
+  const orderCode = escapeHtml(rawOrderCode);
+  const invoiceDate = escapeHtml(rawInvoiceDate);
+  const senderName = escapeHtml(rawSenderName);
+  const senderPhone = escapeHtml(rawSenderPhone);
+  const senderAddress = escapeHtml(rawSenderAddress);
+  const senderPostalCode = escapeHtml(rawSenderPostalCode);
+  const customerName = escapeHtml(rawCustomerName);
+  const customerMobile = escapeHtml(rawCustomerMobile);
+  const customerCity = rawCustomerCity ? escapeHtml(rawCustomerCity) : null;
+  const customerAddress = rawCustomerAddress ? escapeHtml(rawCustomerAddress) : null;
+  const customerPostalCode = rawCustomerPostalCode ? escapeHtml(rawCustomerPostalCode) : null;
+  const customerNotes = rawCustomerNotes ? escapeHtml(rawCustomerNotes) : null;
+  const lines = rawLines.map((line) => ({
+    ...line,
+    productNameFa: escapeHtml(line.productNameFa),
+    optionLabel: escapeHtml(line.optionLabel),
+  }));
 
   const itemsTotal = lines.reduce((acc, curr) => acc + curr.qty * (curr.unitPrice || 0), 0);
   const grandTotal = Math.max(0, itemsTotal + shippingCost - discount);
@@ -534,7 +580,7 @@ export function buildInvoiceWordHtml(data: InvoiceExportData): string {
     <tr>
       <td style="width:60%; border: 1px solid #2B2017; font-family: Tahoma, Vazirmatn, Arial, sans-serif; direction: rtl; text-align: right; vertical-align: top; font-size: 9pt; color: #5C5248; background-color: #FAF7F2;">
         <strong style="color: #2B2017; font-size: 10pt;">تضمین اصالت و بازگشت کالا:</strong><br/>
-        تمامی محصولات عسل باباخُرم دارای ضمانت اصالت ۱۰۰٪ آزمایشگاهی و طبیعی می‌باشند.<br/>
+        تمامی محصولات عسل باباخُرم دارای ضمانت اصالت ۱۰۰٪ طبیعی و برداشت سنتی می‌باشند.<br/>
         در صورت هرگونه نارضایتی، مرسوله ظرف مدت ۷ روز کاری قابل عودت کامل می‌باشد.<br/>
         پشتیبانی و سفارشات: ${toPersianDigits(senderPhone)} | وب‌سایت: عسل طبیعی باباخُرم
       </td>

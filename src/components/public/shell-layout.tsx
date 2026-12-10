@@ -7,19 +7,19 @@
 'use client';
 
 import React, { useState, useRef } from 'react';
-import { SiteSettingsData } from '@/server/services/settings-service';
-import { PublicChannelItem } from '@/server/queries/settings';
+import { PublicChannelItem, PublicSiteSettings } from '@/server/queries/settings';
 import { CategoryNavItem, HamburgerDrawer } from './hamburger-drawer';
 import { Header } from './header';
 import { SearchDrawer } from './search-drawer';
 import { Footer } from './footer';
 
 interface ShellLayoutProps {
-  settings: SiteSettingsData;
+  settings: PublicSiteSettings;
   contactBarChannels: PublicChannelItem[];
   footerChannels: PublicChannelItem[];
   productCategories: CategoryNavItem[];
   recipeCategories: CategoryNavItem[];
+  publishedProductSlugs?: string[];
   children: React.ReactNode;
 }
 
@@ -29,6 +29,7 @@ export function ShellLayout({
   footerChannels,
   productCategories,
   recipeCategories,
+  publishedProductSlugs,
   children,
 }: ShellLayoutProps) {
   const [isHamburgerOpen, setIsHamburgerOpen] = useState(false);
@@ -43,6 +44,7 @@ export function ShellLayout({
         cartEnabled={settings.cartEnabled}
         logo={settings.logo}
         channels={contactBarChannels}
+        publishedProductSlugs={publishedProductSlugs}
         onOpenSearch={() => setIsSearchOpen((prev) => !prev)}
         onOpenHamburger={() => setIsHamburgerOpen(true)}
         hamburgerButtonRef={hamburgerButtonRef}
@@ -71,7 +73,11 @@ export function ShellLayout({
       <main className="flex-1 w-full">{children}</main>
 
       {/* Authentic honey.com Footer */}
-      <Footer settings={settings} channels={footerChannels} />
+      <Footer
+        settings={settings}
+        channels={footerChannels}
+        publishedProductSlugs={publishedProductSlugs}
+      />
     </div>
   );
 }

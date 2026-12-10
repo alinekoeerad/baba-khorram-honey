@@ -13,6 +13,7 @@
 
 import React from 'react';
 import { db } from '@/server/db/client';
+import { serializeJsonLd } from '@/lib/utils';
 
 export const revalidate = 3600;
 
@@ -61,7 +62,7 @@ export async function generateMetadata({ params }: ProductPageProps): Promise<Me
   const description =
     product.shortDescription ||
     product.description ||
-    `خرید مستقیم و بررسی خواص ${product.nameFa} با تضمین اصالت و برگه آزمایشگاهی`;
+    `خرید مستقیم و بررسی خواص ${product.nameFa} با تضمین اصالت و خلوص ۱۰۰٪ طبیعی`;
 
   const mainImageUrl = product.mainImage
     ? `${siteUrl}/uploads/${product.mainImage.storageKey}`
@@ -129,7 +130,7 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
       />
       <ProductDetailView
         product={product}
