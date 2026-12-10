@@ -45,7 +45,7 @@ const nextConfig: NextConfig = {
   experimental: {
     agentUpgrade: 'security',
     serverActions: {
-      bodySizeLimit: '25mb',
+      bodySizeLimit: '12mb',
       allowedOrigins: isDev
         ? [...devOrigins, ...getAllowedOrigins()]
         : getAllowedOrigins(),

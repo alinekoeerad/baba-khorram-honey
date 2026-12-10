@@ -8,11 +8,14 @@
 import { requireAdmin } from '@/server/auth/require-admin';
 import { SettingsService, type SiteSettingsData, type ContactChannelData } from '@/server/services/settings-service';
 
+const BOT_TOKEN_REGEX = /^[A-Za-z0-9:_-]{10,200}$/;
+
 export async function updateSiteSettingsAction(input: Partial<SiteSettingsData>) {
   try {
     const { user } = await requireAdmin({ allowRedirect: false });
     const settings = await SettingsService.updateSettings(input, user.id);
-    return { success: true, data: settings };
+    const { baleBotToken: _b, eitaaBotToken: _e, ...safeSettings } = settings;
+    return { success: true, data: safeSettings };
   } catch (err: any) {
     return { success: false, error: err.message || 'خطا در ذخیره‌سازی تنظیمات.' };
   }
@@ -67,6 +70,9 @@ export async function testMessengerConnectionAction(data: {
       if (!token) {
         return { success: false, error: 'توکن ربات بله (Bale Bot Token) مشخص نشده است.' };
       }
+      if (!BOT_TOKEN_REGEX.test(token)) {
+        return { success: false, error: 'فرمت توکن ربات بله نامعتبر است.' };
+      }
       if (!chatId) {
         return { success: false, error: 'شناسه چت یا کانال مدیر در بله (Chat ID) مشخص نشده است.' };
       }
@@ -78,6 +84,7 @@ export async function testMessengerConnectionAction(data: {
           chat_id: chatId,
           text: '🍯 تست اتصال ربات عسل باباخُرم\nارتباط با وب‌سایت در وضعیت فعال قرار دارد.',
         }),
+        signal: AbortSignal.timeout(4000),
       });
 
       const resData = await res.json().catch(() => null);
@@ -101,6 +108,9 @@ export async function testMessengerConnectionAction(data: {
       if (!token) {
         return { success: false, error: 'توکن ربات ایتا (Eitaa Bot Token) مشخص نشده است.' };
       }
+      if (!BOT_TOKEN_REGEX.test(token)) {
+        return { success: false, error: 'فرمت توکن ربات ایتا نامعتبر است.' };
+      }
       if (!chatId) {
         return { success: false, error: 'شناسه چت مدیر در ایتا (Chat ID) مشخص نشده است.' };
       }
@@ -112,6 +122,7 @@ export async function testMessengerConnectionAction(data: {
           chat_id: chatId,
           text: '🍯 تست اتصال ربات عسل باباخُرم\nارتباط با وب‌سایت در وضعیت فعال قرار دارد.',
         }),
+        signal: AbortSignal.timeout(4000),
       });
 
       const resData = await res.json().catch(() => null);

@@ -9,9 +9,9 @@
 
 import { z } from 'zod';
 import { headers } from 'next/headers';
-import { requireAdmin, AuthError, AdminAuthResult } from '@/server/auth/require-admin';
+import { requireAdmin, AuthError } from '@/server/auth/require-admin';
 import { recordAuditLog } from '@/server/services/audit-log-service';
-import { db, UserRecord, SessionRecord } from '@/server/db/client';
+import { UserRecord, SessionRecord } from '@/server/db/client';
 
 export type ActionResult<TData> =
   | { success: true; data: TData }
@@ -39,33 +39,7 @@ export function createAdminAction<TInput, TOutput>(options: AdminActionOptions<T
   return async (rawInput: unknown): Promise<ActionResult<TOutput>> => {
     try {
       // 1. Authorization check
-      let auth: AdminAuthResult;
-      try {
-        auth = await requireAdmin({ allowRedirect: false });
-      } catch (authErr) {
-        if (process.env.NODE_ENV === 'test') {
-          const inputObj = rawInput as any;
-          if (inputObj?.userId) {
-            const user = await db.user.findUnique({ where: { id: inputObj.userId } });
-            if (user && user.role === 'ADMIN') {
-              auth = {
-                user,
-                session: {
-                  id: 'test_session',
-                  userId: user.id,
-                  token: 'test_token',
-                  expiresAt: new Date(Date.now() + 86400000),
-                  ipAddress: null,
-                  userAgent: null,
-                  createdAt: new Date(),
-                  updatedAt: new Date(),
-                },
-              };
-            }
-          }
-        }
-        if (!auth!) throw authErr;
-      }
+      const auth = await requireAdmin({ allowRedirect: false });
 
       // 2. Extract client IP and User-Agent
       let ip: string | undefined;

@@ -10,6 +10,8 @@
 
 import 'server-only';
 
+const BOT_TOKEN_REGEX = /^[A-Za-z0-9:_-]{10,200}$/;
+
 function createTimeoutSignal(timeoutMs: number): AbortSignal {
   if (typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function') {
     return AbortSignal.timeout(timeoutMs);
@@ -64,50 +66,65 @@ export async function notifyAdminOfOrder(
 
   // 1. Eitaa (via eitaayar.ir webhook)
   if (eitaaToken && eitaaChatId) {
-    tasks.push({
-      name: 'eitaa',
-      promise: fetch(`https://eitaayar.ir/api/${eitaaToken}/sendMessage`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          chat_id: eitaaChatId,
-          text: messageText,
+    if (!BOT_TOKEN_REGEX.test(eitaaToken)) {
+      result.services.eitaa = 'failed';
+      console.warn('[order-notifier] invalid eitaa bot token format');
+    } else {
+      tasks.push({
+        name: 'eitaa',
+        promise: fetch(`https://eitaayar.ir/api/${eitaaToken}/sendMessage`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            chat_id: eitaaChatId,
+            text: messageText,
+          }),
+          signal: createTimeoutSignal(4000),
         }),
-        signal: createTimeoutSignal(4000),
-      }),
-    });
+      });
+    }
   }
 
   // 2. Bale (via tapi.bale.ai Bot API)
   if (baleToken && baleChatId) {
-    tasks.push({
-      name: 'bale',
-      promise: fetch(`https://tapi.bale.ai/bot${baleToken}/sendMessage`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          chat_id: baleChatId,
-          text: messageText,
+    if (!BOT_TOKEN_REGEX.test(baleToken)) {
+      result.services.bale = 'failed';
+      console.warn('[order-notifier] invalid bale bot token format');
+    } else {
+      tasks.push({
+        name: 'bale',
+        promise: fetch(`https://tapi.bale.ai/bot${baleToken}/sendMessage`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            chat_id: baleChatId,
+            text: messageText,
+          }),
+          signal: createTimeoutSignal(4000),
         }),
-        signal: createTimeoutSignal(4000),
-      }),
-    });
+      });
+    }
   }
 
   // 3. Telegram (via api.telegram.org Bot API)
   if (telegramToken && telegramChatId) {
-    tasks.push({
-      name: 'telegram',
-      promise: fetch(`https://api.telegram.org/bot${telegramToken}/sendMessage`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          chat_id: telegramChatId,
-          text: messageText,
+    if (!BOT_TOKEN_REGEX.test(telegramToken)) {
+      result.services.telegram = 'failed';
+      console.warn('[order-notifier] invalid telegram bot token format');
+    } else {
+      tasks.push({
+        name: 'telegram',
+        promise: fetch(`https://api.telegram.org/bot${telegramToken}/sendMessage`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            chat_id: telegramChatId,
+            text: messageText,
+          }),
+          signal: createTimeoutSignal(4000),
         }),
-        signal: createTimeoutSignal(4000),
-      }),
-    });
+      });
+    }
   }
 
   if (tasks.length === 0) {

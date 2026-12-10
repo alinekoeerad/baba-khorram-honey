@@ -156,18 +156,23 @@ let prismaInstance: PrismaClient;
 
 // Route to mock DB in test environment, when USE_MOCK_DB is explicitly enabled,
 // or as a safe fallback during build/offline environments if the native Prisma engine is uninitialized.
-if (process.env.NODE_ENV === 'test' || process.env.USE_MOCK_DB === 'true') {
+const isProd = process.env.NODE_ENV === 'production';
+
+if (!isProd && (process.env.NODE_ENV === 'test' || process.env.USE_MOCK_DB === 'true')) {
   const { mockDb } = require('./mock-client.ts');
   activeDb = mockDb as unknown as AppPrismaClient;
   prismaInstance = activeDb as unknown as PrismaClient;
 } else {
   try {
     prismaInstance = globalForPrisma.prisma || new PrismaClient();
-    if (process.env.NODE_ENV !== 'production') {
+    if (!isProd) {
       globalForPrisma.prisma = prismaInstance;
     }
     activeDb = prismaInstance as AppPrismaClient;
-  } catch {
+  } catch (err) {
+    if (isProd) {
+      throw err;
+    }
     const { mockDb } = require('./mock-client.ts');
     activeDb = mockDb as unknown as AppPrismaClient;
     prismaInstance = activeDb as unknown as PrismaClient;
