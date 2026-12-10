@@ -88,17 +88,16 @@ export async function generateMetadata({
 export default async function RecipesPage({ searchParams }: RecipesPageProps) {
   const { category, serving = 'cold', q } = await searchParams;
 
-  // 1. Fetch categories for chips
-  const categories = await getPublicCategories('RECIPE');
+  const [categories, result] = await Promise.all([
+    getPublicCategories('RECIPE'),
+    getPublicRecipes({
+      categorySlug: category,
+      serving,
+      q,
+      take: 20,
+    }),
+  ]);
   const activeCategory = categories.find((c: any) => c.slug === category);
-
-  // 2. Fetch first 20 recipes matching filters (default serving: cold)
-  const result = await getPublicRecipes({
-    categorySlug: category,
-    serving,
-    q,
-    take: 20,
-  });
   const recipesList = result.items || (Array.isArray(result) ? result : []);
 
   const pageTitle = activeCategory ? activeCategory.name : 'دسرهای عسل باباخُرم';

@@ -210,8 +210,8 @@ export function RecipeCarousel({
                       alt={r.title}
                       width={360}
                       height={480}
-                      unoptimized={true}
-                      priority={idx < 4}
+                      sizes="(max-width: 640px) 224px, 256px"
+                      unoptimized={!imageSrc.startsWith('/images/')}
                       className={`w-full h-full object-cover ${objectPositionClass} transform-gpu transition-transform duration-500 ease-[cubic-bezier(0.25,1,0.5,1)] group-hover:scale-110 will-change-transform rounded-none`}
                     />
 

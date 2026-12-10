@@ -3,9 +3,10 @@
  * Strictly returns ACTIVE categories.
  */
 
+import { cache } from 'react';
 import { db } from '@/server/db/client';
 
-export async function getPublicCategories(type: 'PRODUCT' | 'RECIPE') {
+export const getPublicCategories = cache(async (type: 'PRODUCT' | 'RECIPE') => {
   return await db.category.findMany({
     where: {
       type,
@@ -13,7 +14,7 @@ export async function getPublicCategories(type: 'PRODUCT' | 'RECIPE') {
     },
     orderBy: { sortOrder: 'asc' },
   });
-}
+});
 
 // Alias for backwards compatibility
 export const getActiveCategoriesByType = getPublicCategories;

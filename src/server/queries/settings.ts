@@ -3,6 +3,7 @@
  * Reads cached settings and active contact channels for the public site shell.
  */
 
+import { cache } from 'react';
 import { SettingsService, SiteSettingsData, ContactChannelData } from '../services/settings-service';
 import { buildChannelUrl } from '@/lib/contact-channels';
 
@@ -102,16 +103,16 @@ export function toPublicSiteSettings(settings: SiteSettingsData): PublicSiteSett
   };
 }
 
-export async function getPublicSiteSettings(): Promise<PublicSiteSettings> {
+export const getPublicSiteSettings = cache(async (): Promise<PublicSiteSettings> => {
   const full = await SettingsService.getSettings();
   return toPublicSiteSettings(full);
-}
+});
 
-export async function getPublicContactChannels(): Promise<{
+export const getPublicContactChannels = cache(async (): Promise<{
   contactBarChannels: PublicChannelItem[];
   footerChannels: PublicChannelItem[];
   orderChannels: PublicChannelItem[];
-}> {
+}> => {
   const activeChannels = await SettingsService.getChannels({ onlyActive: true });
 
   const contactBarChannels = activeChannels
@@ -131,4 +132,4 @@ export async function getPublicContactChannels(): Promise<{
     footerChannels,
     orderChannels,
   };
-}
+});

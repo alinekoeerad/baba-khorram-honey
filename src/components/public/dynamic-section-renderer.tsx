@@ -100,11 +100,11 @@ export function DynamicSectionRenderer({
       <div className="lg:col-span-5 flex justify-center">
         {isCircle ? (
           <div className="w-56 h-56 sm:w-80 sm:h-80 lg:w-92 lg:h-92 rounded-full overflow-hidden border-4 sm:border-8 border-white shadow-2xl">
-            <img src={imageUrl} alt={imageAlt} className="w-full h-full object-cover object-center rounded-full" />
+            <img src={imageUrl} alt={imageAlt} loading="lazy" width={368} height={368} className="w-full h-full object-cover object-center rounded-full" />
           </div>
         ) : (
           <div className="w-full max-w-md lg:max-w-none overflow-hidden rounded-none shadow-md">
-            <img src={imageUrl} alt={imageAlt} className="w-full h-auto object-cover" />
+            <img src={imageUrl} alt={imageAlt} loading="lazy" width={600} height={400} className="w-full h-auto object-cover" />
           </div>
         )}
       </div>
@@ -214,6 +214,9 @@ export function DynamicSectionRenderer({
                 <img
                   src={images[0]?.url || '/images/blog-honey.jpg'}
                   alt={images[0]?.alt || title}
+                  loading="lazy"
+                  width={420}
+                  height={420}
                   className="w-full h-auto object-contain drop-shadow-2xl z-10"
                 />
               </div>
@@ -337,7 +340,7 @@ export function DynamicSectionRenderer({
                 <div className="space-y-3">
                   {it.image?.url && (
                     <div className="w-12 h-12 rounded-lg bg-stone-100 flex items-center justify-center p-2 mb-2">
-                      <img src={it.image.url} alt={it.image.alt || it.title} className="w-full h-full object-contain" />
+                      <img src={it.image.url} alt={it.image.alt || it.title} loading="lazy" width={48} height={48} className="w-full h-full object-contain" />
                     </div>
                   )}
                   <h3 className="font-black text-lg text-[#2B2017]">{it.title}</h3>

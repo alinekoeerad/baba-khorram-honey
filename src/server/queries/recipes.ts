@@ -15,6 +15,7 @@
  * - getPublicRecipeBySlug includes related items (up to 4 sharing category) and 301 SlugRedirect support.
  */
 
+import { cache } from 'react';
 import { db } from '@/server/db/client';
 import { normalizeSearchText, toPersianDigits, CardTheme, ServingTypeValue } from '@/lib/domain-utils';
 
@@ -25,6 +26,7 @@ export interface RecipeCursor {
 
 export interface PublicRecipeFilters {
   categorySlug?: string;
+  ids?: string[];
   serving?: 'cold' | 'hot' | string;
   servingType?: 'HOT' | 'COLD' | 'WARM';
   search?: string;
@@ -80,6 +82,10 @@ export async function getPublicRecipes(filters: PublicRecipeFilters = {}) {
   const where: any = {
     status: 'PUBLISHED',
   };
+
+  if (filters.ids && filters.ids.length > 0) {
+    where.id = { in: filters.ids };
+  }
 
   // Category filter
   if (filters.categorySlug && filters.categorySlug !== 'all' && filters.categorySlug !== 'همه') {
@@ -301,7 +307,7 @@ export async function getPublishedRecipes(filters: PublicRecipeFilters = {}) {
   return result.recipes;
 }
 
-export async function getPublicRecipeBySlug(slug: string) {
+export const getPublicRecipeBySlug = cache(async (slug: string) => {
   // 1. Direct query
   const recipe = await db.recipe.findUnique({
     where: { slug },
@@ -504,7 +510,7 @@ export async function getPublicRecipeBySlug(slug: string) {
   }
 
   return { recipe: null, relatedRecipes: [], redirect: null };
-}
+});
 
 // Backwards compatibility alias
 export const getPublishedRecipeBySlug = getPublicRecipeBySlug;

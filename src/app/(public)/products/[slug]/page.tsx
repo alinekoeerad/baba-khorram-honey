@@ -93,8 +93,10 @@ export async function generateMetadata({ params }: ProductPageProps): Promise<Me
 
 export default async function ProductDetailPage({ params }: ProductPageProps) {
   const { slug } = await params;
-  const { product, relatedProducts, redirect } = await getPublicProductBySlug(slug);
-  const settings = await getPublicSiteSettings();
+  const [{ product, relatedProducts, redirect }, settings] = await Promise.all([
+    getPublicProductBySlug(slug),
+    getPublicSiteSettings(),
+  ]);
 
   // 1. Handle 301 Permanent Redirect
   if (redirect) {

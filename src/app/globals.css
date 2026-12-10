@@ -1,13 +1,5 @@
 @import "tailwindcss";
 
-@font-face {
-  font-family: 'Vazirmatn';
-  src: url('/fonts/Vazirmatn[wght].woff2') format('woff2');
-  font-weight: 100 900;
-  font-style: normal;
-  font-display: swap;
-}
-
 @theme {
   --breakpoint-sm: 640px;
   --breakpoint-md: 768px; /* Brief Section 5: Tablet breakpoint */
@@ -15,7 +7,7 @@
   --breakpoint-xl: 1280px;
   --breakpoint-2xl: 1536px;
 
-  --font-sans: 'Vazirmatn', var(--font-vazirmatn), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-sans: var(--font-vazirmatn), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
 
   /* Brand Palette (Brief Section 5) */
   --color-honey: #F59E0B;

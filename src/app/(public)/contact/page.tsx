@@ -46,8 +46,10 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function ContactPage() {
-  const settings = await getPublicSiteSettings();
-  const rawChannels = await SettingsService.getChannels({ onlyActive: true });
+  const [settings, rawChannels] = await Promise.all([
+    getPublicSiteSettings(),
+    SettingsService.getChannels({ onlyActive: true }),
+  ]);
 
   const channels = rawChannels.map((ch) => ({
     ...ch,

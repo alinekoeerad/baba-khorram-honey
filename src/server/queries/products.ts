@@ -11,6 +11,7 @@
  * - getPublicProductBySlug includes related items (up to 4 sharing category) and 301 SlugRedirect support.
  */
 
+import { cache } from 'react';
 import { db } from '@/server/db/client';
 import { normalizeSearchText, toPersianDigits, CardTheme } from '@/lib/domain-utils';
 
@@ -21,6 +22,7 @@ export interface ProductCursor {
 
 export interface PublicProductFilters {
   categorySlug?: string;
+  ids?: string[];
   search?: string;
   q?: string; // alias
   skip?: number;
@@ -79,6 +81,10 @@ export async function getPublicProducts(filters: PublicProductFilters = {}) {
   const where: any = {
     status: 'PUBLISHED',
   };
+
+  if (filters.ids && filters.ids.length > 0) {
+    where.id = { in: filters.ids };
+  }
 
   // Category filter
   if (filters.categorySlug && filters.categorySlug !== 'all' && filters.categorySlug !== 'همه') {
@@ -275,7 +281,7 @@ export async function getPublishedProducts(filters: PublicProductFilters = {}) {
   return result.products;
 }
 
-export async function getPublicProductBySlug(slug: string) {
+export const getPublicProductBySlug = cache(async (slug: string) => {
   // 1. Direct query
   const product = await db.product.findUnique({
     where: { slug },
@@ -464,7 +470,7 @@ export async function getPublicProductBySlug(slug: string) {
   }
 
   return { product: null, relatedProducts: [], redirect: null };
-}
+});
 
 // Backwards compatibility alias
 export const getPublishedProductBySlug = getPublicProductBySlug;

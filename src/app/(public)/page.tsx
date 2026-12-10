@@ -54,32 +54,27 @@ function isSectionVisible(section: any, products: any[], recipes: any[]): boolea
 }
 
 export default async function HomePage() {
-  let dbSections: any[] = [];
-  let dbProducts: any[] = [];
-  let dbRecipes: any[] = [];
+  const [dbSections, productsRes, recipesRes] = await Promise.all([
+    getPublicHomepageSections().catch((err) => {
+      console.error('[HomePage] Failed to load homepage sections:', err);
+      return [] as any[];
+    }),
+    getPublicProducts({ take: 12 }).catch((err) => {
+      console.error('[HomePage] Failed to load products:', err);
+      return null;
+    }),
+    getPublicRecipes({ take: 12 }).catch((err) => {
+      console.error('[HomePage] Failed to load recipes:', err);
+      return null;
+    }),
+  ]);
 
-  try {
-    dbSections = await getPublicHomepageSections();
-  } catch (err) {
-    console.error('[HomePage] Failed to load homepage sections:', err);
-    dbSections = [];
-  }
-
-  try {
-    const productsRes = await getPublicProducts({ take: 12 });
-    dbProducts = productsRes.products || productsRes.items || (Array.isArray(productsRes) ? productsRes : []);
-  } catch (err) {
-    console.error('[HomePage] Failed to load products:', err);
-    dbProducts = [];
-  }
-
-  try {
-    const recipesRes = await getPublicRecipes({ take: 12 });
-    dbRecipes = recipesRes.recipes || recipesRes.items || (Array.isArray(recipesRes) ? recipesRes : []);
-  } catch (err) {
-    console.error('[HomePage] Failed to load recipes:', err);
-    dbRecipes = [];
-  }
+  const dbProducts: any[] = productsRes
+    ? productsRes.products || productsRes.items || (Array.isArray(productsRes) ? productsRes : [])
+    : [];
+  const dbRecipes: any[] = recipesRes
+    ? recipesRes.recipes || recipesRes.items || (Array.isArray(recipesRes) ? recipesRes : [])
+    : [];
 
   // Ensure CARD_CAROUSEL sections using SELECTED items beyond the first 12 are hydrated
   const selectedIds = new Set<string>();
@@ -107,13 +102,12 @@ export default async function HomePage() {
 
     if (missingIds.length > 0) {
       try {
-        const missingSet = new Set(missingIds);
         const [allProdsRes, allRecsRes] = await Promise.all([
-          getPublicProducts({ take: 200 }),
-          getPublicRecipes({ take: 200 }),
+          getPublicProducts({ ids: missingIds, take: missingIds.length }),
+          getPublicRecipes({ ids: missingIds, take: missingIds.length }),
         ]);
-        const extraProducts = (allProdsRes.products || []).filter((p: any) => missingSet.has(p.id));
-        const extraRecipes = (allRecsRes.recipes || []).filter((r: any) => missingSet.has(r.id));
+        const extraProducts = allProdsRes.products || [];
+        const extraRecipes = allRecsRes.recipes || [];
         if (extraProducts.length > 0) {
           displayProducts = [...dbProducts, ...extraProducts];
         }
