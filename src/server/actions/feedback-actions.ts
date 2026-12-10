@@ -11,7 +11,7 @@ import { headers } from 'next/headers';
 import { revalidatePath } from 'next/cache';
 import { db } from '@/server/db/client';
 import { requireAdmin } from '@/server/auth/require-admin';
-import { checkRateLimit } from '@/lib/rate-limit';
+import { checkRateLimit, getClientIpFromHeaders } from '@/lib/rate-limit';
 import { validateAndNormalizeIranianMobile, normalizeDigits } from '@/lib/domain-utils';
 import { recordAuditLog } from '@/server/services/audit-log-service';
 import {
@@ -49,7 +49,7 @@ export async function submitFeedbackAction(input: FeedbackSubmissionInput) {
   let ip = '127.0.0.1';
   try {
     const headersList = await headers();
-    ip = headersList.get('x-forwarded-for')?.split(',')[0].trim() || '127.0.0.1';
+    ip = getClientIpFromHeaders(headersList);
   } catch {}
 
   const rateLimitKey = `feedback:${ip}`;
@@ -166,7 +166,7 @@ export async function trackFeedbackAction(input: import('@/server/validation/fee
   let ip = '127.0.0.1';
   try {
     const headersList = await headers();
-    ip = headersList.get('x-forwarded-for')?.split(',')[0].trim() || '127.0.0.1';
+    ip = getClientIpFromHeaders(headersList);
   } catch {}
 
   const rateLimitKey = `feedback-track:${ip}`;

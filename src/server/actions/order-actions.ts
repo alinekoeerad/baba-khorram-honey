@@ -20,7 +20,7 @@ import { revalidatePath } from 'next/cache';
 import { db, OrderRecord } from '@/server/db/client';
 import { requireAdmin } from '@/server/auth/require-admin';
 import { recordAuditLog } from '@/server/services/audit-log-service';
-import { checkRateLimit } from '@/lib/rate-limit';
+import { checkRateLimit, getClientIpFromHeaders } from '@/lib/rate-limit';
 import { validateAndNormalizeIranianMobile, normalizeDigits, parseLocalizedInt } from '@/lib/domain-utils';
 import {
   generateOrderReferenceCode,
@@ -123,10 +123,7 @@ export async function buildOrderAction(
     let clientIp = '127.0.0.1';
     try {
       const headersList = await headers();
-      clientIp =
-        headersList.get('x-forwarded-for')?.split(',')[0].trim() ||
-        headersList.get('x-real-ip') ||
-        '127.0.0.1';
+      clientIp = getClientIpFromHeaders(headersList);
     } catch {
       // Request scope not available (e.g. test environment)
     }

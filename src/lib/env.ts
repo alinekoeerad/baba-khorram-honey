@@ -42,7 +42,7 @@ export const envSchema = z.object({
 
     BETTER_AUTH_SECRET: z
       .string()
-      .min(16, 'BETTER_AUTH_SECRET must be at least 16 characters')
+      .min(32, 'BETTER_AUTH_SECRET must be at least 32 characters')
       .default('development-better-auth-secret-key-32-chars-long!'),
 
     // Optional instant order notifications to admin messengers (Eitaa, Bale, Telegram)

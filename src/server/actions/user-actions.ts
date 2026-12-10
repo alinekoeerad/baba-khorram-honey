@@ -24,7 +24,7 @@ import { requireAdmin } from '@/server/auth/require-admin';
 const createAdminSchema = z.object({
   name: z.string().min(2, uiStringsFa.validation.nameRequired),
   email: z.string().email(uiStringsFa.validation.emailInvalid),
-  temporaryPassword: z.string().min(8, uiStringsFa.validation.passwordMinLength),
+  temporaryPassword: z.string().min(8, uiStringsFa.validation.passwordMinLength).max(128),
 });
 
 export const createAdminUserAction = createAdminAction({
@@ -145,7 +145,7 @@ export const toggleUserStatusAction = createAdminAction({
 
 const changePasswordSchema = z.object({
   userId: z.string().min(1),
-  newPassword: z.string().min(8, uiStringsFa.validation.passwordMinLength),
+  newPassword: z.string().min(8, uiStringsFa.validation.passwordMinLength).max(128),
 });
 
 export const changeUserPasswordAction = createAdminAction({

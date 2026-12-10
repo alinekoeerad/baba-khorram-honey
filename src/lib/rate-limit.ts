@@ -12,17 +12,40 @@ interface RateLimitRecord {
 }
 
 const memoryStore = new Map<string, RateLimitRecord>();
+const MAX_STORE_SIZE = 10_000;
+const ENTRY_TTL_MS = 60 * 60 * 1000;
+
+function pruneMemoryStore(now: number): void {
+  for (const [key, record] of memoryStore.entries()) {
+    const isLocked = Boolean(record.lockedUntil && record.lockedUntil > now);
+    if (!isLocked && now - record.lastAttemptAt > ENTRY_TTL_MS) {
+      memoryStore.delete(key);
+    }
+  }
+  while (memoryStore.size >= MAX_STORE_SIZE) {
+    const oldestKey = memoryStore.keys().next().value;
+    if (oldestKey === undefined) break;
+    memoryStore.delete(oldestKey);
+  }
+}
 
 // Periodic garbage collection for expired entries (every 10 minutes)
 if (typeof setInterval !== 'undefined') {
   setInterval(() => {
-    const now = Date.now();
-    for (const [key, record] of memoryStore.entries()) {
-      if (now - record.lastAttemptAt > 60 * 60 * 1000) {
-        memoryStore.delete(key);
-      }
-    }
+    pruneMemoryStore(Date.now());
   }, 10 * 60 * 1000).unref?.();
+}
+
+/**
+ * Extracts client IP preferring trusted reverse-proxy headers before X-Forwarded-For.
+ */
+export function getClientIpFromHeaders(headerList: { get(name: string): string | null }): string {
+  const cfIp = headerList.get('cf-connecting-ip')?.trim();
+  if (cfIp) return cfIp;
+  const realIp = headerList.get('x-real-ip')?.trim();
+  if (realIp) return realIp;
+  const forwarded = headerList.get('x-forwarded-for')?.split(',')[0]?.trim();
+  return forwarded || '127.0.0.1';
 }
 
 export interface RateLimitOptions {
@@ -59,6 +82,9 @@ export function checkRateLimit(key: string, options: RateLimitOptions): RateLimi
 
   // If entry doesn't exist or window expired
   if (!record || now - record.firstAttemptAt > options.windowMs) {
+    if (!record && memoryStore.size >= MAX_STORE_SIZE) {
+      pruneMemoryStore(now);
+    }
     memoryStore.set(key, {
       attempts: 1,
       firstAttemptAt: now,
@@ -110,7 +136,10 @@ export function recordLoginFailure(key: string): { attempts: number; retryAfterS
   const now = Date.now();
   let record = memoryStore.get(key);
 
-  if (!record || now - record.lastAttemptAt > 60 * 60 * 1000) {
+  if (!record || now - record.lastAttemptAt > ENTRY_TTL_MS) {
+    if (!record && memoryStore.size >= MAX_STORE_SIZE) {
+      pruneMemoryStore(now);
+    }
     record = {
       attempts: 1,
       firstAttemptAt: now,

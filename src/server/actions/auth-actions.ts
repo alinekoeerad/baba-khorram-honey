@@ -8,28 +8,55 @@
 'use server';
 
 import crypto from 'crypto';
+import { z } from 'zod';
 import { cookies, headers } from 'next/headers';
 import { db } from '@/server/db/client';
-import { verifyPassword } from '@/server/auth/password';
+import { hashPassword, verifyPassword } from '@/server/auth/password';
 import {
   checkRateLimit,
   isRateLimitLocked,
   recordLoginFailure,
   resetRateLimit,
   getGenericAuthError,
+  getClientIpFromHeaders,
 } from '@/lib/rate-limit';
 import { recordAuditLog } from '@/server/services/audit-log-service';
 import { normalizeDigits } from '@/lib/domain-utils';
 
+const adminLoginSchema = z.object({
+  email: z.string().trim().min(1).max(254).email(),
+  password: z.string().min(1).max(128),
+});
+
+let dummyHashPromise: Promise<string> | null = null;
+function getDummyHash(): Promise<string> {
+  if (!dummyHashPromise) {
+    dummyHashPromise = hashPassword('__dummy_timing_guard_secret__');
+  }
+  return dummyHashPromise;
+}
+
 export async function adminLoginAction(data: { email: string; password: string }) {
-  const { email, password } = data;
-  const normalizedEmail = normalizeDigits((email || '').trim().toLowerCase());
+  const normalizedEmail = normalizeDigits((data?.email || '').trim().toLowerCase());
+  const parsed = adminLoginSchema.safeParse({
+    email: normalizedEmail,
+    password: data?.password,
+  });
+
+  if (!parsed.success) {
+    return {
+      success: false,
+      error: getGenericAuthError(),
+    };
+  }
+
+  const { password } = parsed.data;
 
   let ip = '127.0.0.1';
   let userAgent = '';
   try {
     const headerList = await headers();
-    ip = headerList.get('x-forwarded-for')?.split(',')[0].trim() || '127.0.0.1';
+    ip = getClientIpFromHeaders(headerList);
     userAgent = headerList.get('user-agent') || '';
   } catch {}
 
@@ -47,12 +74,14 @@ export async function adminLoginAction(data: { email: string; password: string }
   }
 
   const rateLimitKey = `login:${ip}:${normalizedEmail}`;
-  const lockCheck = isRateLimitLocked(rateLimitKey);
+  const emailRateLimitKey = `login:email:${normalizedEmail}`;
+  const ipEmailLock = isRateLimitLocked(rateLimitKey);
+  const emailLock = isRateLimitLocked(emailRateLimitKey);
 
-  if (lockCheck.locked) {
+  if (ipEmailLock.locked || emailLock.locked) {
     return {
       success: false,
-      error: getGenericAuthError(lockCheck.retryAfterSec),
+      error: getGenericAuthError(Math.max(ipEmailLock.retryAfterSec, emailLock.retryAfterSec)),
     };
   }
 
@@ -61,7 +90,9 @@ export async function adminLoginAction(data: { email: string; password: string }
   });
 
   if (!user || !user.isActive || user.role !== 'ADMIN') {
-    const { retryAfterSec } = recordLoginFailure(rateLimitKey);
+    await verifyPassword(password, await getDummyHash());
+    const r1 = recordLoginFailure(rateLimitKey);
+    const r2 = recordLoginFailure(emailRateLimitKey);
     await recordAuditLog({
       action: 'LOGIN_FAILURE',
       entityType: 'User',
@@ -71,7 +102,7 @@ export async function adminLoginAction(data: { email: string; password: string }
     });
     return {
       success: false,
-      error: getGenericAuthError(retryAfterSec),
+      error: getGenericAuthError(Math.max(r1.retryAfterSec, r2.retryAfterSec)),
     };
   }
 
@@ -80,16 +111,19 @@ export async function adminLoginAction(data: { email: string; password: string }
   });
 
   if (!account || !account.password) {
-    const { retryAfterSec } = recordLoginFailure(rateLimitKey);
+    await verifyPassword(password, await getDummyHash());
+    const r1 = recordLoginFailure(rateLimitKey);
+    const r2 = recordLoginFailure(emailRateLimitKey);
     return {
       success: false,
-      error: getGenericAuthError(retryAfterSec),
+      error: getGenericAuthError(Math.max(r1.retryAfterSec, r2.retryAfterSec)),
     };
   }
 
   const isValidPassword = await verifyPassword(password, account.password);
   if (!isValidPassword) {
-    const { retryAfterSec } = recordLoginFailure(rateLimitKey);
+    const r1 = recordLoginFailure(rateLimitKey);
+    const r2 = recordLoginFailure(emailRateLimitKey);
     await recordAuditLog({
       userId: user.id,
       action: 'LOGIN_FAILURE',
@@ -101,12 +135,13 @@ export async function adminLoginAction(data: { email: string; password: string }
     });
     return {
       success: false,
-      error: getGenericAuthError(retryAfterSec),
+      error: getGenericAuthError(Math.max(r1.retryAfterSec, r2.retryAfterSec)),
     };
   }
 
   // Credentials valid: reset rate limiters
   resetRateLimit(rateLimitKey);
+  resetRateLimit(emailRateLimitKey);
   resetRateLimit(ipRateLimitKey);
 
   const sessionToken = crypto.randomBytes(32).toString('hex');
@@ -121,6 +156,11 @@ export async function adminLoginAction(data: { email: string; password: string }
       userAgent,
     },
   });
+
+  await db.user.update({
+    where: { id: user.id },
+    data: { lastLoginAt: new Date() },
+  }).catch(() => {});
 
   // Set HttpOnly, SameSite=Lax cookies (both keys for absolute compatibility)
   const cookieStore = await cookies();
