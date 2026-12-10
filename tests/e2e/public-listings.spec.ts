@@ -40,6 +40,7 @@ test.describe('Public Products Listing (/products)', () => {
 
   test('searches products using Persian text with Arabic-letter variants (ي/ی, ك/ک)', async ({ page }) => {
     await page.goto('/products');
+    await page.waitForLoadState('networkidle');
 
     const searchInput = page.locator('input[placeholder*="جستجو در محصولات"]');
     // Type with Arabic letter variants
@@ -70,23 +71,23 @@ test.describe('Public Products Listing (/products)', () => {
 
     const loadMoreButton = page.getByRole('button', { name: 'نمایش بیشتر' });
     if (await loadMoreButton.isVisible()) {
-      const initialCardsCount = await page.locator('a[href^="/products/"]').count();
+      const initialCardsCount = await page.locator('main a[href^="/products/"]').count();
       await loadMoreButton.click();
-      await page.waitForTimeout(1000);
 
-      const newCardsCount = await page.locator('a[href^="/products/"]').count();
-      expect(newCardsCount).toBeGreaterThan(initialCardsCount);
+      await expect
+        .poll(async () => await page.locator('main a[href^="/products/"]').count(), { timeout: 10000 })
+        .toBeGreaterThan(initialCardsCount);
     }
   });
 });
 
 test.describe('Public Recipes Listing (/recipes)', () => {
   test('renders recipes page with default "سرد" serving toggle and centered label', async ({ page }) => {
-    await page.goto('/recipes');
+    await page.goto('/recipes?category=drinks');
 
     // Default toggle is "سرد"
-    const coldButton = page.getByRole('button', { name: 'سرد', exact: true });
-    const hotButton = page.getByRole('button', { name: 'گرم', exact: true });
+    const coldButton = page.getByRole('button', { name: /سرو سرد/ });
+    const hotButton = page.getByRole('button', { name: /سرو گرم/ });
 
     await expect(coldButton).toBeVisible();
     await expect(hotButton).toBeVisible();
@@ -94,15 +95,15 @@ test.describe('Public Recipes Listing (/recipes)', () => {
     // Cold button is bolder and selected by default
     await expect(coldButton).toHaveClass(/font-black/);
 
-    // Centered divider label shows "سرو سرد"
-    const dividerLabel = page.getByText('سرو سرد');
+    // Centered divider label shows "سرو سرد (نوشیدنی و دسر خنک)"
+    const dividerLabel = page.getByText('سرو سرد (نوشیدنی و دسر خنک)', { exact: true });
     await expect(dividerLabel).toBeVisible();
   });
 
   test('toggles to "گرم" and updates URL and divider label', async ({ page }) => {
-    await page.goto('/recipes');
+    await page.goto('/recipes?category=drinks');
 
-    const hotButton = page.getByRole('button', { name: 'گرم', exact: true });
+    const hotButton = page.getByRole('button', { name: /سرو گرم/ });
     await hotButton.click();
 
     // Verify URL parameter ?serving=hot
@@ -111,8 +112,8 @@ test.describe('Public Recipes Listing (/recipes)', () => {
     // Hot button is now bolder
     await expect(hotButton).toHaveClass(/font-black/);
 
-    // Divider label shows "سرو گرم"
-    const hotDividerLabel = page.getByText('سرو گرم');
+    // Divider label shows "سرو گرم (دمنوش و چای مقوی)"
+    const hotDividerLabel = page.getByText('سرو گرم (دمنوش و چای مقوی)', { exact: true });
     await expect(hotDividerLabel).toBeVisible();
   });
 
@@ -150,7 +151,7 @@ test.describe('Detail Pages (/products/[slug] & /recipes/[slug])', () => {
     // Benefits heading "خواص" if present
     const benefitsHeading = page.getByText('خواص و فواید درمانی');
     if (await benefitsHeading.isVisible()) {
-      const bullets = page.locator('li:has-text("🔸"), li:has-text("🔹")');
+      const bullets = benefitsHeading.locator('..').locator('ul li');
       expect(await bullets.count()).toBeGreaterThan(0);
     }
   });
@@ -193,14 +194,11 @@ test.describe('Mobile Layout Viewport (375px)', () => {
   test('renders 1 item per row with horizontal cards on mobile', async ({ page }) => {
     await page.goto('/products');
 
-    // Verify mobile layout container is visible
-    const mobileContainer = page.locator('.md\\:hidden');
-    await expect(mobileContainer).toBeVisible();
-
     // Verify cards are rendered in mobile view
-    const mobileCards = mobileContainer.locator('a[href^="/products/"]');
+    const mobileCards = page.locator('a[href^="/products/"]:visible');
     const count = await mobileCards.count();
     expect(count).toBeGreaterThan(0);
+    await expect(mobileCards.first()).toBeVisible();
 
     // Capture visual screenshot
     await page.screenshot({ path: 'tests/e2e/screenshots/products-mobile-375px.png', fullPage: false });
@@ -209,8 +207,9 @@ test.describe('Mobile Layout Viewport (375px)', () => {
   test('renders mobile recipes page with horizontal cards', async ({ page }) => {
     await page.goto('/recipes');
 
-    const mobileContainer = page.locator('.md\\:hidden');
-    await expect(mobileContainer).toBeVisible();
+    const mobileCards = page.locator('a[href^="/recipes/"]:visible');
+    expect(await mobileCards.count()).toBeGreaterThan(0);
+    await expect(mobileCards.first()).toBeVisible();
 
     await page.screenshot({ path: 'tests/e2e/screenshots/recipes-mobile-375px.png', fullPage: false });
   });

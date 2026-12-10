@@ -47,13 +47,19 @@ test.describe('Admin Content Management CRUD Suite', () => {
     await page.fill('input[type="email"]', 'admin@honey.ir');
     await page.fill('input[type="password"]', 'NewAdminSecret123');
     await page.click('button[type="submit"]');
+    await expect(page).toHaveURL('/admin');
 
     await page.goto('/admin/products/new');
     await expect(page.locator('h1')).toContainText('محصول جدید');
 
     // Fill names
-    await page.fill('input[placeholder*="عسل زعفران"]', 'عسل بهاره سبلان');
-    await page.fill('input[placeholder="SAFFRON"]', 'SABALAN SPRING');
+    const unique = Date.now();
+    await page.fill('input[placeholder*="عسل زعفران"]', `عسل بهاره سبلان ${unique}`);
+    await page.fill('input[placeholder="SAFFRON"]', `SABALAN SPRING ${unique}`);
+    await page.getByLabel('انواع عسل').check();
+
+    // Switch to weights/options tab
+    await page.getByRole('tab', { name: /وزن‌ها، خواص/ }).click();
 
     // Add order options
     await page.fill('input[placeholder*="گزینه جدید"]', 'شیشه ۵۰۰ گرمی');
@@ -63,10 +69,10 @@ test.describe('Admin Content Management CRUD Suite', () => {
     await page.click('button:has-text("افزودن گزینه سفارش")');
 
     // Save product
-    await page.click('button[type="submit"]:has-text("ذخیره")');
+    await page.getByRole('button', { name: 'ذخیره تغییرات' }).first().click();
 
     // Check notification or landing on edit page
-    await expect(page.locator('h1')).toContainText('ویرایش محصول');
+    await expect(page.locator('h1')).toContainText('ویرایش محصول', { timeout: 10000 });
   });
 
   test('admin can create and edit a recipe with ingredients and steps', async ({ page }) => {
@@ -74,12 +80,18 @@ test.describe('Admin Content Management CRUD Suite', () => {
     await page.fill('input[type="email"]', 'admin@honey.ir');
     await page.fill('input[type="password"]', 'NewAdminSecret123');
     await page.click('button[type="submit"]');
+    await expect(page).toHaveURL('/admin');
 
     await page.goto('/admin/recipes/new');
     await expect(page.locator('h1')).toContainText('دستور جدید');
 
-    await page.fill('input[placeholder*="شربت آمالاکی"]', 'شربت زعفرانی خنک');
-    await page.fill('input[placeholder*="Amalaki"]', 'Iced Saffron Drink');
+    const unique = Date.now();
+    await page.fill('input[placeholder*="شربت آمالاکی"]', `شربت زعفرانی خنک ${unique}`);
+    await page.fill('input[placeholder*="Amalaki"]', `Iced Saffron Drink ${unique}`);
+    await page.getByLabel('نوشیدنی').check();
+
+    // Switch to ingredients/steps tab
+    await page.getByRole('tab', { name: /مواد اولیه و مراحل/ }).click();
 
     // Add ingredient
     await page.click('button:has-text("افزودن ماده اولیه")');
@@ -90,8 +102,8 @@ test.describe('Admin Content Management CRUD Suite', () => {
     await page.fill('textarea[placeholder*="شرح مرحله"]', 'عسل را در آب ولرم حل کرده و زعفران را بیفزایید.');
 
     // Save recipe
-    await page.click('button[type="submit"]:has-text("ذخیره")');
+    await page.getByRole('button', { name: 'ذخیره تغییرات' }).first().click();
 
-    await expect(page.locator('h1')).toContainText('ویرایش دستور');
+    await expect(page.locator('h1')).toContainText('ویرایش دستور', { timeout: 10000 });
   });
 });

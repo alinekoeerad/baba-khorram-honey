@@ -5,7 +5,7 @@ test.describe('Global Search Drawer and Results Page (Phase 10 Task 1/2)', () =>
     await page.goto('/');
 
     // Click search trigger in header
-    const searchButton = page.locator('button[aria-label="جستجوی محصولات و مقالات"]');
+    const searchButton = page.locator('button[aria-label="جستجوی محصولات و مقالات"]:visible').first();
     await searchButton.click();
 
     // Drawer should open and auto-focus
@@ -27,14 +27,17 @@ test.describe('Global Search Drawer and Results Page (Phase 10 Task 1/2)', () =>
   test('navigates search drawer via keyboard (Escape, ArrowDown, Enter)', async ({ page }) => {
     await page.goto('/');
 
-    const searchButton = page.locator('button[aria-label="جستجوی محصولات و مقالات"]');
+    const searchButton = page.locator('button[aria-label="جستجوی محصولات و مقالات"]:visible').first();
     await searchButton.click();
 
     const searchDrawer = page.locator('[role="search"]');
     await expect(searchDrawer).toBeVisible();
 
+    const searchInput = searchDrawer.locator('input[type="search"]');
+    await expect(searchInput).toBeFocused();
+
     // Test Escape key closes drawer
-    await page.keyboard.press('Escape');
+    await searchInput.press('Escape');
     await expect(searchDrawer).not.toBeVisible();
   });
 
