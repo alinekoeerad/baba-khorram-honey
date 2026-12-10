@@ -373,10 +373,15 @@ export class SettingsService {
     const updated = await db.contactChannel.update({
       where: { id },
       data: {
-        ...data,
         type,
         value: validation.normalizedValue,
         acceptsOrders,
+        ...(data.label !== undefined ? { label: data.label?.trim() || null } : {}),
+        ...(data.isActive !== undefined ? { isActive: data.isActive } : {}),
+        ...(data.sortOrder !== undefined ? { sortOrder: data.sortOrder } : {}),
+        ...(data.showInContactBar !== undefined ? { showInContactBar: data.showInContactBar } : {}),
+        ...(data.showInFooter !== undefined ? { showInFooter: data.showInFooter } : {}),
+        ...(data.showInContactPage !== undefined ? { showInContactPage: data.showInContactPage } : {}),
       },
     });
 

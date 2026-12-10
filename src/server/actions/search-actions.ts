@@ -4,9 +4,12 @@
  * Server Actions for Global Search (Phase 10 Task 1)
  */
 
+import { z } from 'zod';
 import { headers } from 'next/headers';
-import { checkRateLimit } from '@/lib/rate-limit';
+import { checkRateLimit, getClientIpFromHeaders } from '@/lib/rate-limit';
 import { searchGlobal, GlobalSearchResult } from '@/server/queries/search';
+
+const SearchQuerySchema = z.string().trim().max(100);
 
 export interface SearchActionResult extends Partial<GlobalSearchResult> {
   success: boolean;
@@ -18,10 +21,7 @@ export async function searchGlobalAction(rawQuery: string): Promise<SearchAction
     let clientIp = '127.0.0.1';
     try {
       const headersList = await headers();
-      clientIp =
-        headersList.get('x-forwarded-for')?.split(',')[0].trim() ||
-        headersList.get('x-real-ip') ||
-        '127.0.0.1';
+      clientIp = getClientIpFromHeaders(headersList);
     } catch {
       // Request scope not available (e.g. test environment)
     }
@@ -38,7 +38,15 @@ export async function searchGlobalAction(rawQuery: string): Promise<SearchAction
       };
     }
 
-    const trimmed = (rawQuery || '').trim();
+    const parsedQuery = SearchQuerySchema.safeParse(rawQuery ?? '');
+    if (!parsedQuery.success) {
+      return {
+        success: false,
+        error: 'عبارت جستجو بیش از حد طولانی است.',
+      };
+    }
+
+    const trimmed = parsedQuery.data;
     if (trimmed.length < 2) {
       return {
         success: true,

@@ -277,8 +277,12 @@ export async function buildOrderAction(
           line.optionId === `${line.productId}_500g`;
 
         if (isAllowedDefaultOption) {
-          const prod = await db.product.findUnique({ where: { id: line.productId } });
-          if (prod && prod.status === 'PUBLISHED' && prod.isAvailable) {
+          const prod = await db.product.findUnique({
+            where: { id: line.productId },
+            include: { options: true },
+          });
+          const hasDbOptions = Array.isArray(prod?.options) && prod.options.length > 0;
+          if (!hasDbOptions && prod && prod.status === 'PUBLISHED' && prod.isAvailable) {
             const label = line.optionId.includes('500g')
               ? 'نیم کیلوگرم (ظرف شیشه‌ای)'
               : 'یک کیلوگرم (ظرف شیشه‌ای)';
@@ -525,11 +529,24 @@ export async function buildOrderAction(
   }
 }
 
+const AdminOrdersFilterSchema = z
+  .object({
+    status: z.enum(['ALL', 'NEW', 'CONTACTED', 'SHIPPED', 'CANCELLED']).optional(),
+    search: z.string().trim().max(100).optional(),
+  })
+  .optional();
+
+const OrderIdSchema = z.string().trim().min(1).max(100);
+const OrderStatusSchema = z.enum(['NEW', 'CONTACTED', 'SHIPPED', 'CANCELLED']);
+
 /**
  * Admin Action: Query orders with optional status or search filter
  */
 export async function getAdminOrdersAction(filter?: { status?: string; search?: string }) {
   await requireAdmin({ allowRedirect: false });
+
+  const parsedFilter = AdminOrdersFilterSchema.safeParse(filter);
+  const safeFilter = parsedFilter.success ? parsedFilter.data : undefined;
 
   let orders = await db.order.findMany({
     orderBy: { createdAt: 'desc' },
@@ -541,12 +558,12 @@ export async function getAdminOrdersAction(filter?: { status?: string; search?: 
   const shippedCount = orders.filter((o: any) => o.status === 'SHIPPED').length;
   const cancelledCount = orders.filter((o: any) => o.status === 'CANCELLED').length;
 
-  if (filter?.status && filter.status !== 'ALL') {
-    orders = orders.filter((o: any) => o.status === filter.status);
+  if (safeFilter?.status && safeFilter.status !== 'ALL') {
+    orders = orders.filter((o: any) => o.status === safeFilter.status);
   }
 
-  if (filter?.search?.trim()) {
-    const q = filter.search.trim().toLowerCase();
+  if (safeFilter?.search?.trim()) {
+    const q = safeFilter.search.trim().toLowerCase();
     orders = orders.filter((o: any) => {
       return (
         o.code?.toLowerCase().includes(q) ||
@@ -580,7 +597,13 @@ export async function updateOrderStatusAction(
 ) {
   const { user } = await requireAdmin({ allowRedirect: false });
 
-  const existing = await db.order.findUnique({ where: { id } });
+  const parsedId = OrderIdSchema.safeParse(id);
+  const parsedStatus = OrderStatusSchema.safeParse(status);
+  if (!parsedId.success || !parsedStatus.success) {
+    return { success: false, error: 'شناسه یا وضعیت سفارش نامعتبر است.' };
+  }
+
+  const existing = await db.order.findUnique({ where: { id: parsedId.data } });
   if (!existing) {
     return { success: false, error: 'سفارش یافت نشد.' };
   }
@@ -616,7 +639,12 @@ export async function updateOrderStatusAction(
 export async function deleteOrderAction(id: string) {
   const { user } = await requireAdmin({ allowRedirect: false });
 
-  const existing = await db.order.findUnique({ where: { id } });
+  const parsedId = OrderIdSchema.safeParse(id);
+  if (!parsedId.success) {
+    return { success: false, error: 'شناسه سفارش نامعتبر است.' };
+  }
+
+  const existing = await db.order.findUnique({ where: { id: parsedId.data } });
   if (!existing) {
     return { success: false, error: 'سفارش یافت نشد.' };
   }

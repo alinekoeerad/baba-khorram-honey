@@ -65,8 +65,8 @@ export async function submitFeedbackAction(input: FeedbackSubmissionInput) {
     };
   }
 
-  // 4. Generate unique tracking code (e.g. FB-1405-K8X29)
-  const randomSuffix = crypto.randomBytes(3).toString('hex').toUpperCase().substring(0, 5);
+  // 4. Generate unique tracking code (e.g. FB-1405-A1B2C3D4E5)
+  const randomSuffix = crypto.randomBytes(5).toString('hex').toUpperCase();
   const trackingCode = `FB-1405-${randomSuffix}`;
 
   // 5. Store in database
@@ -209,10 +209,13 @@ export async function trackFeedbackAction(input: import('@/server/validation/fee
     where: { trackingCode },
   });
 
+  const genericNotFoundError =
+    'پیامی با این مشخصات یافت نشد. لطفاً کد پیگیری و شماره همراه را بررسی نمایید.';
+
   if (!record) {
     return {
       success: false,
-      error: 'پیامی با این مشخصات یافت نشد. لطفاً کد پیگیری و شماره همراه را بررسی نمایید.',
+      error: genericNotFoundError,
     };
   }
 
@@ -220,7 +223,7 @@ export async function trackFeedbackAction(input: import('@/server/validation/fee
   if (recordPhone !== rawPhone) {
     return {
       success: false,
-      error: 'شماره همراه با کد پیگیری واردشده مطابقت ندارد.',
+      error: genericNotFoundError,
     };
   }
 

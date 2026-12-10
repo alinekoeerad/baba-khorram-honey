@@ -1,7 +1,11 @@
 'use server';
 
+import { z } from 'zod';
 import { revalidatePath } from 'next/cache';
 import { requireAdmin } from '@/server/auth/require-admin';
+
+const articleIdSchema = z.string().trim().min(1).max(100);
+const articleStatusSchema = z.enum(['DRAFT', 'PUBLISHED', 'ARCHIVED']);
 import {
   createMagazineArticleSchema,
   updateMagazineArticleSchema,
@@ -53,8 +57,8 @@ export async function updateMagazineArticleAction(id: string, rawInput: unknown)
 export async function deleteMagazineArticleAction(id: string) {
   try {
     const admin = await requireAdmin();
-    if (!id) throw new Error('شناسه نامعتبر است.');
-    const data = await deleteMagazineArticle(id, admin.user.id);
+    const validId = articleIdSchema.parse(id);
+    const data = await deleteMagazineArticle(validId, admin.user.id);
 
     revalidatePath('/magazine');
     revalidatePath('/sitemap.xml');
@@ -72,8 +76,8 @@ export async function toggleMagazineArticleStatusAction(
 ) {
   try {
     const admin = await requireAdmin();
-    if (!id) throw new Error('شناسه نامعتبر است.');
-    const data = await toggleMagazineArticleStatus(id, status, admin.user.id);
+    const valid = z.object({ id: articleIdSchema, status: articleStatusSchema }).parse({ id, status });
+    const data = await toggleMagazineArticleStatus(valid.id, valid.status, admin.user.id);
 
     revalidatePath('/magazine');
     revalidatePath('/sitemap.xml');

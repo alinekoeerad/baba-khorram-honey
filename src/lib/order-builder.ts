@@ -61,11 +61,24 @@ export function sanitizePlainText(text: string | null | undefined, maxLen = 500)
  */
 export function generateOrderReferenceCode(): string {
   const chars = '23456789ABCDEFGHJKMNPQRSTVWXYZ';
+  const nodeCrypto =
+    typeof process !== 'undefined' && typeof (process as any).getBuiltinModule === 'function'
+      ? (process as any).getBuiltinModule('crypto')
+      : null;
+
+  const randomIndex = (): number => {
+    if (nodeCrypto?.randomInt) {
+      return nodeCrypto.randomInt(chars.length);
+    }
+    const buf = new Uint32Array(1);
+    globalThis.crypto.getRandomValues(buf);
+    return buf[0] % chars.length;
+  };
+
   const pick = (len: number) => {
     let res = '';
     for (let i = 0; i < len; i++) {
-      const idx = Math.floor(Math.random() * chars.length);
-      res += chars[idx];
+      res += chars[randomIndex()];
     }
     return res;
   };

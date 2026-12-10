@@ -5,10 +5,15 @@
 
 'use server';
 
+import { z } from 'zod';
 import { revalidatePath } from 'next/cache';
 import { requireAdmin } from '@/server/auth/require-admin';
 import { ProductService } from '@/server/services/product-service';
-import { ProductInput } from '@/server/validation';
+import { ProductInput, productInputSchema } from '@/server/validation';
+
+const idSchema = z.string().trim().min(1).max(100);
+const idsSchema = z.array(idSchema).min(1).max(100);
+const productUpdateInputSchema = productInputSchema.partial();
 
 function revalidateProductPaths(slug?: string) {
   try {
@@ -29,7 +34,8 @@ function revalidateProductPaths(slug?: string) {
 export async function createProductAction(input: ProductInput) {
   try {
     const { user } = await requireAdmin({ allowRedirect: false });
-    const product = await ProductService.createProduct(input, user.id);
+    const validated = productInputSchema.parse(input);
+    const product = await ProductService.createProduct(validated, user.id);
     revalidateProductPaths(product?.slug);
     return { success: true, data: product };
   } catch (err: any) {
@@ -44,9 +50,11 @@ export async function updateProductAction(params: {
 }) {
   try {
     const { user } = await requireAdmin({ allowRedirect: false });
+    const validId = idSchema.parse(params?.id);
+    const validInput = productUpdateInputSchema.parse(params?.input);
     const product = await ProductService.updateProduct(
-      params.id,
-      params.input,
+      validId,
+      validInput,
       params.expectedUpdatedAt,
       user.id
     );
@@ -64,9 +72,10 @@ export async function toggleProductAvailabilityAction(params: {
 }) {
   try {
     const { user } = await requireAdmin({ allowRedirect: false });
+    const valid = z.object({ id: idSchema, isAvailable: z.boolean() }).parse(params);
     const product = await ProductService.toggleProductAvailability(
-      params.id,
-      params.isAvailable,
+      valid.id,
+      valid.isAvailable,
       user.id
     );
     revalidateProductPaths(product?.slug);
@@ -79,7 +88,8 @@ export async function toggleProductAvailabilityAction(params: {
 export async function duplicateProductAction(id: string) {
   try {
     const { user } = await requireAdmin({ allowRedirect: false });
-    const duplicated = await ProductService.duplicateProduct(id, user.id);
+    const validId = idSchema.parse(id);
+    const duplicated = await ProductService.duplicateProduct(validId, user.id);
     revalidateProductPaths(duplicated?.slug);
     return { success: true, data: duplicated };
   } catch (err: any) {
@@ -90,7 +100,8 @@ export async function duplicateProductAction(id: string) {
 export async function bulkDeleteProductsAction(ids: string[]) {
   try {
     const { user } = await requireAdmin({ allowRedirect: false });
-    const res = await ProductService.bulkDeleteProducts(ids, user.id);
+    const validIds = idsSchema.parse(ids);
+    const res = await ProductService.bulkDeleteProducts(validIds, user.id);
     revalidateProductPaths();
     return { success: true, data: res };
   } catch (err: any) {
@@ -104,9 +115,10 @@ export async function bulkToggleProductAvailabilityAction(params: {
 }) {
   try {
     const { user } = await requireAdmin({ allowRedirect: false });
+    const valid = z.object({ ids: idsSchema, isAvailable: z.boolean() }).parse(params);
     const res = await ProductService.bulkToggleProductAvailability(
-      params.ids,
-      params.isAvailable,
+      valid.ids,
+      valid.isAvailable,
       user.id
     );
     revalidateProductPaths();
@@ -119,7 +131,8 @@ export async function bulkToggleProductAvailabilityAction(params: {
 export async function deleteProductAction(id: string) {
   try {
     const { user } = await requireAdmin({ allowRedirect: false });
-    const deleted = await ProductService.deleteProduct(id, user.id);
+    const validId = idSchema.parse(id);
+    const deleted = await ProductService.deleteProduct(validId, user.id);
     revalidateProductPaths(deleted?.slug);
     return { success: true, data: deleted };
   } catch (err: any) {

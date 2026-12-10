@@ -18,12 +18,14 @@
 
 'use server';
 
+import { z } from 'zod';
 import { revalidatePath } from 'next/cache';
 import { db } from '@/server/db/client';
 import { requireAdmin } from '@/server/auth/require-admin';
 import { recordAuditLog } from '@/server/services/audit-log-service';
 import {
   homepageSectionInputSchema,
+  sectionStatusEnum,
   heroContentSchema,
   imageTextContentSchema,
   fullImageOverlayContentSchema,
@@ -36,6 +38,11 @@ import {
   faqSectionContentSchema,
   HomepageSectionInput,
 } from '@/server/validation/homepage-schemas';
+
+const sectionIdSchema = z.string().trim().min(1).max(100);
+const sectionTemplateIdSchema = z.string().trim().min(1).max(100);
+const reorderDirectionSchema = z.enum(['UP', 'DOWN']);
+const homepageSectionUpdateSchema = homepageSectionInputSchema.partial();
 import { switchSectionTemplate, TEMPLATE_REGISTRY } from '@/server/services/homepage-template-service';
 import { DEFAULT_SECTIONS_INIT } from '@/server/queries/homepage-sections';
 import { SectionStatus, SectionBackground, SectionType } from '@prisma/client';
@@ -131,24 +138,26 @@ export async function updateHomepageSectionAction(
 ): Promise<ActionResponse> {
   try {
     const admin = await requireAdmin({ allowRedirect: false });
+    const validId = sectionIdSchema.parse(id);
+    const validInput = homepageSectionUpdateSchema.parse(rawInput);
 
     const existing = await db.homepageSection.findUnique({
-      where: { id },
+      where: { id: validId },
     });
     if (!existing) {
       return { success: false, error: 'سکشن مورد نظر یافت نشد.' };
     }
 
-    const type = rawInput.type || existing.type;
-    const content = rawInput.content !== undefined ? rawInput.content : (existing.content as Record<string, any>);
+    const type = validInput.type || existing.type;
+    const content = validInput.content !== undefined ? validInput.content : (existing.content as Record<string, any>);
     const validatedContent = validateSectionContent(type, content);
 
     const updated = await db.homepageSection.update({
-      where: { id },
+      where: { id: validId },
       data: {
-        internalName: rawInput.internalName !== undefined ? rawInput.internalName.trim() : existing.internalName,
-        status: (rawInput.status as SectionStatus) || existing.status,
-        background: (rawInput.background as SectionBackground) || existing.background,
+        internalName: validInput.internalName !== undefined ? validInput.internalName.trim() : existing.internalName,
+        status: (validInput.status as SectionStatus) || existing.status,
+        background: (validInput.background as SectionBackground) || existing.background,
         content: validatedContent,
       },
     });
@@ -178,8 +187,9 @@ export async function updateHomepageSectionAction(
 export async function deleteHomepageSectionAction(id: string): Promise<ActionResponse> {
   try {
     const admin = await requireAdmin({ allowRedirect: false });
+    const validId = sectionIdSchema.parse(id);
 
-    const existing = await db.homepageSection.findUnique({ where: { id } });
+    const existing = await db.homepageSection.findUnique({ where: { id: validId } });
     if (!existing) {
       return { success: false, error: 'سکشن یافت نشد.' };
     }
@@ -214,10 +224,12 @@ export async function toggleHomepageSectionStatusAction(
 ): Promise<ActionResponse> {
   try {
     const admin = await requireAdmin({ allowRedirect: false });
+    const validId = sectionIdSchema.parse(id);
+    const validStatus = sectionStatusEnum.parse(newStatus);
 
     const updated = await db.homepageSection.update({
-      where: { id },
-      data: { status: newStatus },
+      where: { id: validId },
+      data: { status: validStatus },
     });
 
     await recordAuditLog({
@@ -248,17 +260,19 @@ export async function reorderHomepageSectionAction(
 ): Promise<ActionResponse> {
   try {
     const admin = await requireAdmin({ allowRedirect: false });
+    const validId = sectionIdSchema.parse(id);
+    const validDirection = reorderDirectionSchema.parse(direction);
 
     const allSections = await db.homepageSection.findMany({
       orderBy: { sortOrder: 'asc' },
     });
 
-    const index = allSections.findIndex((s: any) => s.id === id);
+    const index = allSections.findIndex((s: any) => s.id === validId);
     if (index === -1) {
       return { success: false, error: 'سکشن یافت نشد.' };
     }
 
-    const targetIndex = direction === 'UP' ? index - 1 : index + 1;
+    const targetIndex = validDirection === 'UP' ? index - 1 : index + 1;
     if (targetIndex < 0 || targetIndex >= allSections.length) {
       return { success: false, error: 'امکان جابه‌جایی بیشتر وجود ندارد.' };
     }
@@ -306,13 +320,15 @@ export async function switchHomepageSectionTemplateAction(
 ): Promise<ActionResponse> {
   try {
     const admin = await requireAdmin({ allowRedirect: false });
+    const validId = sectionIdSchema.parse(id);
+    const validTemplateId = sectionTemplateIdSchema.parse(newTemplateId);
 
-    const existing = await db.homepageSection.findUnique({ where: { id } });
+    const existing = await db.homepageSection.findUnique({ where: { id: validId } });
     if (!existing) {
       return { success: false, error: 'سکشن یافت نشد.' };
     }
 
-    const newDef = TEMPLATE_REGISTRY[newTemplateId];
+    const newDef = TEMPLATE_REGISTRY[validTemplateId];
     if (!newDef) {
       return { success: false, error: `قالب مقصد نامعتبر است: ${newTemplateId}` };
     }
