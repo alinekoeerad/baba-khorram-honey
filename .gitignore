@@ -57,3 +57,9 @@ reference/
 /data/seed/orders.json
 
 scripts/seed.mjs
+
+
+# AI agent skills & local docs
+.agents/
+.next-docs/
+skills-lock.json
