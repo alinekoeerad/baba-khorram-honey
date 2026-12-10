@@ -294,18 +294,27 @@ export async function buildOrderAction(
                 });
                 channel = allActive.find((c: any) => c.type === preferredType) || allActive[0] || null;
               }
+              // Fallback to any active PHONE channel (or any active channel) in DB if none has acceptsOrders=true
+              if (!channel && typeof tx.contactChannel?.findFirst === 'function') {
+                channel =
+                  (await tx.contactChannel.findFirst({
+                    where: { type: 'PHONE', isActive: true },
+                  })) ||
+                  (await tx.contactChannel.findFirst({
+                    where: {
+                      isActive: true,
+                      type: { in: ['PHONE', 'WHATSAPP', 'TELEGRAM', 'EITAA', 'RUBIKA', 'BALE'] },
+                    },
+                  }));
+              }
             } catch {
               // Non-blocking fallback
             }
 
-            if (!channel || !channel.isActive || !channel.acceptsOrders) {
-              channel = {
-                type: 'PHONE',
-                value: '09389196010',
-                label: 'واحد پشتیبانی و سفارشات',
-                acceptsOrders: true,
-                isActive: true,
-              };
+            if (!channel || !channel.isActive) {
+              throw new OrderValidationError(
+                'در حال حاضر کانال ارتباطی فعالی برای ثبت سفارش تنظیم نشده است.'
+              );
             }
           }
 

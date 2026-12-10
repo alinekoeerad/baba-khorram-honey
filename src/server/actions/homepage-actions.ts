@@ -23,6 +23,7 @@ import { revalidatePath } from 'next/cache';
 import { db } from '@/server/db/client';
 import { requireAdmin } from '@/server/auth/require-admin';
 import { recordAuditLog } from '@/server/services/audit-log-service';
+import { getSafeActionErrorMessage } from '@/server/actions/admin-action-wrapper';
 import {
   homepageSectionInputSchema,
   sectionStatusEnum,
@@ -130,7 +131,7 @@ export async function createHomepageSectionAction(
 
     return { success: true, data: { id: newSection.id } };
   } catch (err: any) {
-    return { success: false, error: err.message || 'خطا در ایجاد سکشن صفحه اصلی' };
+    return { success: false, error: getSafeActionErrorMessage(err, 'خطا در ایجاد سکشن صفحه اصلی') };
   }
 }
 
@@ -182,7 +183,7 @@ export async function updateHomepageSectionAction(
 
     return { success: true, data: updated };
   } catch (err: any) {
-    return { success: false, error: err.message || 'خطا در ویرایش سکشن' };
+    return { success: false, error: getSafeActionErrorMessage(err, 'خطا در ویرایش سکشن') };
   }
 }
 
@@ -216,7 +217,7 @@ export async function deleteHomepageSectionAction(id: string): Promise<ActionRes
 
     return { success: true };
   } catch (err: any) {
-    return { success: false, error: err.message || 'خطا در حذف سکشن' };
+    return { success: false, error: getSafeActionErrorMessage(err, 'خطا در حذف سکشن') };
   }
 }
 
@@ -252,7 +253,7 @@ export async function toggleHomepageSectionStatusAction(
 
     return { success: true, data: updated };
   } catch (err: any) {
-    return { success: false, error: err.message || 'خطا در تغییر وضعیت' };
+    return { success: false, error: getSafeActionErrorMessage(err, 'خطا در تغییر وضعیت') };
   }
 }
 
@@ -312,7 +313,7 @@ export async function reorderHomepageSectionAction(
 
     return { success: true };
   } catch (err: any) {
-    return { success: false, error: err.message || 'خطا در مرتب‌سازی سکشن‌ها' };
+    return { success: false, error: getSafeActionErrorMessage(err, 'خطا در مرتب‌سازی سکشن‌ها') };
   }
 }
 
@@ -369,7 +370,7 @@ export async function switchHomepageSectionTemplateAction(
 
     return { success: true, data: updated };
   } catch (err: any) {
-    return { success: false, error: err.message || 'خطا در تغییر قالب' };
+    return { success: false, error: getSafeActionErrorMessage(err, 'خطا در تغییر قالب') };
   }
 }
 
@@ -416,7 +417,7 @@ export async function seedDefaultHomepageSectionsAction(): Promise<ActionRespons
 
     return { success: true, data: { count: created } };
   } catch (err: any) {
-    return { success: false, error: err.message || 'خطا در بارگذاری سکشن‌های پیش‌فرض' };
+    return { success: false, error: getSafeActionErrorMessage(err, 'خطا در بارگذاری سکشن‌های پیش‌فرض') };
   }
 }
 

@@ -17,6 +17,36 @@ export type ActionResult<TData> =
   | { success: true; data: TData }
   | { success: false; error: string; fieldErrors?: Record<string, string[]>; status: number };
 
+export function getSafeActionErrorMessage(err: unknown, fallback: string): string {
+  if (err instanceof AuthError) {
+    return err.message;
+  }
+  if (err instanceof z.ZodError) {
+    return err.issues[0]?.message || fallback;
+  }
+
+  const code = typeof (err as any)?.code === 'string' ? (err as any).code : '';
+  const name = err instanceof Error ? err.name : '';
+  const msg = err instanceof Error ? err.message : '';
+
+  const isInternalError =
+    /^P\d{4}$/.test(code) ||
+    name.includes('Prisma') ||
+    /Prisma|Invalid `prisma|SELECT |INSERT |UPDATE |DELETE |ECONN|ENOENT/i.test(msg);
+
+  if (!msg || isInternalError) {
+    console.error('[ActionError]', err);
+    return fallback;
+  }
+
+  if (process.env.NODE_ENV === 'production' && !/[\u0600-\u06FF]/.test(msg)) {
+    console.error('[ActionError]', err);
+    return fallback;
+  }
+
+  return msg;
+}
+
 export interface ActionContext {
   user: UserRecord;
   session: SessionRecord;
@@ -116,10 +146,7 @@ export function createAdminAction<TInput, TOutput>(options: AdminActionOptions<T
         };
       }
 
-      // Normalized generic error message (never leak stack trace or internal DB details)
-      const message = err?.message && !err.message.includes('Prisma') && !err.message.includes('SELECT')
-        ? err.message
-        : 'خطای غیرمنتظره‌ای در پردازش درخواست رخ داد.';
+      const message = getSafeActionErrorMessage(err, 'خطای غیرمنتظره‌ای در پردازش درخواست رخ داد.');
 
       return {
         success: false,

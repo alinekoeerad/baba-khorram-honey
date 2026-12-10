@@ -90,11 +90,9 @@ enum RedirectEntityType {
 }
 
 // ---------------------------------------------------------------
-// User & Auth Models (Better Auth placeholder for Phase 2)
+// User & Auth Models
 // ---------------------------------------------------------------
 
-// TODO: Better Auth schema integration in Phase 2
-// Extended with sessions, accounts, and verifications during Auth milestone.
 model User {
   id            String    @id @default(cuid())
   name          String?

@@ -14,6 +14,7 @@ import { checkRateLimit } from '@/lib/rate-limit';
 import { db, MediaAssetRecord } from '@/server/db/client';
 import { uiStringsFa } from '@/content/ui-strings.fa';
 import { isMediaAssetReferenced } from '@/server/services/media-reference-tracker';
+import { getSafeActionErrorMessage } from '@/server/actions/admin-action-wrapper';
 
 const assetIdSchema = z.string().trim().min(1).max(100);
 const altSchema = z.string().trim().max(300);
@@ -91,8 +92,7 @@ export async function uploadMediaAction(formData: FormData): Promise<MediaAction
       data: asset,
     };
   } catch (err: any) {
-    const errorMsg =
-      err?.message || uiStringsFa.adminMedia.processingError;
+    const errorMsg = getSafeActionErrorMessage(err, uiStringsFa.adminMedia.processingError);
 
     return {
       success: false,
@@ -141,7 +141,7 @@ export async function updateMediaAltAction(params: {
 
     return { success: true };
   } catch (err: any) {
-    return { success: false, error: err.message };
+    return { success: false, error: getSafeActionErrorMessage(err, 'خطا در به‌روزرسانی متن جایگزین تصویر.') };
   }
 }
 
@@ -195,7 +195,7 @@ export async function updateMediaFocalPointAction(params: {
 
     return { success: true };
   } catch (err: any) {
-    return { success: false, error: err.message };
+    return { success: false, error: getSafeActionErrorMessage(err, 'خطا در به‌روزرسانی نقطه کانونی تصویر.') };
   }
 }
 
@@ -240,6 +240,6 @@ export async function deleteMediaAssetAction(assetId: string): Promise<{ success
 
     return { success: true };
   } catch (err: any) {
-    return { success: false, error: err.message };
+    return { success: false, error: getSafeActionErrorMessage(err, 'خطا در حذف تصویر.') };
   }
 }

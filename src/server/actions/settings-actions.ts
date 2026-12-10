@@ -8,6 +8,7 @@
 import { z } from 'zod';
 import { requireAdmin } from '@/server/auth/require-admin';
 import { SettingsService, type SiteSettingsData, type ContactChannelData } from '@/server/services/settings-service';
+import { getSafeActionErrorMessage } from '@/server/actions/admin-action-wrapper';
 
 const BOT_TOKEN_REGEX = /^[A-Za-z0-9:_-]{10,200}$/;
 
@@ -80,7 +81,7 @@ export async function updateSiteSettingsAction(input: Partial<SiteSettingsData>)
     const { baleBotToken: _b, eitaaBotToken: _e, ...safeSettings } = settings;
     return { success: true, data: safeSettings };
   } catch (err: any) {
-    return { success: false, error: err.message || 'خطا در ذخیره‌سازی تنظیمات.' };
+    return { success: false, error: getSafeActionErrorMessage(err, 'خطا در ذخیره‌سازی تنظیمات.') };
   }
 }
 
@@ -94,7 +95,7 @@ export async function createContactChannelAction(input: ContactChannelData) {
     const channel = await SettingsService.createChannel(parsed.data, user.id);
     return { success: true, data: channel };
   } catch (err: any) {
-    return { success: false, error: err.message || 'خطا در ایجاد کانال ارتباطی.' };
+    return { success: false, error: getSafeActionErrorMessage(err, 'خطا در ایجاد کانال ارتباطی.') };
   }
 }
 
@@ -109,7 +110,7 @@ export async function updateContactChannelAction(id: string, input: Partial<Cont
     const channel = await SettingsService.updateChannel(parsedId.data, parsedInput.data, user.id);
     return { success: true, data: channel };
   } catch (err: any) {
-    return { success: false, error: err.message || 'خطا در ویرایش کانال ارتباطی.' };
+    return { success: false, error: getSafeActionErrorMessage(err, 'خطا در ویرایش کانال ارتباطی.') };
   }
 }
 
@@ -123,7 +124,7 @@ export async function deleteContactChannelAction(id: string) {
     await SettingsService.deleteChannel(parsedId.data, user.id);
     return { success: true };
   } catch (err: any) {
-    return { success: false, error: err.message || 'خطا در حذف کانال ارتباطی.' };
+    return { success: false, error: getSafeActionErrorMessage(err, 'خطا در حذف کانال ارتباطی.') };
   }
 }
 
@@ -224,6 +225,6 @@ export async function testMessengerConnectionAction(data: {
 
     return { success: false, error: 'پلتفرم نامعتبر است.' };
   } catch (err: any) {
-    return { success: false, error: err.message || 'خطای شبکه در تست اتصال ربات.' };
+    return { success: false, error: getSafeActionErrorMessage(err, 'خطای شبکه در تست اتصال ربات.') };
   }
 }

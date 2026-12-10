@@ -60,21 +60,24 @@ export default async function HomePage() {
 
   try {
     dbSections = await getPublicHomepageSections();
-  } catch {
+  } catch (err) {
+    console.error('[HomePage] Failed to load homepage sections:', err);
     dbSections = [];
   }
 
   try {
     const productsRes = await getPublicProducts({ take: 12 });
     dbProducts = productsRes.products || productsRes.items || (Array.isArray(productsRes) ? productsRes : []);
-  } catch {
+  } catch (err) {
+    console.error('[HomePage] Failed to load products:', err);
     dbProducts = [];
   }
 
   try {
     const recipesRes = await getPublicRecipes({ take: 12 });
     dbRecipes = recipesRes.recipes || recipesRes.items || (Array.isArray(recipesRes) ? recipesRes : []);
-  } catch {
+  } catch (err) {
+    console.error('[HomePage] Failed to load recipes:', err);
     dbRecipes = [];
   }
 

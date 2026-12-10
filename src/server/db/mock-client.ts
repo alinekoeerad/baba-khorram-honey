@@ -505,6 +505,16 @@ function createFallbackClient() {
         const items = await this.findMany({ where: args?.where });
         return items.length;
       },
+      async groupBy(_args: { by: string[]; _count?: any }) {
+        const counts = new Map<string, number>();
+        for (const p of productsStore) {
+          counts.set(p.status, (counts.get(p.status) ?? 0) + 1);
+        }
+        return Array.from(counts.entries()).map(([status, count]) => ({
+          status,
+          _count: { _all: count },
+        }));
+      },
       async findUnique(args: { where: { id?: string; slug?: string }; include?: any }) {
         const p = productsStore.find(
           (x) => (args.where.id && x.id === args.where.id) || (args.where.slug && x.slug === args.where.slug)
@@ -1023,6 +1033,16 @@ function createFallbackClient() {
         const items = await this.findMany({ where: args?.where });
         return items.length;
       },
+      async groupBy(_args: { by: string[]; _count?: any }) {
+        const counts = new Map<string, number>();
+        for (const r of recipesStore) {
+          counts.set(r.status, (counts.get(r.status) ?? 0) + 1);
+        }
+        return Array.from(counts.entries()).map(([status, count]) => ({
+          status,
+          _count: { _all: count },
+        }));
+      },
       async findUnique(args: { where: { id?: string; slug?: string }; include?: any }) {
         const r = recipesStore.find(
           (x) => (args.where.id && x.id === args.where.id) || (args.where.slug && x.slug === args.where.slug)
@@ -1529,7 +1549,13 @@ function createFallbackClient() {
             if (w.showInFooter !== undefined && ch.showInFooter !== w.showInFooter) return false;
             if (w.showInContactPage !== undefined && ch.showInContactPage !== w.showInContactPage) return false;
             if (w.acceptsOrders !== undefined && ch.acceptsOrders !== w.acceptsOrders) return false;
-            if (w.type && ch.type !== w.type) return false;
+            if (w.type) {
+              if (typeof w.type === 'object' && Array.isArray(w.type.in)) {
+                if (!w.type.in.includes(ch.type)) return false;
+              } else if (ch.type !== w.type) {
+                return false;
+              }
+            }
             return true;
           });
         }

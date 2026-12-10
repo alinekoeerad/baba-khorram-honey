@@ -16,24 +16,29 @@ export default async function PublicLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const settings = await getPublicSiteSettings();
-  const { contactBarChannels, footerChannels } = await getPublicContactChannels();
-  const productCategories = await getPublicCategories('PRODUCT');
-  const recipeCategories = await getPublicCategories('RECIPE');
+  const [
+    settings,
+    { contactBarChannels, footerChannels },
+    productCategories,
+    recipeCategories,
+    activeProducts,
+  ] = await Promise.all([
+    getPublicSiteSettings(),
+    getPublicContactChannels(),
+    getPublicCategories('PRODUCT'),
+    getPublicCategories('RECIPE'),
+    db.product
+      .findMany({
+        where: { status: 'PUBLISHED' },
+        select: { slug: true },
+        take: 500,
+      })
+      .catch(() => null),
+  ]);
 
-  let publishedProductSlugs: string[] | undefined = undefined;
-  try {
-    const activeProducts = await db.product.findMany({
-      where: { status: 'PUBLISHED' },
-      select: { slug: true },
-      take: 500,
-    });
-    if (Array.isArray(activeProducts)) {
-      publishedProductSlugs = activeProducts.map((p: any) => p.slug).filter(Boolean);
-    }
-  } catch {
-    publishedProductSlugs = undefined;
-  }
+  const publishedProductSlugs: string[] | undefined = Array.isArray(activeProducts)
+    ? activeProducts.map((p: any) => p.slug).filter(Boolean)
+    : undefined;
 
   return (
     <ShellLayout
