@@ -152,5 +152,12 @@
     "oldSlug": "royal-gelly",
     "targetId": "prd_royal-jelly",
     "createdAt": "2026-10-17T22:08:47.539Z"
+  },
+  {
+    "id": "red_1796902723629_9y8mm",
+    "entityType": "PRODUCT",
+    "oldSlug": "thyme-honey-test-slug",
+    "targetId": "prd_thyme-honey-test-slug",
+    "createdAt": "2026-12-10T11:38:43.629Z"
   }
 ]
