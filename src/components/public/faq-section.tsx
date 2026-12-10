@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { ChevronDown, BookOpen } from 'lucide-react';
 import { Container } from '@/components/ui/container';
 import { PillButton } from '@/components/ui/pill-button';
+import { toPersianDigits } from '@/lib/domain-utils';
 
 export interface FaqItem {
   id: string;
@@ -108,7 +109,7 @@ export function FaqSection({
 
         <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
           <PillButton variant="gold" size="md" href="/faq">
-            مشاهده همه سوالات متداول ({totalCount ?? displayItems.length} پرسش)
+            مشاهده همه سوالات متداول ({toPersianDigits(totalCount ?? displayItems.length)} پرسش)
           </PillButton>
           <PillButton variant="green" size="md" href="/magazine">
             ورود به مجله علمی

@@ -220,34 +220,34 @@ export function InteractiveMediaGallery({
             isDynamic
               ? 'h-[280px] sm:h-[340px] md:h-[400px] lg:h-[440px]'
               : `${aspectClass} max-h-[440px]`
-          } overflow-hidden flex items-center justify-center rounded-none relative group ${activeSlideUrl ? 'cursor-zoom-in' : ''} bg-[#FAF8F5]`}
-          onClick={() => {
-            if (activeSlideUrl) setIsLightboxOpen(true);
-          }}
-          role={activeSlideUrl ? 'button' : undefined}
-          tabIndex={activeSlideUrl ? 0 : undefined}
-          aria-label={activeSlideUrl ? 'بزرگنمایی تصویر در اندازه اصلی' : 'تصویر ثبت نشده'}
-          onKeyDown={(e) => {
-            if (!activeSlideUrl) return;
-            if (e.key === 'Enter' || e.key === ' ') {
-              e.preventDefault();
-              setIsLightboxOpen(true);
-            }
-          }}
+          } overflow-hidden flex items-center justify-center rounded-none relative group bg-[#FAF8F5]`}
         >
           {/* Active Slide Hero Image or Clean Empty Placeholder */}
           {activeSlideUrl ? (
-            <Image
-              key={currentSlide.id || currentSlide.storageKey || currentSlide.url || safeActiveIndex}
-              src={activeSlideUrl}
-              alt={currentSlide.alt || title}
-              width={currentSlide.width ?? 800}
-              height={currentSlide.height ?? 800}
-              unoptimized={true}
-              priority={safeActiveIndex === 0}
-              onError={() => markUrlFailed(currentSlide.url)}
-              className="w-full h-full max-h-full max-w-full object-contain object-center p-2 sm:p-3 transition-transform duration-300 group-hover:scale-102 rounded-none select-none"
-            />
+            <button
+              type="button"
+              onClick={() => setIsLightboxOpen(true)}
+              aria-label="بزرگنمایی تصویر در اندازه اصلی"
+              className="w-full h-full flex items-center justify-center cursor-zoom-in focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D97706]"
+            >
+              <Image
+                key={currentSlide.id || currentSlide.storageKey || currentSlide.url || safeActiveIndex}
+                src={activeSlideUrl}
+                alt={currentSlide.alt || title}
+                width={currentSlide.width ?? 800}
+                height={currentSlide.height ?? 800}
+                unoptimized={true}
+                priority={safeActiveIndex === 0}
+                onError={() => markUrlFailed(currentSlide.url)}
+                className="w-full h-full max-h-full max-w-full object-contain object-center p-2 sm:p-3 transition-transform duration-300 group-hover:scale-102 rounded-none select-none"
+              />
+
+              {/* Hover Zoom Badge */}
+              <span className="absolute bottom-3 left-3 bg-[#2B2017]/80 hover:bg-[#2B2017] backdrop-blur-xs text-[#FDE68A] text-xs font-bold px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-none flex items-center gap-1.5 border border-[#F59E0B]/40 shadow-sm transition-all z-10 pointer-events-none">
+                <ZoomIn className="w-3.5 h-3.5 text-[#F59E0B]" />
+                <span>بزرگنمایی تصویر</span>
+              </span>
+            </button>
           ) : (
             <div className="flex flex-col items-center justify-center p-6 text-center text-[#786455] gap-2 select-none">
               <ImageOff className="w-10 h-10 text-[#D97706]/50" />
@@ -266,14 +266,6 @@ export function InteractiveMediaGallery({
           {slides.length > 1 && (
             <div className="absolute top-3.5 left-3.5 bg-[#2B2017]/85 backdrop-blur-xs text-[#FDE68A] text-[11px] font-bold px-2.5 py-1 rounded-none border border-[#F59E0B]/40 shadow-sm pointer-events-none z-10">
               {toPersianDigits(safeActiveIndex + 1)} از {toPersianDigits(slides.length)}
-            </div>
-          )}
-
-          {/* Hover Zoom Badge */}
-          {activeSlideUrl && (
-            <div className="absolute bottom-3 left-3 bg-[#2B2017]/80 hover:bg-[#2B2017] backdrop-blur-xs text-[#FDE68A] text-xs font-bold px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-none flex items-center gap-1.5 border border-[#F59E0B]/40 shadow-sm transition-all z-10 pointer-events-none">
-              <ZoomIn className="w-3.5 h-3.5 text-[#F59E0B]" />
-              <span>بزرگنمایی تصویر</span>
             </div>
           )}
 
@@ -401,7 +393,7 @@ export function InteractiveMediaGallery({
               <button
                 type="button"
                 onClick={() => setIsLightboxOpen(false)}
-                className="flex items-center gap-1.5 px-2.5 sm:px-3.5 py-1.5 bg-[#2B2017] hover:bg-red-700 text-white text-xs font-bold transition-colors rounded-none border cursor-pointer shadow-sm"
+                className="min-h-11 flex items-center gap-1.5 px-3 sm:px-4 py-2 bg-[#2B2017] hover:bg-red-700 text-white text-xs sm:text-sm font-bold transition-colors rounded-none border cursor-pointer shadow-sm"
                 style={{ borderColor: `${lbAccent}80` }}
                 title="بستن (Esc)"
                 aria-label="بستن پنجره بزرگنمایی"

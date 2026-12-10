@@ -205,7 +205,7 @@ export function SmartHandoffPanel({
         >
           <MessageCircle className="w-4 h-4 shrink-0" />
           <span>
-            ۱. باز کردن پیوی {displayChannelName} ({cleanValue ? `@${cleanValue}` : ''}) و Paste کردن سفارش
+            ۱. باز کردن گفتگوی مستقیم {displayChannelName} ({cleanValue ? `@${cleanValue}` : ''}) و جایگذاری (Paste) سفارش
           </span>
         </a>
 

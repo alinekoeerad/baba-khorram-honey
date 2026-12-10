@@ -199,7 +199,7 @@ export function AddToCartSlot({
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
-            <span className="text-xs sm:text-sm font-black text-[#B45309] bg-[#FFFBEB] px-2.5 py-1 border border-[#FDE68A] rounded-none">
+            <span className="fa-num text-xs sm:text-sm font-black text-[#B45309] bg-[#FFFBEB] px-2.5 py-1 border border-[#FDE68A] rounded-none">
               {formatOptionPrice(selectedOption)}
             </span>
             <ChevronDown
@@ -260,7 +260,7 @@ export function AddToCartSlot({
                       موجود
                     </span>
                     <span
-                      className={`text-xs sm:text-sm font-black ${
+                      className={`fa-num text-xs sm:text-sm font-black ${
                         isSelected ? 'text-[#B45309]' : 'text-[#5C5248]'
                       }`}
                     >
@@ -283,11 +283,11 @@ export function AddToCartSlot({
             onClick={handleDecrement}
             disabled={quantity <= 1}
             aria-label="کاهش تعداد"
-            className="w-8 h-8 flex items-center justify-center text-[#2B2017] hover:bg-stone-100 disabled:opacity-30 transition-colors cursor-pointer"
+            className="min-h-11 min-w-11 flex items-center justify-center text-[#2B2017] hover:bg-stone-100 disabled:opacity-30 transition-colors cursor-pointer"
           >
             <Minus className="w-4 h-4" />
           </button>
-          <span className="w-8 text-center font-black text-base text-[#2B2017] select-none">
+          <span className="fa-num w-8 text-center font-black text-base text-[#2B2017] select-none">
             {toPersianDigits(quantity)}
           </span>
           <button
@@ -295,7 +295,7 @@ export function AddToCartSlot({
             onClick={handleIncrement}
             disabled={quantity >= 50}
             aria-label="افزایش تعداد"
-            className="w-8 h-8 flex items-center justify-center text-[#2B2017] hover:bg-stone-100 disabled:opacity-30 transition-colors cursor-pointer"
+            className="min-h-11 min-w-11 flex items-center justify-center text-[#2B2017] hover:bg-stone-100 disabled:opacity-30 transition-colors cursor-pointer"
           >
             <Plus className="w-4 h-4" />
           </button>

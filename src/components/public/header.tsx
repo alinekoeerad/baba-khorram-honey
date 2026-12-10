@@ -169,7 +169,7 @@ export function Header({
 
   return (
     <header
-      className="sticky top-0 z-40 text-white shadow-lg border-b border-[#B45309]/30 transition-all bg-[#F59E0B] bg-cover bg-center relative"
+      className="sticky top-0 z-40 text-white shadow-lg border-b border-[#B45309]/30 transition-shadow bg-[#F59E0B] bg-cover bg-center"
       style={{
         backgroundImage: "url('/images/header-bg.jpg')",
       }}
@@ -214,7 +214,7 @@ export function Header({
         - Clean dark chocolate bar (#2C180E) ensuring no element collision on small screens.
         - Provides immediate phone calling and expandable contact drawer.
       */}
-      <div className="lg:hidden bg-[#2C180E] text-white border-b border-black/30 px-3 py-1.5 flex items-center justify-between text-xs relative z-50 select-none">
+      <div className="lg:hidden bg-[#2C180E] text-white border-b border-black/30 px-3 py-0.5 flex items-center justify-between text-xs relative z-50 select-none">
         {/* Contact Menu Trigger Button */}
         <div className="relative" ref={mobileContactRef}>
           <button
@@ -222,7 +222,7 @@ export function Header({
             onClick={() => setIsContactOpen(!isContactOpen)}
             aria-expanded={isContactOpen}
             aria-label="منوی ارتباط با ما"
-            className="flex items-center gap-1.5 font-black text-white hover:text-[#FBBF24] transition-colors cursor-pointer"
+            className="min-h-11 flex items-center gap-1.5 font-black text-white hover:text-[#FBBF24] transition-colors cursor-pointer"
           >
             <Phone className="w-3.5 h-3.5 text-[#FBBF24] shrink-0" />
             <span>ارتباط با ما</span>
@@ -243,7 +243,7 @@ export function Header({
         {/* Quick Phone Call Link */}
         <a
           href="tel:09389196010"
-          className="flex items-center gap-1.5 text-[11px] font-black text-white/90 hover:text-[#FBBF24] transition-colors"
+          className="min-h-11 flex items-center gap-1.5 text-[11px] font-black text-white/90 hover:text-[#FBBF24] transition-colors"
           dir="ltr"
         >
           <span className="font-mono">۰۹۳۸ ۹۱۹ ۶۰۱۰</span>
@@ -261,7 +261,7 @@ export function Header({
             type="button"
             onClick={onOpenHamburger}
             aria-label="باز کردن منوی سایت"
-            className="flex flex-col items-center justify-center p-1.5 sm:p-2 rounded-none hover:bg-black/20 text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer select-none shrink-0 group ml-0.5 xl:ml-1"
+            className="min-h-11 min-w-11 flex flex-col items-center justify-center p-1.5 sm:p-2 rounded-none hover:bg-black/20 text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer select-none shrink-0 group ml-0.5 xl:ml-1"
           >
             <Menu className="w-5 h-5 sm:w-6 sm:h-6 drop-shadow-sm group-hover:scale-105 transition-transform" />
             <span className="text-[10px] sm:text-xs font-black text-white mt-0.5 whitespace-nowrap">
@@ -326,7 +326,7 @@ export function Header({
             type="button"
             onClick={onOpenSearch}
             aria-label="جستجوی محصولات و مقالات"
-            className="lg:hidden p-2 hover:bg-black/20 rounded-none text-white hover:text-[#FFF6D6] transition-colors cursor-pointer shrink-0"
+            className="lg:hidden min-h-11 min-w-11 flex items-center justify-center p-2 hover:bg-black/20 rounded-none text-white hover:text-[#FFF6D6] transition-colors cursor-pointer shrink-0"
           >
             <Search className="w-5 h-5 drop-shadow-xs" />
           </button>

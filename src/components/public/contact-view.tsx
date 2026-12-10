@@ -14,6 +14,7 @@ import { Container } from '@/components/ui/container';
 import { ContactMap } from '@/components/public/contact-map';
 import { ChannelIcon } from '@/components/public/channel-icon';
 import type { PublicChannelItem } from '@/server/queries/settings';
+import { toPersianDigits } from '@/lib/domain-utils';
 import { MapPin, Clock, Phone, ExternalLink } from 'lucide-react';
 
 export interface ContactViewProps {
@@ -100,14 +101,14 @@ export function ContactView({
                   href={ch.url}
                   target={ch.type === 'PHONE' ? undefined : '_blank'}
                   rel={ch.type === 'PHONE' ? undefined : 'noopener noreferrer'}
-                  className="flex items-center justify-between text-xs sm:text-sm text-[#3F2A1D] hover:text-[#C58A2A] transition-colors pt-2 group font-medium"
+                  className="flex items-center justify-between text-xs sm:text-sm text-[#3F2A1D] hover:text-[#C58A2A] transition-colors py-3 group font-medium"
                 >
                   <div className="flex items-center gap-2">
                     <ChannelIcon type={ch.type} className="w-4 h-4 text-[#C58A2A]" />
                     <span className="font-bold text-[#3F2A1D] group-hover:text-[#C58A2A]">{ch.label || ch.type}:</span>
                   </div>
-                  <div className="flex items-center gap-1 font-mono text-xs text-[#5C3A21] group-hover:text-[#C58A2A]" dir="ltr">
-                    <span>{ch.value}</span>
+                  <div className="fa-num flex items-center gap-1 font-mono text-xs text-[#5C3A21] group-hover:text-[#C58A2A]" dir="ltr">
+                    <span>{ch.type === 'PHONE' ? toPersianDigits(ch.value) : ch.value}</span>
                     <ExternalLink className="w-3.5 h-3.5 opacity-60 group-hover:opacity-100" />
                   </div>
                 </a>

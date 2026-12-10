@@ -8,6 +8,7 @@ export interface PillButtonProps extends React.ButtonHTMLAttributes<HTMLButtonEl
   size?: 'sm' | 'md' | 'lg';
   href?: string;
   asChild?: boolean;
+  hideArrow?: boolean;
 }
 
 /**
@@ -20,11 +21,11 @@ export interface PillButtonProps extends React.ButtonHTMLAttributes<HTMLButtonEl
  * - Can render as <button> or as Next.js <Link> via href prop
  */
 export const PillButton = React.forwardRef<any, PillButtonProps>(
-  ({ className, variant = 'gold', size = 'md', href, children, ...props }, ref) => {
+  ({ className, variant = 'gold', size = 'md', href, hideArrow = false, children, ...props }, ref) => {
     const variantStyles = {
       gold: 'bg-[#FBBF24] text-[#332115] hover:bg-[#F59E0B] border-transparent focus-visible:ring-[#FBBF24]',
       green: 'bg-[#3F8F3B] text-white hover:bg-[#347831] border-transparent focus-visible:ring-[#3F8F3B]',
-      orange: 'bg-[#E08D2B] text-white hover:bg-[#c96a1e] border-transparent focus-visible:ring-[#E07D2B]',
+      orange: 'bg-[#B45309] text-white hover:bg-[#92400E] border-transparent focus-visible:ring-[#B45309]',
     };
 
     const sizeStyles = {
@@ -34,13 +35,13 @@ export const PillButton = React.forwardRef<any, PillButtonProps>(
     };
 
     const combinedClassName = cn(
-      'honey-pill-button group inline-flex items-center justify-center font-bold rounded-full transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 active:scale-95 disabled:pointer-events-none disabled:opacity-50 select-none shadow-xs hover:shadow-md hover:-translate-y-0.5',
+      'honey-pill-button group inline-flex items-center justify-center font-bold rounded-full transition-[transform,background-color,box-shadow,color] duration-200 touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 active:scale-95 disabled:pointer-events-none disabled:opacity-50 select-none shadow-xs hover:shadow-md hover:-translate-y-0.5',
       variantStyles[variant],
       sizeStyles[size],
       className
     );
 
-    const arrowIcon = (
+    const arrowIcon = hideArrow ? null : (
       <DottedArrowIcon
         direction="left"
         className="w-4 h-4 shrink-0 transition-transform duration-200 group-hover:-translate-x-1.5"

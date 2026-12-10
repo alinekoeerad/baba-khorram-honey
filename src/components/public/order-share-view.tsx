@@ -107,6 +107,16 @@ export function OrderShareView({
     }
   };
 
+  const formattedExpiry = React.useMemo(() => {
+    const parsed = new Date(expiresAt);
+    if (Number.isNaN(parsed.getTime())) return null;
+    return new Intl.DateTimeFormat('fa-IR', {
+      hour: '2-digit',
+      minute: '2-digit',
+      timeZone: 'Asia/Tehran',
+    }).format(parsed);
+  }, [expiresAt]);
+
   return (
     <WoodBackground className="py-12 sm:py-20 min-h-screen">
       <Container size="narrow" className="space-y-8">
@@ -127,7 +137,11 @@ export function OrderShareView({
         {/* Expiry Warning Notice */}
         <div className="flex items-center gap-2 p-3 bg-[#FFFBEB] border border-[#FDE68A] text-[#92400E] text-xs justify-center shadow-xs rounded-none font-bold">
           <Clock className="w-4 h-4 text-[#D97706] shrink-0" />
-          <span>اعتبار این صفحه موقت بوده و تا ۳۰ دقیقه پس از صدور منقضی خواهد شد.</span>
+          <span>
+            {formattedExpiry
+              ? `اعتبار این صفحه موقت بوده و تا ساعت ${formattedExpiry} (به وقت تهران) معتبر است.`
+              : 'اعتبار این صفحه موقت بوده و تا ۳۰ دقیقه پس از صدور منقضی خواهد شد.'}
+          </span>
         </div>
 
 

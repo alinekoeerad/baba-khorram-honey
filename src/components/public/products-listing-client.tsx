@@ -322,7 +322,7 @@ export function ProductsListingClient({
           <p className="text-sm text-[#5C3A21] leading-relaxed">
             محصولی با مشخصات جستجوشده یافت نشد. لطفاً عبارت دیگری را جستجو کنید یا فیلتر دسته‌بندی را تغییر دهید.
           </p>
-          {(searchTerm || activeCategory) && (
+          {(searchTerm || activeCategory || inStockOnly) && (
             <div className="pt-2">
               <PillButton
                 variant="gold"
@@ -330,6 +330,7 @@ export function ProductsListingClient({
                 onClick={() => {
                   setSearchTerm('');
                   setActiveCategory('');
+                  setInStockOnly(false);
                   updateUrlParams('', '');
                 }}
               >
@@ -394,7 +395,7 @@ export function ProductsListingClient({
 
           {/* Error Message */}
           {errorMessage && (
-            <div className="p-3 bg-red-900/60 border border-red-500 text-white text-xs sm:text-sm text-center max-w-md mx-auto">
+            <div role="alert" className="p-3 bg-rose-50 border border-rose-300 text-rose-800 font-bold text-xs sm:text-sm text-center max-w-md mx-auto">
               {errorMessage}
             </div>
           )}

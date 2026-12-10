@@ -77,6 +77,9 @@ export function CartView({ cartNotice, orderChannels }: CartViewProps) {
 
   // Submission State
   const [orderResult, setOrderResult] = useState<BuildOrderResult | null>(null);
+  const [submittedLines, setSubmittedLines] = useState<
+    Array<{ optionId: string; title: string; optionLabel: string; qty: number }>
+  >([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
 
@@ -88,6 +91,7 @@ export function CartView({ cartNotice, orderChannels }: CartViewProps) {
 
   const receiptRef = useRef<HTMLDivElement>(null);
   const idempotencyKeyRef = useRef<string>('');
+  const isSubmittingRef = useRef<boolean>(false);
 
   const createFreshIdempotencyKey = () => {
     if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -181,7 +185,7 @@ export function CartView({ cartNotice, orderChannels }: CartViewProps) {
 
   // 1-Click Order Submission
   const handleProceedToOrder = async () => {
-    if (isSubmitting || lines.length === 0) return;
+    if (isSubmittingRef.current || isSubmitting || lines.length === 0) return;
     if (hasUnavailable) {
       setSubmitError('برخی از اقلام سبد خرید ناموجود هستند. لطفاً ابتدا آن‌ها را حذف یا تغییر دهید.');
       return;
@@ -196,6 +200,7 @@ export function CartView({ cartNotice, orderChannels }: CartViewProps) {
       idempotencyKeyRef.current = createFreshIdempotencyKey();
     }
 
+    isSubmittingRef.current = true;
     setIsSubmitting(true);
     setSubmitError(null);
 
@@ -225,6 +230,16 @@ export function CartView({ cartNotice, orderChannels }: CartViewProps) {
       });
 
       if (result.success && result.orderCode) {
+        const snapshot = lines.map((line) => {
+          const fresh = freshItems.find((f) => f.optionId === line.optionId);
+          return {
+            optionId: line.optionId,
+            title: fresh?.productNameFa || 'عسل طبیعی',
+            optionLabel: fresh?.optionLabel || 'وزن نامشخص',
+            qty: line.qty,
+          };
+        });
+        setSubmittedLines(snapshot);
         setOrderResult(result);
         actions.clearCart();
         const textToCopy = result.fullMessageText || result.messageText || '';
@@ -238,6 +253,7 @@ export function CartView({ cartNotice, orderChannels }: CartViewProps) {
     } catch {
       setSubmitError('خطای ارتباط با سرور هنگام ثبت سفارش.');
     } finally {
+      isSubmittingRef.current = false;
       setIsSubmitting(false);
     }
   };
@@ -269,7 +285,7 @@ export function CartView({ cartNotice, orderChannels }: CartViewProps) {
       copyTextSync(text);
       copyTextToClipboard(text);
     }
-    setMessengerToast('متن سفارش کپی شد — در صفحه چت بله Paste کنید');
+    setMessengerToast('متن سفارش کپی شد — در صفحه گفتگوی بله جایگذاری (Paste) کنید');
     setTimeout(() => setMessengerToast(null), 6000);
     window.open(baleChannel.url || buildChannelUrl('BALE', baleChannel.value), '_blank', 'noopener,noreferrer');
   };
@@ -281,7 +297,7 @@ export function CartView({ cartNotice, orderChannels }: CartViewProps) {
       copyTextSync(text);
       copyTextToClipboard(text);
     }
-    setMessengerToast('متن سفارش کپی شد — در صفحه چت ایتا Paste کنید');
+    setMessengerToast('متن سفارش کپی شد — در صفحه گفتگوی ایتا جایگذاری (Paste) کنید');
     setTimeout(() => setMessengerToast(null), 6000);
     window.open(eitaaChannel.url || buildChannelUrl('EITAA', eitaaChannel.value), '_blank', 'noopener,noreferrer');
   };
@@ -309,7 +325,7 @@ export function CartView({ cartNotice, orderChannels }: CartViewProps) {
                 سبد خرید شما در حال حاضر خالی است
               </h1>
               <p className="text-sm text-[#5C5248] max-w-md mx-auto leading-relaxed font-medium">
-                شهد‌های طبیعی و خالص باباخُرم مستقیماً از کندوهای طالقان و سبلان برداشت می‌شوند. برای مشاهده محصولات کلیک فرمایید.
+                شهد‌های طبیعی و خالص باباخُرم مستقیماً از کندوهای طالقان و سبلان برداشت می‌شوند. برای مشاهده و انتخاب محصولات، به فروشگاه بروید.
               </p>
             </div>
 
@@ -398,8 +414,8 @@ export function CartView({ cartNotice, orderChannels }: CartViewProps) {
 
               <p className="text-xs sm:text-sm text-emerald-100 leading-relaxed font-medium">
                 همکاران ما در اسرع وقت با شماره{' '}
-                <strong className="text-white font-mono text-sm underline decoration-emerald-300">
-                  {mobile}
+                <strong className="fa-num text-white font-mono text-sm underline decoration-emerald-300">
+                  {toPersianDigits(mobile)}
                 </strong>{' '}
                 تماس خواهند گرفت.
               </p>
@@ -415,17 +431,16 @@ export function CartView({ cartNotice, orderChannels }: CartViewProps) {
                   </h3>
                 </div>
                 <div className="flex items-center gap-3">
-                  <button
-                    type="button"
-                    onClick={() => setOrderResult(null)}
-                    className="text-xs font-bold text-[#B45309] hover:text-[#D97706] hover:underline cursor-pointer"
+                  <Link
+                    href="/products"
+                    className="text-xs font-bold text-[#B45309] hover:text-[#D97706] hover:underline"
                   >
-                    افزودن یا ویرایش سفارش
-                  </button>
+                    بازگشت به فروشگاه
+                  </Link>
                   <button
                     type="button"
                     onClick={() => setIsSummaryExpanded(!isSummaryExpanded)}
-                    className="p-1 text-[#786455] hover:text-[#2B2017] cursor-pointer"
+                    className="min-h-11 min-w-11 flex items-center justify-center text-[#786455] hover:text-[#2B2017] cursor-pointer"
                     aria-label="نمایش یا پنهان‌سازی جزئیات فاکتور"
                   >
                     {isSummaryExpanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
@@ -443,7 +458,7 @@ export function CartView({ cartNotice, orderChannels }: CartViewProps) {
                     </div>
                     <div>
                       <span className="text-[#786455] font-medium">شماره تماس: </span>
-                      <strong className="text-[#2B2017] font-mono">{mobile}</strong>
+                      <strong className="fa-num text-[#2B2017] font-mono">{toPersianDigits(mobile)}</strong>
                     </div>
                     <div>
                       <span className="text-[#786455] font-medium">روش هماهنگی: </span>
@@ -459,25 +474,20 @@ export function CartView({ cartNotice, orderChannels }: CartViewProps) {
 
                   {/* Items list */}
                   <div className="divide-y divide-[#EFE9E0] border border-[#EFE9E0]">
-                    {lines.map((line) => {
-                      const fresh = freshItems.find((f) => f.optionId === line.optionId);
-                      const title = fresh?.productNameFa || 'عسل طبیعی';
-                      const optionLabel = fresh?.optionLabel || 'وزن نامشخص';
-                      return (
-                        <div
-                          key={line.optionId}
-                          className="p-3.5 flex items-center justify-between text-xs sm:text-sm bg-white"
-                        >
-                          <span className="font-bold text-[#2B2017]">
-                            {title} —{' '}
-                            <span className="text-[#786455] font-normal">{optionLabel}</span>
-                          </span>
-                          <span className="font-black text-[#B45309]">
-                            {toPersianDigits(line.qty)} عدد
-                          </span>
-                        </div>
-                      );
-                    })}
+                    {submittedLines.map((item) => (
+                      <div
+                        key={item.optionId}
+                        className="p-3.5 flex items-center justify-between text-xs sm:text-sm bg-white"
+                      >
+                        <span className="font-bold text-[#2B2017]">
+                          {item.title} —{' '}
+                          <span className="text-[#786455] font-normal">{item.optionLabel}</span>
+                        </span>
+                        <span className="fa-num font-black text-[#B45309]">
+                          {toPersianDigits(item.qty)} عدد
+                        </span>
+                      </div>
+                    ))}
                   </div>
 
                   {/* Actions Bar */}
@@ -500,16 +510,12 @@ export function CartView({ cartNotice, orderChannels }: CartViewProps) {
                       )}
                     </button>
 
-                    <button
-                      type="button"
-                      onClick={() => {
-                        actions.clearCart();
-                        setOrderResult(null);
-                      }}
-                      className="text-xs text-stone-500 hover:text-stone-800 underline transition-colors cursor-pointer"
+                    <Link
+                      href="/products"
+                      className="text-xs font-bold text-[#B45309] hover:text-[#78350F] underline transition-colors"
                     >
-                      ثبت سفارش جدید (خالی کردن سبد)
-                    </button>
+                      مشاهده و خرید محصولات بیشتر
+                    </Link>
                   </div>
                 </div>
               )}
@@ -586,7 +592,7 @@ export function CartView({ cartNotice, orderChannels }: CartViewProps) {
                         <ChannelIcon type="BALE" className="w-5 h-5 text-white" />
                       </div>
                       <div>
-                        <div className="font-black text-sm text-[#14532D]">بله (Bale)</div>
+                        <div className="font-black text-sm text-[#14532D]">بله</div>
                         <div className="text-[11px] text-[#166534]">کپی خودکار + باز شدن چت</div>
                       </div>
                     </button>
@@ -603,7 +609,7 @@ export function CartView({ cartNotice, orderChannels }: CartViewProps) {
                         <ChannelIcon type="EITAA" className="w-5 h-5 text-white" />
                       </div>
                       <div>
-                        <div className="font-black text-sm text-[#7C2D12]">ایتا (Eitaa)</div>
+                        <div className="font-black text-sm text-[#7C2D12]">ایتا</div>
                         <div className="text-[11px] text-[#C2410C]">کپی خودکار + باز شدن چت</div>
                       </div>
                     </button>
@@ -724,7 +730,7 @@ export function CartView({ cartNotice, orderChannels }: CartViewProps) {
 
                       {/* Quantity Stepper & Remove */}
                       <div className="flex items-center justify-between sm:justify-end gap-4">
-                        <div className="flex items-center gap-2 bg-[#FAF7F2] border border-[#EFE9E0] p-1 rounded-none shadow-2xs">
+                        <div className="flex items-center gap-1 bg-[#FAF7F2] border border-[#EFE9E0] p-1 rounded-none shadow-2xs">
                           <button
                             type="button"
                             onClick={() =>
@@ -734,11 +740,11 @@ export function CartView({ cartNotice, orderChannels }: CartViewProps) {
                               )
                             }
                             aria-label="کاهش تعداد"
-                            className="w-7 h-7 flex items-center justify-center text-[#2B2017] hover:bg-stone-200 transition-colors cursor-pointer"
+                            className="min-h-11 min-w-11 flex items-center justify-center text-[#2B2017] hover:bg-stone-200 transition-colors cursor-pointer"
                           >
-                            <Minus className="w-3.5 h-3.5" />
+                            <Minus className="w-4 h-4" />
                           </button>
-                          <span className="w-6 text-center font-black text-sm text-[#2B2017] select-none">
+                          <span className="fa-num w-8 text-center font-black text-sm text-[#2B2017] select-none">
                             {toPersianDigits(line.qty)}
                           </span>
                           <button
@@ -750,9 +756,9 @@ export function CartView({ cartNotice, orderChannels }: CartViewProps) {
                               )
                             }
                             aria-label="افزایش تعداد"
-                            className="w-7 h-7 flex items-center justify-center text-[#2B2017] hover:bg-stone-200 transition-colors cursor-pointer"
+                            className="min-h-11 min-w-11 flex items-center justify-center text-[#2B2017] hover:bg-stone-200 transition-colors cursor-pointer"
                           >
-                            <Plus className="w-3.5 h-3.5" />
+                            <Plus className="w-4 h-4" />
                           </button>
                         </div>
 
@@ -760,7 +766,7 @@ export function CartView({ cartNotice, orderChannels }: CartViewProps) {
                           type="button"
                           onClick={() => actions.removeItem(line.optionId)}
                           aria-label="حذف از سبد خرید"
-                          className="p-2 text-stone-400 hover:text-rose-600 transition-colors cursor-pointer"
+                          className="min-h-11 min-w-11 flex items-center justify-center text-stone-500 hover:text-rose-600 transition-colors cursor-pointer"
                         >
                           <Trash2 className="w-4 h-4" />
                         </button>
@@ -782,56 +788,94 @@ export function CartView({ cartNotice, orderChannels }: CartViewProps) {
                 </p>
               </div>
 
-              <div className="space-y-5">
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  void handleProceedToOrder();
+                }}
+                noValidate
+                className="space-y-5"
+              >
                 {/* 1. Full Name */}
                 <div className="space-y-1.5">
-                  <label className="block text-xs sm:text-sm font-bold text-[#2B2017]">
+                  <label htmlFor="checkout-full-name" className="block text-xs sm:text-sm font-bold text-[#2B2017]">
                     نام و نام خانوادگی <span className="text-[#9E3556]">*</span>
                   </label>
                   <input
+                    id="checkout-full-name"
+                    name="fullName"
                     type="text"
+                    autoComplete="name"
+                    required
                     value={fullName}
-                    onChange={(e) => setFullName(e.target.value)}
+                    onChange={(e) => {
+                      setFullName(e.target.value);
+                      if (formErrors.fullName) {
+                        setFormErrors((prev) => ({ ...prev, fullName: '' }));
+                      }
+                      if (submitError) setSubmitError(null);
+                    }}
+                    aria-invalid={Boolean(formErrors.fullName)}
+                    aria-describedby={formErrors.fullName ? 'checkout-full-name-error' : undefined}
                     placeholder="مثال: علی محمدی"
-                    className="w-full h-11 px-3.5 bg-[#FAF7F2] border border-[#EFE9E0] text-[#2B2017] text-sm focus:outline-none focus:border-[#D97706] focus:bg-white rounded-none transition-colors"
+                    className="w-full h-11 px-3.5 bg-[#FAF7F2] border border-[#EFE9E0] text-[#2B2017] text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D97706] focus-visible:border-[#D97706] focus:bg-white rounded-none transition-colors"
                     dir="rtl"
                   />
                   {formErrors.fullName && (
-                    <p className="text-xs text-rose-700 font-bold">{formErrors.fullName}</p>
+                    <p id="checkout-full-name-error" className="text-xs text-rose-700 font-bold">
+                      {formErrors.fullName}
+                    </p>
                   )}
                 </div>
 
                 {/* 2. Mobile Phone */}
                 <div className="space-y-1.5">
-                  <label className="block text-xs sm:text-sm font-bold text-[#2B2017]">
+                  <label htmlFor="checkout-mobile" className="block text-xs sm:text-sm font-bold text-[#2B2017]">
                     شماره موبایل جهت هماهنگی و ارسال <span className="text-[#9E3556]">*</span>
                   </label>
                   <input
+                    id="checkout-mobile"
+                    name="mobile"
                     type="tel"
                     inputMode="numeric"
+                    autoComplete="tel"
+                    required
                     value={mobile}
-                    onChange={(e) => setMobile(normalizeDigits(e.target.value))}
-                    placeholder="09123456789"
-                    className="w-full h-11 px-3.5 bg-[#FAF7F2] border border-[#EFE9E0] text-[#2B2017] text-sm focus:outline-none focus:border-[#D97706] focus:bg-white rounded-none transition-colors text-right"
+                    onChange={(e) => {
+                      setMobile(normalizeDigits(e.target.value));
+                      if (formErrors.mobile) {
+                        setFormErrors((prev) => ({ ...prev, mobile: '' }));
+                      }
+                      if (submitError) setSubmitError(null);
+                    }}
+                    aria-invalid={Boolean(formErrors.mobile)}
+                    aria-describedby={formErrors.mobile ? 'checkout-mobile-error' : undefined}
+                    placeholder="۰۹۱۲۳۴۵۶۷۸۹"
+                    className="w-full h-11 px-3.5 bg-[#FAF7F2] border border-[#EFE9E0] text-[#2B2017] text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D97706] focus-visible:border-[#D97706] focus:bg-white rounded-none transition-colors text-right"
                     dir="ltr"
                   />
                   {formErrors.mobile && (
-                    <p className="text-xs text-rose-700 font-bold">{formErrors.mobile}</p>
+                    <p id="checkout-mobile-error" className="text-xs text-rose-700 font-bold">
+                      {formErrors.mobile}
+                    </p>
                   )}
                 </div>
 
                 {/* 3. Address / Notes (Optional) */}
                 <div className="space-y-1.5">
-                  <label className="block text-xs sm:text-sm font-bold text-[#2B2017]">
+                  <label htmlFor="checkout-address" className="block text-xs sm:text-sm font-bold text-[#2B2017]">
                     آدرس حدودی یا توضیحات سفارش (اختیاری)
                   </label>
                   <textarea
+                    id="checkout-address"
+                    name="address"
                     rows={2}
+                    autoComplete="street-address"
                     value={address}
                     onChange={(e) => setAddress(e.target.value)}
                     maxLength={500}
                     placeholder="مثال: تهران، نیاوران... یا زمان تماس مورد نظر شما"
-                    className="w-full p-3 bg-[#FAF7F2] border border-[#EFE9E0] text-[#2B2017] text-sm focus:outline-none focus:border-[#D97706] focus:bg-white rounded-none transition-colors leading-relaxed"
+                    className="w-full p-3 bg-[#FAF7F2] border border-[#EFE9E0] text-[#2B2017] text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D97706] focus-visible:border-[#D97706] focus:bg-white rounded-none transition-colors leading-relaxed"
                     dir="rtl"
                   />
                 </div>
@@ -839,23 +883,24 @@ export function CartView({ cartNotice, orderChannels }: CartViewProps) {
                 {/* 4. Preferred Contact Method (Optional Pill Select) */}
                 <div className="space-y-2 pt-1">
                   <div className="flex items-center justify-between">
-                    <label className="block text-xs sm:text-sm font-bold text-[#2B2017]">
+                    <span className="block text-xs sm:text-sm font-bold text-[#2B2017]">
                       روش ترجیحی هماهنگی با شما:
-                    </label>
+                    </span>
                     <span className="text-[11px] text-[#786455] font-medium hidden sm:inline">
                       (صرفاً جهت اطلاع کارشناس فروش)
                     </span>
                   </div>
 
-                  <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+                  <div className="grid grid-cols-2 sm:grid-cols-5 gap-2" role="group" aria-label="روش ترجیحی هماهنگی">
                     {PREFERRED_METHODS.map((method) => {
                       const isSelected = preferredContactMethod === method.id;
                       return (
                         <button
                           key={method.id}
                           type="button"
+                          aria-pressed={isSelected}
                           onClick={() => setPreferredContactMethod(method.id)}
-                          className={`px-3 py-2.5 text-xs font-bold transition-all rounded-none cursor-pointer border text-center ${
+                          className={`min-h-11 px-3 py-2.5 text-xs font-bold transition-colors rounded-none cursor-pointer border text-center ${
                             isSelected
                               ? 'bg-[#FFFBEB] border-[#D97706] text-[#B45309] shadow-xs ring-1 ring-[#D97706]'
                               : 'bg-[#FAF7F2] border-[#EFE9E0] text-[#5C5248] hover:bg-[#FFFBEB] hover:border-[#D4AF37]'
@@ -870,8 +915,10 @@ export function CartView({ cartNotice, orderChannels }: CartViewProps) {
 
                 {/* Remember Me Checkbox */}
                 <div className="space-y-2 pt-2 border-t border-[#EFE9E0]">
-                  <label className="flex items-center gap-2 text-xs sm:text-sm text-[#2B2017] cursor-pointer select-none font-medium">
+                  <label htmlFor="checkout-remember-me" className="flex items-center gap-2 text-xs sm:text-sm text-[#2B2017] cursor-pointer select-none font-medium">
                     <input
+                      id="checkout-remember-me"
+                      name="rememberMe"
                       type="checkbox"
                       checked={rememberMe}
                       onChange={(e) => setRememberMe(e.target.checked)}
@@ -880,42 +927,49 @@ export function CartView({ cartNotice, orderChannels }: CartViewProps) {
                     <span>مرا به خاطر بسپار (ذخیره اطلاعات در مرورگر برای سفارش‌های بعدی)</span>
                   </label>
                 </div>
-              </div>
 
-              {submitError && (
-                <div className="p-3 bg-rose-50 border border-rose-300 text-rose-800 text-xs sm:text-sm rounded-none font-bold">
-                  {submitError}
-                </div>
-              )}
+                {submitError && (
+                  <div role="alert" className="p-3 bg-rose-50 border border-rose-300 text-rose-800 text-xs sm:text-sm rounded-none font-bold">
+                    {submitError}
+                  </div>
+                )}
 
-              {/* 5. Single Primary CTA Button & 6. Reassurance Micro-copy */}
-              <div className="pt-4 text-center space-y-3">
-                <PillButton
-                  variant="gold"
-                  size="lg"
-                  onClick={handleProceedToOrder}
-                  disabled={isSubmitting || hasUnavailable}
-                  className="w-full sm:w-auto px-12 font-black text-base shadow-xl cursor-pointer"
-                >
-                  {isSubmitting ? (
-                    <span className="flex items-center gap-2">
-                      <Loader2 className="w-5 h-5 animate-spin" />
-                      <span>در حال ثبت سفارش...</span>
-                    </span>
-                  ) : (
-                    <span>ثبت نهایی سفارش</span>
+                {/* 5. Single Primary CTA Button & 6. Reassurance Micro-copy */}
+                <div className="pt-4 text-center space-y-3">
+                  <PillButton
+                    type="submit"
+                    variant="gold"
+                    size="lg"
+                    hideArrow={isSubmitting}
+                    disabled={isSubmitting || hasUnavailable}
+                    className="w-full sm:w-auto px-12 font-black text-base shadow-xl cursor-pointer"
+                  >
+                    {isSubmitting ? (
+                      <span className="flex items-center gap-2">
+                        <Loader2 className="w-5 h-5 animate-spin" />
+                        <span>در حال ثبت سفارش…</span>
+                      </span>
+                    ) : (
+                      <span>ثبت نهایی سفارش</span>
+                    )}
+                  </PillButton>
+
+                  {hasUnavailable && (
+                    <p className="text-xs text-rose-700 font-bold" role="status">
+                      برای ثبت سفارش، ابتدا کالاهای ناموجود را از سبد خرید حذف کنید.
+                    </p>
                   )}
-                </PillButton>
 
-                <p className="text-xs text-[#5C5248] leading-relaxed font-medium max-w-lg mx-auto">
-                  نیازی به پرداخت آنلاین در این مرحله نیست. پس از ثبت، کارشناسان ما برای هماهنگی ارسال با شما در ارتباط خواهند بود.
-                </p>
+                  <p className="text-xs text-[#5C5248] leading-relaxed font-medium max-w-lg mx-auto">
+                    نیازی به پرداخت آنلاین در این مرحله نیست. پس از ثبت، کارشناسان ما برای هماهنگی ارسال با شما در ارتباط خواهند بود.
+                  </p>
 
-                <div className="inline-flex items-center justify-center gap-1.5 text-[11px] text-[#786455] pt-1 font-medium">
-                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
-                  <span>اطلاعات تماس شما نزد عسل باباخُرم محفوظ است.</span>
+                  <div className="inline-flex items-center justify-center gap-1.5 text-[11px] text-[#786455] pt-1 font-medium">
+                    <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
+                    <span>اطلاعات تماس شما نزد عسل باباخُرم محفوظ است.</span>
+                  </div>
                 </div>
-              </div>
+              </form>
             </div>
           </div>
         )}

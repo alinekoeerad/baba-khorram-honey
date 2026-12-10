@@ -47,7 +47,7 @@ export function Footer({ settings, channels, publishedProductSlugs }: FooterProp
         : (settings.footerLogo?.url || '/images/footer-logo.webp');
 
   return (
-    <footer className="bg-[#332115] text-[#E6DDD4] border-t-4 border-[#F59E0B] pt-14 pb-10 select-none">
+    <footer className="bg-[#332115] text-[#E6DDD4] border-t-4 border-[#F59E0B] pt-14 pb-10">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
         {/* Multi-Column Vertical Navigation Grid (Per user request: Vertical Layout like honey.com) */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 lg:gap-12 pb-10 border-b border-white/15">
@@ -251,7 +251,7 @@ export function Footer({ settings, channels, publishedProductSlugs }: FooterProp
             <p>
               © {currentYear} {settings.siteNameFa}. تمامی حقوق مادی و معنوی محفوظ است.
             </p>
-            <div className="flex items-center justify-center md:justify-end gap-3 text-[11px] text-white/40">
+            <div className="flex items-center justify-center md:justify-end gap-3 text-[11px] text-white/70">
               <Link href="/admin/login" className="hover:text-white/80 transition-colors">
                 ورود به پنل مدیریت
               </Link>

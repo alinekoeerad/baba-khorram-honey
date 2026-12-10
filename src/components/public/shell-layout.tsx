@@ -40,6 +40,12 @@ export function ShellLayout({
   return (
     <CardPaletteProvider palette={settings.cardPalette}>
       <div className="min-h-screen flex flex-col bg-[#FDFBF8] text-[#2B2017]">
+        <a
+          href="#main-content"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:right-2 focus:z-[100] focus:px-4 focus:py-2 focus:bg-[#2B2017] focus:text-white focus:font-black focus:border-2 focus:border-[#F59E0B] focus:shadow-xl"
+        >
+          پرش به محتوای اصلی
+        </a>
         {/* Sticky Header with integrated honey.com corner Contact Tab & Logo */}
         <Header
           siteNameFa={settings.siteNameFa}
@@ -72,7 +78,7 @@ export function ShellLayout({
         />
 
         {/* Main Content Area */}
-        <main className="flex-1 w-full">{children}</main>
+        <main id="main-content" className="flex-1 w-full">{children}</main>
 
         {/* Authentic honey.com Footer */}
         <Footer

@@ -217,13 +217,14 @@ export function SearchDrawer({ isOpen, onClose }: SearchDrawerProps) {
         <input
           ref={inputRef}
           type="search"
+          aria-label="جستجوی محصولات و دستورها"
           value={query}
           onChange={(e) => {
             setQuery(e.target.value);
             setActiveIndex(-1);
           }}
           placeholder="جستجوی نام عسل، خاستگاه گیاهی، دستورها، یا خواص درمانی (حداقل ۲ حرف)..."
-          className="flex-1 bg-transparent text-sm sm:text-base text-[#2B2017] font-medium placeholder-stone-400 focus:outline-none"
+          className="flex-1 bg-transparent text-sm sm:text-base text-[#2B2017] font-medium placeholder-stone-400 px-2 py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D97706]"
           autoComplete="off"
         />
         {query && (
@@ -234,7 +235,7 @@ export function SearchDrawer({ isOpen, onClose }: SearchDrawerProps) {
               inputRef.current?.focus();
             }}
             aria-label="پاک کردن"
-            className="p-1.5 text-stone-400 hover:text-stone-700 transition-colors"
+            className="min-h-11 min-w-11 flex items-center justify-center text-stone-400 hover:text-stone-700 transition-colors cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -243,7 +244,7 @@ export function SearchDrawer({ isOpen, onClose }: SearchDrawerProps) {
           type="button"
           onClick={onClose}
           aria-label="بستن کادر جستجو"
-          className="p-2 text-stone-600 hover:text-[#2B2017] hover:bg-stone-100 rounded-lg transition-colors text-xs font-bold flex items-center gap-1"
+          className="min-h-11 min-w-11 px-2 text-stone-600 hover:text-[#2B2017] hover:bg-stone-100 rounded-lg transition-colors text-xs font-bold flex items-center justify-center gap-1 cursor-pointer"
         >
           <span className="hidden sm:inline">بستن</span>
           <X className="w-5 h-5" />
@@ -251,7 +252,10 @@ export function SearchDrawer({ isOpen, onClose }: SearchDrawerProps) {
       </div>
 
       {/* Suggestions Container */}
-      <div className="overflow-y-auto flex-1 max-w-5xl mx-auto w-full px-4 sm:px-6 py-5 space-y-6">
+      <div
+        aria-live="polite"
+        className="overflow-y-auto overscroll-contain flex-1 max-w-5xl mx-auto w-full px-4 sm:px-6 py-5 space-y-6"
+      >
         {/* Loading State */}
         {isLoading && (
           <div className="py-12 flex flex-col items-center justify-center gap-2 text-stone-500 text-xs sm:text-sm">

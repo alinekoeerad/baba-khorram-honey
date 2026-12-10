@@ -11,6 +11,7 @@ interface MobileStickyBuyBarProps {
   isAvailable: boolean;
   cartEnabled: boolean;
   defaultOptionId?: string;
+  defaultOptionLabel?: string;
 }
 
 export function MobileStickyBuyBar({
@@ -19,6 +20,7 @@ export function MobileStickyBuyBar({
   isAvailable,
   cartEnabled,
   defaultOptionId,
+  defaultOptionLabel,
 }: MobileStickyBuyBarProps) {
   const { actions } = useCartStore();
   const [isVisible, setIsVisible] = useState(false);
@@ -38,15 +40,14 @@ export function MobileStickyBuyBar({
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
-  if (!isAvailable || !cartEnabled || !isVisible) {
+  if (!isAvailable || !cartEnabled || !isVisible || !defaultOptionId) {
     return null;
   }
 
   const handleBuy = () => {
-    const optId = defaultOptionId || `opt_${productId}_1kg`;
     const res = actions.addItem({
       productId,
-      optionId: optId,
+      optionId: defaultOptionId,
       qty: 1,
     });
 
@@ -57,13 +58,13 @@ export function MobileStickyBuyBar({
   };
 
   return (
-    <div className="sm:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#23150B]/95 border-t-2 border-[#F59E0B] p-3 shadow-[0_-10px_25px_rgba(0,0,0,0.5)] backdrop-blur-md flex items-center justify-between gap-3 animate-in slide-in-from-bottom duration-300">
+    <div className="sm:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#23150B]/95 border-t-2 border-[#F59E0B] px-3 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-10px_25px_rgba(0,0,0,0.5)] backdrop-blur-md flex items-center justify-between gap-3 animate-in slide-in-from-bottom duration-300">
       <div className="text-right truncate flex-1 min-w-0 pr-1">
         <div className="text-xs sm:text-sm font-black text-white truncate leading-normal">
           {productName}
         </div>
-        <div className="text-[11px] text-[#D97706] font-bold">
-          {added ? '✓ به سبد اضافه شد' : '۱۰۰٪ طبیعی، خام و بدون واسطه'}
+        <div className="text-[11px] text-[#FBBF24] font-bold truncate">
+          {added ? '✓ به سبد اضافه شد' : (defaultOptionLabel || '۱۰۰٪ طبیعی، خام و بدون واسطه')}
         </div>
       </div>
 

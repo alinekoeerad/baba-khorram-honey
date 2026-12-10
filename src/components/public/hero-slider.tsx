@@ -195,6 +195,9 @@ export function HeroSlider({
 
   useEffect(() => {
     if (slideImages.length <= 1) return;
+    if (typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      return;
+    }
     const interval = setInterval(() => {
       setCurrentSlide((prev) => {
         const next = (prev + 1) % slideImages.length;
@@ -292,10 +295,10 @@ export function HeroSlider({
           return (
             <div
               key={`${img.desktopImageUrl}-${idx}`}
-              className={`absolute inset-0 w-full h-full transition-all duration-1000 ease-in-out ${
+              className={`absolute inset-0 w-full h-full transition-[opacity,transform] duration-1000 ease-in-out ${
                 isActive
-                  ? 'opacity-100 blur-0 scale-100 z-1'
-                  : 'opacity-0 blur-md scale-105 z-0'
+                  ? 'opacity-100 scale-100 z-1'
+                  : 'opacity-0 scale-105 z-0'
               }`}
             >
               {content}

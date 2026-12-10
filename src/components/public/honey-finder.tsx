@@ -195,6 +195,7 @@ export function HoneyFinder({
                 <button
                   key={purpose.id}
                   type="button"
+                  aria-pressed={isSelected}
                   onClick={() => setSelectedPurposeId(purpose.id)}
                   className={`w-full p-4 sm:p-5 text-right rounded-none border transition-all flex items-center gap-3.5 cursor-pointer ${
                     isSelected
@@ -218,7 +219,10 @@ export function HoneyFinder({
           </div>
 
           {/* Result Card (7 cols) */}
-          <div className="lg:col-span-7 bg-white border-2 border-[#F59E0B] p-6 sm:p-8 rounded-none shadow-xl text-right space-y-5 animate-fadeIn">
+          <div
+            aria-live="polite"
+            className="lg:col-span-7 bg-white border-2 border-[#F59E0B] p-6 sm:p-8 rounded-none shadow-xl text-right space-y-5 animate-fadeIn"
+          >
             <div className="flex items-center justify-between border-b border-stone-100 pb-4">
               <div>
                 <span className="text-xs font-bold text-[#C86A00] uppercase tracking-wider block">
@@ -242,7 +246,7 @@ export function HoneyFinder({
               <span>{honeyTaste}</span>
             </div>
 
-            <div className="pt-2 flex items-center justify-between">
+            <div className="pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <PillButton
                 variant="gold"
                 size="md"

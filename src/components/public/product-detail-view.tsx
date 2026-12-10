@@ -163,9 +163,12 @@ export function ProductDetailView({
     ? themeOverride
     : (product.cardTheme && product.cardTheme !== 'AUTO' ? product.cardTheme : resolveSingleCardTheme(product, palette));
   const themeStyles = getCardThemeStyles(effectiveThemeKey, palette);
+  const firstAvailableOption = (product.options || []).find(
+    (o: any) => o && o.isAvailable !== false
+  );
 
   return (
-    <WoodBackground className="py-10 sm:py-16 min-h-screen">
+    <WoodBackground className="pt-10 pb-24 sm:py-16 min-h-screen">
       <Container>
         {/* Breadcrumb Navigation */}
         <nav
@@ -174,23 +177,21 @@ export function ProductDetailView({
         >
           <Link
             href="/"
-            style={{ color: themeStyles.bg }}
-            className="hover:underline underline-offset-4 transition-colors font-black"
+            className="text-[#78350F] hover:text-[#5C3A21] hover:underline underline-offset-4 transition-colors font-black"
           >
             صفحه اصلی
           </Link>
-          <span style={{ color: themeStyles.bg, opacity: 0.7 }} aria-hidden="true">/</span>
+          <span className="text-[#786455]" aria-hidden="true">/</span>
           <Link
             href="/products"
-            style={{ color: themeStyles.bg }}
-            className="hover:underline underline-offset-4 transition-colors font-black"
+            className="text-[#78350F] hover:text-[#5C3A21] hover:underline underline-offset-4 transition-colors font-black"
           >
             محصولات
           </Link>
-          <span style={{ color: themeStyles.bg, opacity: 0.7 }} aria-hidden="true">/</span>
+          <span className="text-[#786455]" aria-hidden="true">/</span>
           <span
-            style={{ color: themeStyles.bg }}
-            className="truncate max-w-[240px] font-black"
+            aria-current="page"
+            className="truncate max-w-[240px] font-black text-[#5C5248]"
           >
             {product.nameFa}
           </span>
@@ -391,6 +392,8 @@ export function ProductDetailView({
         productName={product.nameFa}
         isAvailable={product.isAvailable}
         cartEnabled={cartEnabled}
+        defaultOptionId={firstAvailableOption?.id}
+        defaultOptionLabel={firstAvailableOption?.label}
       />
     </WoodBackground>
   );

@@ -108,6 +108,9 @@ export function ProductCarousel({
   // Continuous auto-advance on desktop when not interacting
   useEffect(() => {
     if (isPaused || N === 0) return;
+    if (typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      return;
+    }
     const timer = setInterval(() => {
       const el = scrollContainerRef.current;
       if (!el) return;
@@ -198,16 +201,22 @@ export function ProductCarousel({
             };
             const objectPositionClass = FOCAL_MAP[rawFocal] || (rawFocal.includes('top') ? 'object-top' : rawFocal.includes('bottom') ? 'object-bottom' : 'object-center');
 
+            const isDuplicate = idx >= N;
             return (
               <article
                 key={p.key}
+                aria-hidden={isDuplicate ? 'true' : undefined}
                 className="shrink-0 w-56 sm:w-60 md:w-64 snap-center rounded-none overflow-hidden shadow-lg border border-black/10 transition-shadow duration-500 ease-[cubic-bezier(0.25,1,0.5,1)] hover:shadow-[0_16px_36px_rgba(51,33,21,0.28)] group cursor-pointer bg-white flex flex-col"
                 style={{
                   scrollSnapAlign: 'center',
                   scrollSnapStop: 'always',
                 }}
               >
-                <Link href={`/products/${p.slug}?theme=${encodeURIComponent(themeKey)}`} className="flex flex-col h-full">
+                <Link
+                  href={`/products/${p.slug}?theme=${encodeURIComponent(themeKey)}`}
+                  tabIndex={isDuplicate ? -1 : undefined}
+                  className="flex flex-col h-full"
+                >
                   {/* Image Wrap - Aspect 3:4 portrait presentation with Glassy Magnifier Hover */}
                   <div className="w-full aspect-[3/4] overflow-hidden shrink-0 relative bg-[#FAF8F5] rounded-none">
                     <Image

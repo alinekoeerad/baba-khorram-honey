@@ -5,14 +5,14 @@
  * Interactive form for submitting suggestions/criticisms and tracking feedback status with public replies.
  */
 
-import React, { useState, useTransition } from 'react';
+import React, { useState, useTransition, useRef } from 'react';
 import Link from 'next/link';
 import { Container } from '@/components/ui/container';
 import { PillButton } from '@/components/ui/pill-button';
 import { WoodBackground } from '@/components/ui/wood-background';
 import { submitFeedbackAction, trackFeedbackAction } from '@/server/actions/feedback-actions';
 import { copyTextToClipboard } from '@/lib/clipboard';
-import { normalizeDigits } from '@/lib/domain-utils';
+import { normalizeDigits, toPersianDigits } from '@/lib/domain-utils';
 import {
   CheckCircle2,
   MessageSquareHeart,
@@ -25,6 +25,7 @@ import {
   MessageCircle,
   AlertCircle,
   HelpCircle,
+  Loader2,
 } from 'lucide-react';
 
 const FEEDBACK_TYPES = [
@@ -44,6 +45,7 @@ const TYPE_LABELS: Record<string, string> = {
 export function FeedbackClient() {
   const [activeTab, setActiveTab] = useState<'submit' | 'track'>('submit');
   const [isPending, startTransition] = useTransition();
+  const isSubmittingRef = useRef(false);
 
   // Submit Form State
   const [formData, setFormData] = useState({
@@ -71,6 +73,8 @@ export function FeedbackClient() {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSubmittingRef.current || isPending) return;
+    isSubmittingRef.current = true;
     setErrorMessage(null);
 
     startTransition(async () => {
@@ -90,12 +94,16 @@ export function FeedbackClient() {
         }
       } catch {
         setErrorMessage('خطایی در ارتباط با سرور رخ داد. لطفاً چند لحظه دیگر تلاش فرمایید.');
+      } finally {
+        isSubmittingRef.current = false;
       }
     });
   };
 
   const handleTrackSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSubmittingRef.current || isPending) return;
+    isSubmittingRef.current = true;
     setTrackError(null);
     setTrackResult(null);
 
@@ -113,6 +121,8 @@ export function FeedbackClient() {
         }
       } catch {
         setTrackError('خطایی در استعلام وضعیت پیام رخ داد. لطفاً مجدداً امتحان فرمایید.');
+      } finally {
+        isSubmittingRef.current = false;
       }
     });
   };
@@ -168,11 +178,13 @@ export function FeedbackClient() {
 
           {/* Tab Selector */}
           <div className="pt-6 flex justify-center">
-            <div className="inline-flex p-1 bg-[#FAF6EE] border border-[#DFD3C3] rounded-full shadow-inner">
+            <div role="tablist" aria-label="بخش‌های انتقادات و پیشنهادات" className="inline-flex p-1 bg-[#FAF6EE] border border-[#DFD3C3] rounded-full shadow-inner">
               <button
                 type="button"
+                role="tab"
+                aria-selected={activeTab === 'submit'}
                 onClick={() => setActiveTab('submit')}
-                className={`px-6 py-2 rounded-full text-xs sm:text-sm font-black transition-all cursor-pointer ${
+                className={`min-h-11 px-6 py-2 rounded-full text-xs sm:text-sm font-black transition-colors cursor-pointer ${
                   activeTab === 'submit'
                     ? 'bg-[#3F2A1D] text-white shadow-sm'
                     : 'text-[#7A6553] hover:text-[#3F2A1D]'
@@ -182,8 +194,10 @@ export function FeedbackClient() {
               </button>
               <button
                 type="button"
+                role="tab"
+                aria-selected={activeTab === 'track'}
                 onClick={() => setActiveTab('track')}
-                className={`px-6 py-2 rounded-full text-xs sm:text-sm font-black transition-all cursor-pointer ${
+                className={`min-h-11 px-6 py-2 rounded-full text-xs sm:text-sm font-black transition-colors cursor-pointer ${
                   activeTab === 'track'
                     ? 'bg-[#3F2A1D] text-white shadow-sm'
                     : 'text-[#7A6553] hover:text-[#3F2A1D]'
@@ -304,7 +318,7 @@ export function FeedbackClient() {
                         inputMode="numeric"
                         required
                         dir="ltr"
-                        placeholder="09xxxxxxxxx"
+                        placeholder="۰۹۱۲۳۴۵۶۷۸۹"
                         value={formData.phone}
                         onChange={(e) => setFormData({ ...formData, phone: normalizeDigits(e.target.value) })}
                         disabled={isPending}
@@ -352,6 +366,7 @@ export function FeedbackClient() {
                     <textarea
                       id="fb_message"
                       required
+                      maxLength={2000}
                       rows={6}
                       placeholder="پیشنهاد، انتقاد، بازخورد کیفیت یا تجربه خرید خود را با جزئیات بنویسید..."
                       value={formData.message}
@@ -361,7 +376,7 @@ export function FeedbackClient() {
                     />
                     <div className="flex justify-between items-center text-[11px] text-[#5C3A21] mt-1 font-bold">
                       <span>حداقل ۱۰ نویسه</span>
-                      <span>{formData.message.length} / ۲۰۰۰ نویسه</span>
+                      <span className="fa-num">{toPersianDigits(formData.message.length)} / ۲۰۰۰ نویسه</span>
                     </div>
                   </div>
 
@@ -380,9 +395,9 @@ export function FeedbackClient() {
                       disabled={isPending}
                       className="group inline-flex items-center justify-center gap-2 px-8 py-3 bg-[#D9A441] hover:bg-[#C58A2A] text-[#2E1F14] hover:text-white font-black rounded-full shadow-md hover:shadow-lg transition-all active:scale-95 disabled:opacity-50 cursor-pointer text-base"
                     >
-                      <span>{isPending ? 'در حال ارسال پیام...' : 'ثبت و ارسال دیدگاه'}</span>
+                      <span>{isPending ? 'در حال ارسال پیام…' : 'ثبت و ارسال دیدگاه'}</span>
                       <span className="mr-1">
-                        <Sparkles className="w-4 h-4" />
+                        {isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
                       </span>
                     </button>
                   </div>
@@ -443,7 +458,7 @@ export function FeedbackClient() {
                     inputMode="numeric"
                     required
                     dir="ltr"
-                    placeholder="09xxxxxxxxx"
+                    placeholder="۰۹۱۲۳۴۵۶۷۸۹"
                     value={trackPhone}
                     onChange={(e) => setTrackPhone(normalizeDigits(e.target.value))}
                     disabled={isPending}
@@ -458,8 +473,8 @@ export function FeedbackClient() {
                   disabled={isPending}
                   className="inline-flex items-center justify-center gap-2 px-8 py-3 bg-[#3F2A1D] hover:bg-[#2B1D14] text-white font-black rounded-full shadow-md transition-all active:scale-95 disabled:opacity-50 cursor-pointer text-sm"
                 >
-                  <Search className="w-4 h-4" />
-                  <span>{isPending ? 'در حال بررسی...' : 'استعلام وضعیت پیام'}</span>
+                  {isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Search className="w-4 h-4" />}
+                  <span>{isPending ? 'در حال بررسی…' : 'استعلام وضعیت پیام'}</span>
                 </button>
               </div>
             </form>
