@@ -92,24 +92,28 @@ export async function createHomepageSectionAction(
     const validatedInput = homepageSectionInputSchema.parse(rawInput);
     const validatedContent = validateSectionContent(validatedInput.type, validatedInput.content);
 
-    // Calculate next sortOrder
-    const maxOrderSection = await db.homepageSection.findFirst({
-      orderBy: { sortOrder: 'desc' },
-      select: { sortOrder: true },
-    });
-    const nextOrder = (maxOrderSection?.sortOrder ?? -1) + 1;
+    const newSection = await db.$transaction(
+      async (tx: any) => {
+        const maxOrderSection = await tx.homepageSection.findFirst({
+          orderBy: { sortOrder: 'desc' },
+          select: { sortOrder: true },
+        });
+        const nextOrder = (maxOrderSection?.sortOrder ?? -1) + 1;
 
-    const newSection = await db.homepageSection.create({
-      data: {
-        internalName: validatedInput.internalName,
-        type: validatedInput.type as SectionType,
-        template: validatedInput.template,
-        status: (validatedInput.status as SectionStatus) || 'DRAFT',
-        background: (validatedInput.background as SectionBackground) || 'NONE',
-        sortOrder: nextOrder,
-        content: validatedContent,
+        return tx.homepageSection.create({
+          data: {
+            internalName: validatedInput.internalName,
+            type: validatedInput.type as SectionType,
+            template: validatedInput.template,
+            status: (validatedInput.status as SectionStatus) || 'DRAFT',
+            background: (validatedInput.background as SectionBackground) || 'NONE',
+            sortOrder: nextOrder,
+            content: validatedContent,
+          },
+        });
       },
-    });
+      { isolationLevel: 'Serializable' }
+    );
 
     await recordAuditLog({
       userId: admin.user.id,

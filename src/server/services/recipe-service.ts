@@ -199,15 +199,13 @@ export class RecipeService {
 
     if (validated.galleryAssetIds && validated.galleryAssetIds.length > 0) {
       try {
-        for (let i = 0; i < validated.galleryAssetIds.length; i++) {
-          await db.recipeGalleryItem.create({
-            data: {
-              recipeId: created.id,
-              assetId: validated.galleryAssetIds[i],
-              sortOrder: i,
-            },
-          });
-        }
+        await db.recipeGalleryItem.createMany({
+          data: validated.galleryAssetIds.map((assetId, sortOrder) => ({
+            recipeId: created.id,
+            assetId,
+            sortOrder,
+          })),
+        });
       } catch (err) {
         console.error('Failed to create recipe gallery items:', err);
       }
@@ -370,15 +368,13 @@ export class RecipeService {
       try {
         await db.recipeGalleryItem.deleteMany({ where: { recipeId: id } });
         if (Array.isArray(rawInput.galleryAssetIds) && rawInput.galleryAssetIds.length > 0) {
-          for (let i = 0; i < rawInput.galleryAssetIds.length; i++) {
-            await db.recipeGalleryItem.create({
-              data: {
-                recipeId: id,
-                assetId: rawInput.galleryAssetIds[i],
-                sortOrder: i,
-              },
-            });
-          }
+          await db.recipeGalleryItem.createMany({
+            data: rawInput.galleryAssetIds.map((assetId, sortOrder) => ({
+              recipeId: id,
+              assetId,
+              sortOrder,
+            })),
+          });
         }
       } catch (err) {
         console.error('Failed to update recipe gallery items:', err);
@@ -404,7 +400,10 @@ export class RecipeService {
   static async duplicateRecipe(id: string, userId?: string) {
     const source = await db.recipe.findUniqueOrThrow({ where: { id } });
 
-    const allRecipes = await db.recipe.findMany();
+    const allRecipes = await db.recipe.findMany({
+      where: { slug: { startsWith: `${source.slug}-copy` } },
+      select: { slug: true },
+    });
     const existingSlugs = allRecipes.map((r: any) => r.slug);
     const newSlug = resolveSlugCollision(`${source.slug}-copy`, new Set(existingSlugs));
 

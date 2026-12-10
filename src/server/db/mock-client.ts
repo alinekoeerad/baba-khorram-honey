@@ -610,6 +610,20 @@ function createFallbackClient() {
           if (w.isFeatured !== undefined) {
             list = list.filter((p) => p.isFeatured === w.isFeatured);
           }
+          if (w.slug?.startsWith) {
+            list = list.filter((p) => String(p.slug || '').startsWith(w.slug.startsWith));
+          }
+          if (Array.isArray(w.OR) && w.OR.some((c: any) => c.mainImageId !== undefined || c.gallery !== undefined)) {
+            list = list.filter((p) =>
+              w.OR.some((cond: any) => {
+                if (cond.mainImageId !== undefined && p.mainImageId === cond.mainImageId) return true;
+                if (cond.gallery?.some?.assetId) {
+                  return productGalleryStore.some((g) => g.productId === p.id && g.assetId === cond.gallery.some.assetId);
+                }
+                return false;
+              })
+            );
+          }
 
           // Category filter: handles w.categorySlug, w.categories.some.category.slug, w.categoryIds
           const catSlug = w.categories?.some?.category?.slug || w.categorySlug;
@@ -785,11 +799,18 @@ function createFallbackClient() {
         saveJson('products.json', productsStore);
         return this.findUnique({ where: { id }, include: args.include });
       },
-      async update(args: { where: { id?: string; slug?: string }; data: any; include?: any }) {
+      async update(args: { where: { id?: string; slug?: string; updatedAt?: Date | string }; data: any; include?: any }) {
         const idx = productsStore.findIndex(
           (p) => (args.where.id && p.id === args.where.id) || (args.where.slug && p.slug === args.where.slug)
         );
         if (idx === -1) throw new Error('Product not found');
+        if (args.where.updatedAt !== undefined) {
+          const currentUpdatedAt = new Date(productsStore[idx].updatedAt).getTime();
+          const expectedUpdatedAt = new Date(args.where.updatedAt).getTime();
+          if (currentUpdatedAt !== expectedUpdatedAt) {
+            throw Object.assign(new Error('Record to update not found.'), { code: 'P2025' });
+          }
+        }
         const normalizedData = { ...args.data };
         if (normalizedData.benefits && !Array.isArray(normalizedData.benefits) && Array.isArray(normalizedData.benefits.create)) {
           normalizedData.benefits = normalizedData.benefits.create.map((b: any) => (typeof b === 'string' ? b : b.text));
@@ -900,6 +921,20 @@ function createFallbackClient() {
         saveJson('product-gallery.json', productGalleryStore);
         return { ...newItem };
       },
+      async createMany(args: { data: any[] }) {
+        const items = Array.isArray(args?.data) ? args.data : [];
+        for (const item of items) {
+          const id = item.id || `pgi_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
+          productGalleryStore.push({
+            id,
+            productId: item.productId,
+            assetId: item.assetId,
+            sortOrder: item.sortOrder ?? 0,
+          });
+        }
+        saveJson('product-gallery.json', productGalleryStore);
+        return { count: items.length };
+      },
       async deleteMany(args?: { where?: any }) {
         let count = 0;
         if (!args?.where) {
@@ -944,6 +979,20 @@ function createFallbackClient() {
         recipeGalleryStore.push(newItem);
         saveJson('recipe-gallery.json', recipeGalleryStore);
         return { ...newItem };
+      },
+      async createMany(args: { data: any[] }) {
+        const items = Array.isArray(args?.data) ? args.data : [];
+        for (const item of items) {
+          const id = item.id || `rgi_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
+          recipeGalleryStore.push({
+            id,
+            recipeId: item.recipeId,
+            assetId: item.assetId,
+            sortOrder: item.sortOrder ?? 0,
+          });
+        }
+        saveJson('recipe-gallery.json', recipeGalleryStore);
+        return { count: items.length };
       },
       async deleteMany(args?: { where?: any }) {
         let count = 0;
@@ -1062,6 +1111,20 @@ function createFallbackClient() {
           }
           if (w.isFeatured !== undefined) {
             list = list.filter((r) => r.isFeatured === w.isFeatured);
+          }
+          if (w.slug?.startsWith) {
+            list = list.filter((r) => String(r.slug || '').startsWith(w.slug.startsWith));
+          }
+          if (Array.isArray(w.OR) && w.OR.some((c: any) => c.mainImageId !== undefined || c.gallery !== undefined)) {
+            list = list.filter((r) =>
+              w.OR.some((cond: any) => {
+                if (cond.mainImageId !== undefined && r.mainImageId === cond.mainImageId) return true;
+                if (cond.gallery?.some?.assetId) {
+                  return recipeGalleryStore.some((g) => g.recipeId === r.id && g.assetId === cond.gallery.some.assetId);
+                }
+                return false;
+              })
+            );
           }
 
           // Serving filter (HOT / COLD)
@@ -1685,6 +1748,25 @@ function createFallbackClient() {
           if (w.customerMobile) {
             list = list.filter((o) => o.customerMobile?.includes(w.customerMobile));
           }
+          if (Array.isArray(w.OR) && w.OR.length > 0) {
+            list = list.filter((o) =>
+              w.OR.some((cond: any) => {
+                if (cond.code?.contains) {
+                  return o.code?.toLowerCase().includes(String(cond.code.contains).toLowerCase());
+                }
+                if (cond.customerName?.contains) {
+                  return o.customerName?.toLowerCase().includes(String(cond.customerName.contains).toLowerCase());
+                }
+                if (cond.customerMobile?.contains) {
+                  return o.customerMobile?.includes(String(cond.customerMobile.contains));
+                }
+                if (cond.customerAddress?.contains) {
+                  return o.customerAddress?.toLowerCase().includes(String(cond.customerAddress.contains).toLowerCase());
+                }
+                return false;
+              })
+            );
+          }
         }
         if (args?.orderBy?.createdAt === 'asc') {
           list.sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
@@ -1772,6 +1854,17 @@ function createFallbackClient() {
           filtered = filtered.filter((o) => o.status === args.where.status);
         }
         return filtered.length;
+      },
+      async groupBy(args: { by: string[]; _count?: any }) {
+        const list: OrderRecord[] = loadJson('orders.json', ordersStore);
+        const counts = new Map<string, number>();
+        for (const o of list) {
+          counts.set(o.status, (counts.get(o.status) ?? 0) + 1);
+        }
+        return Array.from(counts.entries()).map(([status, count]) => ({
+          status,
+          _count: { _all: count },
+        }));
       },
     },
 
@@ -2005,6 +2098,21 @@ function createFallbackClient() {
         homepageSectionsStore.push(newSection);
         saveJson('homepage-sections.json', homepageSectionsStore);
         return { ...newSection };
+      },
+      async createMany(args: { data: any[] }) {
+        const items = Array.isArray(args?.data) ? args.data : [];
+        const now = new Date();
+        for (const item of items) {
+          const id = item.id || ('sec_' + Date.now() + '_' + Math.random().toString(36).substring(2, 7));
+          homepageSectionsStore.push({
+            ...item,
+            id,
+            createdAt: item.createdAt || now.toISOString(),
+            updatedAt: item.updatedAt || now.toISOString(),
+          });
+        }
+        saveJson('homepage-sections.json', homepageSectionsStore);
+        return { count: items.length };
       },
       async update(args: { where: { id: string }; data: any }) {
         const idx = homepageSectionsStore.findIndex((s) => s.id === args.where.id);
@@ -2290,9 +2398,9 @@ function createFallbackClient() {
         return this.create({ data: args.create });
       },
     },
-    $transaction: async (promisesOrFn: any) => {
+    $transaction: async (promisesOrFn: any, _options?: any) => {
       if (typeof promisesOrFn === 'function') {
-        return promisesOrFn(clientInstance || createFallbackClient());
+        return promisesOrFn(clientInstance || fallbackClient);
       }
       if (Array.isArray(promisesOrFn)) {
         return Promise.all(promisesOrFn);

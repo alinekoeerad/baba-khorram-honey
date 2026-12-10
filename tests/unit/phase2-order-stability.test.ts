@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { buildOrderAction } from '@/server/actions/order-actions';
+import { buildOrderAction, updateOrderStatusAction, deleteOrderAction } from '@/server/actions/order-actions';
+import * as requireAdminModule from '@/server/auth/require-admin';
 import * as orderService from '@/server/services/order-service';
 import { getFreshCartItems } from '@/server/queries/cart';
 import { db } from '@/server/db/client';
@@ -155,13 +156,15 @@ describe('Phase 2 Order Stability & Integration', () => {
       value: '989120000000',
     } as any);
     vi.spyOn(db.productOption, 'findMany').mockResolvedValue([]);
-    vi.spyOn(db.product, 'findUnique').mockResolvedValueOnce({
-      id: 'p_has_opts',
-      nameFa: 'عسل گون',
-      status: 'PUBLISHED',
-      isAvailable: true,
-      options: [{ id: 'real_opt_1', label: 'یک کیلوگرم', isAvailable: false }],
-    } as any);
+    vi.spyOn(db.product, 'findMany').mockResolvedValueOnce([
+      {
+        id: 'p_has_opts',
+        nameFa: 'عسل گون',
+        status: 'PUBLISHED',
+        isAvailable: true,
+        options: [{ id: 'real_opt_1', label: 'یک کیلوگرم', isAvailable: false }],
+      } as any,
+    ]);
 
     const orderRes = await buildOrderAction({
       lines: [{ optionId: 'opt_p_has_opts_500g', productId: 'p_has_opts', qty: 1 }],
@@ -189,5 +192,52 @@ describe('Phase 2 Order Stability & Integration', () => {
     ]);
     expect(cartRes.items[0].isValid).toBe(false);
     expect(cartRes.hasUnavailableItems).toBe(true);
+  });
+
+  it('rejects duplicate optionId entries in buildOrderAction', async () => {
+    const result = await buildOrderAction({
+      lines: [
+        { optionId: 'opt_p1_1kg', productId: 'p1', qty: 20 },
+        { optionId: 'opt_p1_1kg', productId: 'p1', qty: 35 },
+      ],
+      customer: validCustomer,
+      channelId: 'ch_1',
+      createShareLink: false,
+    });
+
+    expect(result.success).toBe(false);
+    expect(result.error).toContain('تکراری');
+  });
+
+  it('rejects invalid order status transitions such as SHIPPED -> NEW', async () => {
+    vi.spyOn(requireAdminModule, 'requireAdmin').mockResolvedValueOnce({
+      user: { id: 'admin_1', email: 'admin@test.local', role: 'ADMIN' },
+    } as any);
+    vi.spyOn(db.order, 'findUnique').mockResolvedValueOnce({
+      id: 'ord_1',
+      code: 'A1B2-34',
+      status: 'SHIPPED',
+    } as any);
+
+    const res = await updateOrderStatusAction('ord_1', 'NEW');
+    expect(res.success).toBe(false);
+    expect(res.error).toContain('مجاز نیست');
+  });
+
+  it('prevents hard-deleting an active (non-CANCELLED) order', async () => {
+    vi.spyOn(requireAdminModule, 'requireAdmin').mockResolvedValueOnce({
+      user: { id: 'admin_1', email: 'admin@test.local', role: 'ADMIN' },
+    } as any);
+    vi.spyOn(db.order, 'findUnique').mockResolvedValueOnce({
+      id: 'ord_2',
+      code: 'A1B2-56',
+      status: 'NEW',
+    } as any);
+    const deleteSpy = vi.spyOn(db.order, 'delete');
+
+    const res = await deleteOrderAction('ord_2');
+    expect(res.success).toBe(false);
+    expect(res.error).toContain('سفارش فعال');
+    expect(deleteSpy).not.toHaveBeenCalled();
   });
 });
