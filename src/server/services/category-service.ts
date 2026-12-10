@@ -16,10 +16,24 @@ export class CategoryService {
   static async listCategories(type?: 'PRODUCT' | 'RECIPE') {
     const where: any = {};
     if (type) where.type = type;
-    return await db.category.findMany({
+    const categories = await db.category.findMany({
       where,
       orderBy: { sortOrder: 'asc' },
+      include: {
+        _count: {
+          select: {
+            products: true,
+            recipes: true,
+          },
+        },
+      },
     });
+
+    return categories.map((cat: any) => ({
+      ...cat,
+      productCount: cat._count?.products ?? cat.productCount ?? 0,
+      recipeCount: cat._count?.recipes ?? cat.recipeCount ?? 0,
+    }));
   }
 
   /**

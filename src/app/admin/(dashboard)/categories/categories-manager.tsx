@@ -130,8 +130,7 @@ export function CategoriesManager({ initialCategories }: { initialCategories: Ca
   };
 
   const handleDelete = (cat: CategoryItem) => {
-    const count = activeTab === 'PRODUCT' ? cat.productCount || 0 : cat.recipeCount || 0;
-    if (count > 0) {
+    if ((cat.productCount || 0) + (cat.recipeCount || 0) > 0) {
       toast.error(uiStringsFa.adminCategories.cannotDeleteInUse);
       return;
     }
@@ -235,7 +234,7 @@ export function CategoriesManager({ initialCategories }: { initialCategories: Ca
             ) : (
               filteredCategories.map((cat) => {
                 const count = activeTab === 'PRODUCT' ? cat.productCount || 0 : cat.recipeCount || 0;
-                const canDelete = count === 0;
+                const canDelete = (cat.productCount || 0) === 0 && (cat.recipeCount || 0) === 0;
 
                 return (
                   <tr key={cat.id} className="hover:bg-[#FFFBEB]/40 transition-colors">
@@ -293,7 +292,7 @@ export function CategoriesManager({ initialCategories }: { initialCategories: Ca
         ) : (
           filteredCategories.map((cat) => {
             const count = activeTab === 'PRODUCT' ? cat.productCount || 0 : cat.recipeCount || 0;
-            const canDelete = count === 0;
+            const canDelete = (cat.productCount || 0) === 0 && (cat.recipeCount || 0) === 0;
 
             return (
               <div key={cat.id} className="bg-white border border-[#EFE9E0] p-3.5 shadow-xs space-y-2.5">

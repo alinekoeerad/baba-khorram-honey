@@ -1426,16 +1426,31 @@ function createFallbackClient() {
         if (args.where.status) list = list.filter((c) => c.status === args.where.status);
         return list.length;
       },
-      async findUnique(args: { where: { id?: string; type_slug?: { type: string; slug: string }; slug?: string } }) {
+      async findUnique(args: { where: { id?: string; type_slug?: { type: string; slug: string }; slug?: string }; include?: any }) {
         const c = categoriesStore.find((x) => {
           if (args.where.id && x.id === args.where.id) return true;
           if (args.where.type_slug && x.type === args.where.type_slug.type && x.slug === args.where.type_slug.slug) return true;
           if (args.where.slug && x.slug === args.where.slug) return true;
           return false;
         });
-        return c ? { ...c } : null;
+        if (!c) return null;
+        const productCount = productsStore.filter(
+          (p) => p.categorySlug === c.slug || p.categoryIds?.includes(c.id) || p.categoryIds?.includes(`cat_${c.slug}`)
+        ).length;
+        const recipeCount = recipesStore.filter(
+          (r) => r.categories?.includes(c.slug) || r.categoryIds?.includes(c.id) || r.categoryIds?.includes(`cat_${c.slug}`)
+        ).length;
+        return {
+          ...c,
+          productCount,
+          recipeCount,
+          _count: {
+            products: productCount,
+            recipes: recipeCount,
+          },
+        };
       },
-      async findMany(args?: { where?: any; orderBy?: any; select?: any }) {
+      async findMany(args?: { where?: any; orderBy?: any; select?: any; include?: any }) {
         let list = [...categoriesStore];
         if (args?.where) {
           if (args.where.type) {
@@ -1453,16 +1468,21 @@ function createFallbackClient() {
         }
         return list.map((c) => {
           const item = { ...c };
-          // Count linked items
+          const productCount = productsStore.filter(
+            (p) => p.categorySlug === c.slug || p.categoryIds?.includes(c.id) || p.categoryIds?.includes(`cat_${c.slug}`)
+          ).length;
+          const recipeCount = recipesStore.filter(
+            (r) => r.categories?.includes(c.slug) || r.categoryIds?.includes(c.id) || r.categoryIds?.includes(`cat_${c.slug}`)
+          ).length;
           if (c.type === 'PRODUCT') {
-            item.productCount = productsStore.filter(
-              (p) => p.categorySlug === c.slug || p.categoryIds?.includes(c.id) || p.categoryIds?.includes(`cat_${c.slug}`)
-            ).length;
+            item.productCount = productCount;
           } else {
-            item.recipeCount = recipesStore.filter(
-              (r) => r.categories?.includes(c.slug) || r.categoryIds?.includes(c.id) || r.categoryIds?.includes(`cat_${c.slug}`)
-            ).length;
+            item.recipeCount = recipeCount;
           }
+          item._count = {
+            products: productCount,
+            recipes: recipeCount,
+          };
           return item;
         });
       },
