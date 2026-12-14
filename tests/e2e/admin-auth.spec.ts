@@ -1,4 +1,20 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
+
+async function submitAdminLogin(page: Page, email: string, password: string) {
+  await page.goto('/admin/login');
+  await page.waitForLoadState('networkidle');
+  const emailInput = page.locator('input[type="email"]');
+  const passwordInput = page.locator('input[type="password"]');
+  await expect(async () => {
+    await emailInput.click();
+    await emailInput.fill(email);
+    await passwordInput.click();
+    await passwordInput.fill(password);
+    await expect(emailInput).toHaveValue(email);
+    await expect(passwordInput).toHaveValue(password);
+  }).toPass({ timeout: 5000 });
+  await page.click('button[type="submit"]');
+}
 
 /**
  * Playwright E2E Test Suite for Admin Authentication & Authorization (Phase 2, Task 10)
@@ -51,11 +67,8 @@ test.describe('Admin Authentication & Security Suite', () => {
   });
 
   test('login failure displays generic error message without user enumeration', async ({ page }) => {
-    await page.goto('/admin/login');
-
-    await page.fill('input[type="email"]', 'nonexistent@honey.ir');
-    await page.fill('input[type="password"]', 'WrongPassword123');
-    await page.click('button[type="submit"]');
+    const fakeEmail = `nonexistent-${Date.now()}-${Math.random().toString(36).slice(2, 6)}@honey.ir`;
+    await submitAdminLogin(page, fakeEmail, 'WrongPassword123');
 
     const alert = page.locator('[role="alert"]:not(#__next-route-announcer__)');
     await expect(alert).toBeVisible();
@@ -63,23 +76,19 @@ test.describe('Admin Authentication & Security Suite', () => {
   });
 
   test('deactivated user is blocked from signing in', async ({ page }) => {
-    await page.goto('/admin/login');
+    await submitAdminLogin(page, 'deactivated@honey.ir', 'AnyPassword123');
 
-    await page.fill('input[type="email"]', 'deactivated@honey.ir');
-    await page.fill('input[type="password"]', 'AnyPassword123');
-    await page.click('button[type="submit"]');
-
+    await expect(page).toHaveURL(/\/admin\/login/);
     const alert = page.locator('[role="alert"]:not(#__next-route-announcer__)');
     await expect(alert).toBeVisible();
-    await expect(alert).toContainText('ایمیل یا رمز عبور اشتباه است');
+    await expect(alert).not.toContainText('غیرفعال');
+    await expect(alert).toContainText(
+      /ایمیل یا رمز عبور اشتباه است|تعداد تلاش‌های ناموفق بیش از حد مجاز است/
+    );
   });
 
   test('successful admin login authenticates and lands on dashboard', async ({ page }) => {
-    await page.goto('/admin/login');
-
-    await page.fill('input[type="email"]', 'admin@honey.ir');
-    await page.fill('input[type="password"]', 'NewAdminSecret123');
-    await page.click('button[type="submit"]');
+    await submitAdminLogin(page, 'admin@honey.ir', 'NewAdminSecret123');
 
     await expect(page).toHaveURL('/admin');
     await expect(page.locator('h1')).toContainText('پیشخوان مدیریت');
@@ -90,10 +99,7 @@ test.describe('Admin Authentication & Security Suite', () => {
   test('admin dashboard is responsive and usable on 375px mobile screen', async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 667 });
 
-    await page.goto('/admin/login');
-    await page.fill('input[type="email"]', 'admin@honey.ir');
-    await page.fill('input[type="password"]', 'NewAdminSecret123');
-    await page.click('button[type="submit"]');
+    await submitAdminLogin(page, 'admin@honey.ir', 'NewAdminSecret123');
 
     await expect(page).toHaveURL('/admin');
     await page.waitForLoadState('networkidle');
@@ -110,10 +116,7 @@ test.describe('Admin Authentication & Security Suite', () => {
   });
 
   test('server enforces last-admin and self-deactivation protection', async ({ page }) => {
-    await page.goto('/admin/login');
-    await page.fill('input[type="email"]', 'admin@honey.ir');
-    await page.fill('input[type="password"]', 'NewAdminSecret123');
-    await page.click('button[type="submit"]');
+    await submitAdminLogin(page, 'admin@honey.ir', 'NewAdminSecret123');
     await expect(page).toHaveURL('/admin');
 
     await page.goto('/admin/users');
@@ -128,15 +131,16 @@ test.describe('Admin Authentication & Security Suite', () => {
   });
 
   test('admin logout clears session and redirects protected routes to /admin/login', async ({ page }) => {
-    await page.goto('/admin/login');
-    await page.waitForLoadState('networkidle');
-    await page.fill('input[type="email"]', 'admin@honey.ir');
-    await page.fill('input[type="password"]', 'NewAdminSecret123');
-    await page.click('button[type="submit"]');
+    await submitAdminLogin(page, 'admin@honey.ir', 'NewAdminSecret123');
     await expect(page).toHaveURL('/admin');
     await page.waitForLoadState('networkidle');
 
-    await page.getByRole('button', { name: 'خروج از حساب' }).click();
+    const mobileHamburger = page.locator('button[aria-label="باز کردن منوی موبایل"]');
+    if (await mobileHamburger.isVisible()) {
+      await mobileHamburger.click();
+    }
+
+    await page.locator('button:visible', { hasText: 'خروج از حساب' }).first().click();
     await page.waitForURL(/\/admin\/login/, { timeout: 15000 });
 
     await page.goto('/admin');

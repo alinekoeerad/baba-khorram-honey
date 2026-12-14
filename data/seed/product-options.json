@@ -558,5 +558,19 @@
     "label": "نیم کیلوگرم (ظرف شیشه‌ای)",
     "isAvailable": true,
     "sortOrder": 1
+  },
+  {
+    "id": "opt_1797268082848_0",
+    "productId": "prd_konar-with-options",
+    "label": "شیشه ۵۰۰ گرمی",
+    "isAvailable": true,
+    "sortOrder": 0
+  },
+  {
+    "id": "opt_1797268082848_1",
+    "productId": "prd_konar-with-options",
+    "label": "شیشه ۹۰۰ گرمی (ناموجود)",
+    "isAvailable": false,
+    "sortOrder": 1
   }
 ]

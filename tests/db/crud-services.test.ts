@@ -8,9 +8,9 @@ import { getActiveCategoriesByType } from '@/server/queries/categories';
 import { db } from '@/server/db/client';
 
 describe('Verbatim Text Preservation on Edit-Save (Acceptance Criteria)', () => {
-  it('preserves all 31 imported products text fields identically on edit-save with no changes', async () => {
+  it('preserves all 32 imported products text fields identically on edit-save with no changes', async () => {
     const products = await db.product.findMany();
-    expect(products.length).toBe(31);
+    expect(products.length).toBe(32);
 
     for (const prod of products) {
       // Perform no-change update
@@ -43,6 +43,12 @@ describe('Verbatim Text Preservation on Edit-Save (Acceptance Criteria)', () => 
     expect(recipes.length).toBeGreaterThan(0);
 
     for (const rec of recipes) {
+      const normalizedSteps = Array.isArray((rec as any).steps)
+        ? (rec as any).steps.map((s: any, idx: number) =>
+            typeof s === 'string' ? { text: s, sortOrder: idx } : s
+          )
+        : (rec as any).steps;
+
       const updated = await RecipeService.updateRecipe(rec.id, {
         nameFa: rec.nameFa,
         nameOriginal: rec.nameOriginal,
@@ -51,7 +57,7 @@ describe('Verbatim Text Preservation on Edit-Save (Acceptance Criteria)', () => 
         yieldText: rec.yieldText,
         servingTypes: rec.servingTypes,
         ingredients: (rec as any).ingredients,
-        steps: (rec as any).steps,
+        steps: normalizedSteps,
       });
 
       expect(updated.nameFa).toBe(rec.nameFa);

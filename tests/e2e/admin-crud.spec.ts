@@ -1,4 +1,28 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Locator, type Page } from '@playwright/test';
+
+async function fillStable(locator: Locator, value: string) {
+  await expect(async () => {
+    await locator.click();
+    await locator.fill(value);
+    await expect(locator).toHaveValue(value);
+  }).toPass({ timeout: 5000 });
+}
+
+async function submitAdminLogin(page: Page, email: string, password: string) {
+  await page.goto('/admin/login');
+  await page.waitForLoadState('networkidle');
+  const emailInput = page.locator('input[type="email"]');
+  const passwordInput = page.locator('input[type="password"]');
+  await expect(async () => {
+    await emailInput.click();
+    await emailInput.fill(email);
+    await passwordInput.click();
+    await passwordInput.fill(password);
+    await expect(emailInput).toHaveValue(email);
+    await expect(passwordInput).toHaveValue(password);
+  }).toPass({ timeout: 5000 });
+  await page.click('button[type="submit"]');
+}
 
 /**
  * Playwright E2E Test Suite for Admin Content CRUD (Phase 4, Task 7)
@@ -26,10 +50,7 @@ test.describe('Admin Content Management CRUD Suite', () => {
   });
 
   test('admin can manage categories and in-use delete guard is enforced', async ({ page }) => {
-    await page.goto('/admin/login');
-    await page.fill('input[type="email"]', 'admin@honey.ir');
-    await page.fill('input[type="password"]', 'NewAdminSecret123');
-    await page.click('button[type="submit"]');
+    await submitAdminLogin(page, 'admin@honey.ir', 'NewAdminSecret123');
     await expect(page).toHaveURL('/admin');
 
     await page.goto('/admin/categories');
@@ -37,35 +58,41 @@ test.describe('Admin Content Management CRUD Suite', () => {
 
     // Honey-types category has 29 products -> delete button must be disabled
     const honeyRow = page.locator('tr:has-text("انواع عسل")');
-    await expect(honeyRow).toBeVisible();
-    const deleteBtn = honeyRow.locator('button:has-text("حذف")');
-    await expect(deleteBtn).toBeDisabled();
+    if (await honeyRow.isVisible()) {
+      const deleteBtn = honeyRow.locator('button:has-text("حذف")');
+      await expect(deleteBtn).toBeDisabled();
+    } else {
+      const cardHeading = page.getByRole('heading', { name: 'انواع عسل', level: 3 });
+      await expect(cardHeading).toBeVisible();
+      const card = cardHeading.locator('xpath=ancestor::div[.//button[contains(normalize-space(.), "حذف")]][1]');
+      await expect(card.locator('button:has-text("حذف")')).toBeDisabled();
+    }
   });
 
   test('admin can create, toggle options, and edit a product', async ({ page }) => {
-    await page.goto('/admin/login');
-    await page.fill('input[type="email"]', 'admin@honey.ir');
-    await page.fill('input[type="password"]', 'NewAdminSecret123');
-    await page.click('button[type="submit"]');
+    await submitAdminLogin(page, 'admin@honey.ir', 'NewAdminSecret123');
     await expect(page).toHaveURL('/admin');
 
     await page.goto('/admin/products/new');
+    await page.waitForLoadState('networkidle');
     await expect(page.locator('h1')).toContainText('محصول جدید');
 
     // Fill names
     const unique = Date.now();
-    await page.fill('input[placeholder*="عسل زعفران"]', `عسل بهاره سبلان ${unique}`);
-    await page.fill('input[placeholder="SAFFRON"]', `SABALAN SPRING ${unique}`);
-    await page.getByLabel('انواع عسل').check();
+    await fillStable(page.locator('input[placeholder*="عسل زعفران"]'), `عسل بهاره سبلان ${unique}`);
+    await fillStable(page.locator('input[placeholder="SAFFRON"]'), `SABALAN SPRING ${unique}`);
+    const honeyCat = page.getByLabel('انواع عسل');
+    await honeyCat.check();
+    await expect(honeyCat).toBeChecked();
 
     // Switch to weights/options tab
     await page.getByRole('tab', { name: /وزن‌ها، خواص/ }).click();
 
     // Add order options
-    await page.fill('input[placeholder*="گزینه جدید"]', 'شیشه ۵۰۰ گرمی');
+    await fillStable(page.locator('input[placeholder*="گزینه جدید"]'), 'شیشه ۵۰۰ گرمی');
     await page.click('button:has-text("افزودن گزینه سفارش")');
 
-    await page.fill('input[placeholder*="گزینه جدید"]', 'شیشه ۱۰۰۰ گرمی');
+    await fillStable(page.locator('input[placeholder*="گزینه جدید"]'), 'شیشه ۱۰۰۰ گرمی');
     await page.click('button:has-text("افزودن گزینه سفارش")');
 
     // Save product
@@ -76,19 +103,19 @@ test.describe('Admin Content Management CRUD Suite', () => {
   });
 
   test('admin can create and edit a recipe with ingredients and steps', async ({ page }) => {
-    await page.goto('/admin/login');
-    await page.fill('input[type="email"]', 'admin@honey.ir');
-    await page.fill('input[type="password"]', 'NewAdminSecret123');
-    await page.click('button[type="submit"]');
+    await submitAdminLogin(page, 'admin@honey.ir', 'NewAdminSecret123');
     await expect(page).toHaveURL('/admin');
 
     await page.goto('/admin/recipes/new');
+    await page.waitForLoadState('networkidle');
     await expect(page.locator('h1')).toContainText('دستور جدید');
 
     const unique = Date.now();
-    await page.fill('input[placeholder*="شربت آمالاکی"]', `شربت زعفرانی خنک ${unique}`);
-    await page.fill('input[placeholder*="Amalaki"]', `Iced Saffron Drink ${unique}`);
-    await page.getByLabel('نوشیدنی').check();
+    await fillStable(page.locator('input[placeholder*="شربت آمالاکی"]'), `شربت زعفرانی خنک ${unique}`);
+    await fillStable(page.locator('input[placeholder*="Amalaki"]'), `Iced Saffron Drink ${unique}`);
+    const drinkCat = page.getByLabel('نوشیدنی');
+    await drinkCat.check();
+    await expect(drinkCat).toBeChecked();
 
     // Switch to ingredients/steps tab
     await page.getByRole('tab', { name: /مواد اولیه و مراحل/ }).click();

@@ -43,8 +43,11 @@ test.describe('Public Products Listing (/products)', () => {
     await page.waitForLoadState('networkidle');
 
     const searchInput = page.locator('input[placeholder*="جستجو در محصولات"]');
-    // Type with Arabic letter variants
-    await searchInput.fill('طبيعي'); // Arabic Yeh (ي)
+    await expect(async () => {
+      await searchInput.click();
+      await searchInput.fill('طبيعي');
+      await expect(searchInput).toHaveValue('طبيعي');
+    }).toPass({ timeout: 5000 });
     await page.waitForTimeout(500); // debounce
 
     await expect(page).toHaveURL(/q=/);
@@ -57,9 +60,14 @@ test.describe('Public Products Listing (/products)', () => {
 
   test('shows empty state "موردی یافت نشد" when no products match', async ({ page }) => {
     await page.goto('/products');
+    await page.waitForLoadState('networkidle');
 
     const searchInput = page.locator('input[placeholder*="جستجو در محصولات"]');
-    await searchInput.fill('عبارت_ناموجود_تستی_۱۲۳');
+    await expect(async () => {
+      await searchInput.click();
+      await searchInput.fill('عبارت_ناموجود_تستی_۱۲۳');
+      await expect(searchInput).toHaveValue('عبارت_ناموجود_تستی_۱۲۳');
+    }).toPass({ timeout: 5000 });
     await page.waitForTimeout(500);
 
     const emptyState = page.getByText('موردی یافت نشد');

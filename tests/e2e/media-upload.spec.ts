@@ -18,8 +18,17 @@ test.describe('Media Pipeline & Upload Authorization Suite', () => {
     page.on('pageerror', (err) => errors.push(err.message));
 
     await page.goto('/admin/login');
-    await page.fill('input[type="email"]', 'admin@honey.ir');
-    await page.fill('input[type="password"]', 'NewAdminSecret123');
+    await page.waitForLoadState('networkidle');
+    const emailInput = page.locator('input[type="email"]');
+    const passwordInput = page.locator('input[type="password"]');
+    await expect(async () => {
+      await emailInput.click();
+      await emailInput.fill('admin@honey.ir');
+      await passwordInput.click();
+      await passwordInput.fill('NewAdminSecret123');
+      await expect(emailInput).toHaveValue('admin@honey.ir');
+      await expect(passwordInput).toHaveValue('NewAdminSecret123');
+    }).toPass({ timeout: 5000 });
     await page.click('button[type="submit"]');
 
     await expect(page).toHaveURL('/admin');

@@ -18,7 +18,7 @@ async function setupTestDb() {
   try {
     console.log(`Target database URL: ${testDbUrl}`);
     console.log('Running Prisma DB push on test database...');
-    execSync('npx prisma db push --skip-generate --schema=prisma/schema.prisma', {
+    execSync('npx prisma db push --schema=prisma/schema.prisma', {
       stdio: 'inherit',
       env: { ...process.env, DATABASE_URL: testDbUrl },
     });

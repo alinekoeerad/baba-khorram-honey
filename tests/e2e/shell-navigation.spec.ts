@@ -4,7 +4,11 @@ test.describe('Public Site Shell & Navigation (Phase 5, Task 2 & 6)', () => {
   test('renders contact bar and opens dropdown listing enabled channels', async ({ page }) => {
     await page.goto('/');
 
-    const contactBarTrigger = page.locator('button[aria-label="منوی تماس و ارتباط با ما"]');
+    const contactBarTrigger = page
+      .locator(
+        'button[aria-label="منوی تماس و ارتباط با ما"]:visible, button[aria-label="منوی ارتباط با ما"]:visible'
+      )
+      .first();
     await expect(contactBarTrigger).toBeVisible();
 
     // Click to open dropdown
@@ -12,7 +16,7 @@ test.describe('Public Site Shell & Navigation (Phase 5, Task 2 & 6)', () => {
     await expect(contactBarTrigger).toHaveAttribute('aria-expanded', 'true');
 
     // Check that contact link & at least one channel appear
-    await expect(page.getByRole('link', { name: 'صفحه تماس و نقشه' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'صفحه تماس و نقشه' }).first()).toBeVisible();
   });
 
   test('hamburger drawer opens from right, shows active categories, traps focus, and closes on Escape', async ({

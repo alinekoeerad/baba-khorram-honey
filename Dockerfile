@@ -79,9 +79,9 @@ COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
 
 # Link global prisma and adapters to local node_modules so scripts, client, and config are resolvable
 RUN mkdir -p /app/node_modules/@prisma && \
-    ln -sf "$(npm root -g)/prisma" /app/node_modules/prisma && \
-    ln -sf "$(npm root -g)/@prisma/adapter-pg" /app/node_modules/@prisma/adapter-pg && \
-    ln -sf "$(npm root -g)/pg" /app/node_modules/pg || true
+  ln -sf "$(npm root -g)/prisma" /app/node_modules/prisma && \
+  ln -sf "$(npm root -g)/@prisma/adapter-pg" /app/node_modules/@prisma/adapter-pg && \
+  ln -sf "$(npm root -g)/pg" /app/node_modules/pg || true
 
 # Copy prisma migration scripts, config, schema, seed data, and scripts
 COPY --from=builder --chown=nextjs:nodejs /app/prisma ./prisma
@@ -90,7 +90,7 @@ COPY --from=builder --chown=nextjs:nodejs /app/scripts ./scripts
 COPY --from=builder --chown=nextjs:nodejs /app/data ./data
 COPY --from=builder --chown=nextjs:nodejs /app/package.json ./package.json
 COPY --from=builder --chown=nextjs:nodejs /app/docker-entrypoint.sh ./docker-entrypoint.sh
-RUN chmod +x ./docker-entrypoint.sh
+RUN sed -i 's/\r$//' ./docker-entrypoint.sh && chmod +x ./docker-entrypoint.sh
 
 USER nextjs
 
