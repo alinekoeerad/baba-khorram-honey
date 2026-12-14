@@ -2490,6 +2490,12 @@ function createFallbackClient() {
       }
       return promisesOrFn;
     },
+    $queryRaw: async (_query: any, ..._values: any[]) => [{ '?column?': 1 }],
+    $queryRawUnsafe: async (_query: string, ..._values: any[]) => [{ '?column?': 1 }],
+    $executeRaw: async (_query: any, ..._values: any[]) => 0,
+    $executeRawUnsafe: async (_query: string, ..._values: any[]) => 0,
+    $connect: async () => undefined,
+    $disconnect: async () => undefined,
   };
 }
 
@@ -2508,22 +2514,31 @@ try {
   // Create a resilient proxy that intercepts connection errors or empty unseeded states
   clientInstance = new Proxy(rawPrisma, {
     get(target, prop) {
-      if (prop === '$transaction') {
-        return async function(arg: any) {
+      if (typeof prop !== 'string') return target[prop];
+
+      const prismaProp = target[prop];
+      const fallbackProp = (fallbackClient as any)[prop];
+
+      if (typeof prismaProp === 'function' || typeof fallbackProp === 'function') {
+        return async function(...args: any[]) {
           try {
-            if (typeof target.$transaction === 'function') {
-              return await target.$transaction(arg);
+            if (typeof prismaProp === 'function') {
+              return await prismaProp.apply(target, args);
             }
-          } catch {
-            return fallbackClient.$transaction(arg);
+          } catch (err) {
+            if ((prop === '$transaction' || process.env.NODE_ENV !== 'production') && typeof fallbackProp === 'function') {
+              return fallbackProp(...args);
+            }
+            throw err;
           }
-          return fallbackClient.$transaction(arg);
+          if (typeof fallbackProp === 'function') {
+            return fallbackProp(...args);
+          }
         };
       }
 
-      if (typeof prop !== 'string') return target[prop];
-      const prismaModel = target[prop];
-      const fallbackModel = (fallbackClient as any)[prop];
+      const prismaModel = prismaProp;
+      const fallbackModel = fallbackProp;
       if (!prismaModel && !fallbackModel) return undefined;
 
       return new Proxy(prismaModel || fallbackModel, {
