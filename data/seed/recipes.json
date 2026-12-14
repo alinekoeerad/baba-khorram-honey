@@ -10183,5 +10183,47 @@
     "mainImageId": "ast_recipe_breakfast_wattle-seed-honey-porridge",
     "mainImage": "/uploads/recipes/breakfast-wattle-seed-honey-porridge-1794320000021.webp",
     "image": "/uploads/recipes/breakfast-wattle-seed-honey-porridge-1794320000021.webp"
+  },
+  {
+    "ingredients": [
+      {
+        "name": "شهد عسل بهاره",
+        "quantityText": "",
+        "unit": "",
+        "equivalentText": "",
+        "isOptional": false,
+        "note": "",
+        "sortOrder": 0
+      }
+    ],
+    "steps": [
+      {
+        "text": "عسل را در آب ولرم حل کرده و زعفران را بیفزایید.",
+        "sortOrder": 0
+      }
+    ],
+    "categoryIds": [
+      "cat_drinks"
+    ],
+    "nameFa": "شربت زعفرانی خنک 1797265736658",
+    "nameOriginal": "Iced Saffron Drink 1797265736658",
+    "slug": "iced-saffron-drink-1797265736658",
+    "country": null,
+    "servingTypes": [
+      "COLD"
+    ],
+    "yieldText": null,
+    "shortDescription": null,
+    "longDescription": null,
+    "status": "DRAFT",
+    "isFeatured": false,
+    "cardTheme": "AUTO",
+    "sortOrder": 0,
+    "mainImageId": null,
+    "focalPoint": "center",
+    "searchText": "شربت زعفرانی خنک 1797265736658 iced saffron drink 1797265736658 شهد عسل بهاره نوشیدنی",
+    "id": "rcp_iced-saffron-drink-1797265736658",
+    "createdAt": "2026-12-14T16:28:59.389Z",
+    "updatedAt": "2026-12-14T16:28:59.389Z"
   }
 ]

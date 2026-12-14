@@ -558,5 +558,33 @@
     "label": "نیم کیلوگرم (ظرف شیشه‌ای)",
     "isAvailable": true,
     "sortOrder": 1
+  },
+  {
+    "id": "opt_1797265738434_0",
+    "productId": "prd_sabalan-spring-1797265736434",
+    "label": "یک کیلوگرم",
+    "isAvailable": true,
+    "sortOrder": 0
+  },
+  {
+    "id": "opt_1797265738434_1",
+    "productId": "prd_sabalan-spring-1797265736434",
+    "label": "نیم کیلوگرم",
+    "isAvailable": true,
+    "sortOrder": 1
+  },
+  {
+    "id": "opt_1797265738434_2",
+    "productId": "prd_sabalan-spring-1797265736434",
+    "label": "شیشه ۵۰۰ گرمی",
+    "isAvailable": true,
+    "sortOrder": 2
+  },
+  {
+    "id": "opt_1797265738434_3",
+    "productId": "prd_sabalan-spring-1797265736434",
+    "label": "شیشه ۱۰۰۰ گرمی",
+    "isAvailable": true,
+    "sortOrder": 3
   }
 ]
