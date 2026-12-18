@@ -22,7 +22,7 @@ import { actionFailure, actionSuccess } from '@/server/errors/normalize-error';
 
 export async function createMagazineArticleAction(rawInput: unknown) {
   try {
-    const admin = await requireAdmin();
+    const admin = await requireAdmin({ allowRedirect: false });
     const validated = createMagazineArticleSchema.parse(rawInput);
     const data = await createMagazineArticle(validated, admin.user.id);
 
@@ -39,7 +39,7 @@ export async function createMagazineArticleAction(rawInput: unknown) {
 
 export async function updateMagazineArticleAction(id: string, rawInput: unknown) {
   try {
-    const admin = await requireAdmin();
+    const admin = await requireAdmin({ allowRedirect: false });
     const rawObj = rawInput && typeof rawInput === 'object' ? rawInput : {};
     const validated = updateMagazineArticleSchema.parse({ ...rawObj, id });
     const data = await updateMagazineArticle(id, validated, admin.user.id);
@@ -57,7 +57,7 @@ export async function updateMagazineArticleAction(id: string, rawInput: unknown)
 
 export async function deleteMagazineArticleAction(id: string) {
   try {
-    const admin = await requireAdmin();
+    const admin = await requireAdmin({ allowRedirect: false });
     const validId = articleIdSchema.parse(id);
     const data = await deleteMagazineArticle(validId, admin.user.id);
 
@@ -76,7 +76,7 @@ export async function toggleMagazineArticleStatusAction(
   status: 'DRAFT' | 'PUBLISHED' | 'ARCHIVED'
 ) {
   try {
-    const admin = await requireAdmin();
+    const admin = await requireAdmin({ allowRedirect: false });
     const valid = z.object({ id: articleIdSchema, status: articleStatusSchema }).parse({ id, status });
     const data = await toggleMagazineArticleStatus(valid.id, valid.status, admin.user.id);
 
@@ -92,7 +92,7 @@ export async function toggleMagazineArticleStatusAction(
 
 export async function reorderMagazineArticlesAction(rawInput: unknown) {
   try {
-    const admin = await requireAdmin();
+    const admin = await requireAdmin({ allowRedirect: false });
     const validated = reorderMagazineArticlesSchema.parse(rawInput);
     await reorderMagazineArticles(validated.items, admin.user.id);
 

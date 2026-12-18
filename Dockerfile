@@ -55,7 +55,7 @@ FROM node:22-alpine AS runner
 WORKDIR /app
 
 RUN apk add --no-cache libc6-compat openssl
-RUN npm install -g prisma@7.0.0 @prisma/adapter-pg pg
+RUN npm install -g prisma@7.0.0 @prisma/adapter-pg@7.10.1 pg@8.23.1
 
 ENV NODE_ENV=production
 ENV PORT=3000

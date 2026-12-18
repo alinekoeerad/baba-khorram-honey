@@ -59,26 +59,31 @@ export const envSchema = z.object({
         process.env.NEXT_PHASE === 'phase-production-build' ||
         process.env.npm_lifecycle_event === 'build' ||
         process.argv.includes('build');
-      if (
-        !isBuild &&
-        (!data.ORDER_LINK_SECRET ||
-          data.ORDER_LINK_SECRET === 'dev-secret-key-32-chars-minimum-length-for-aes-gcm!')
-      ) {
+
+      const forbiddenOrderSecrets = new Set([
+        'dev-secret-key-32-chars-minimum-length-for-aes-gcm!',
+        'build-phase-temporary-secret-32-chars-long!',
+        'prod_order_link_secret_honey_32_characters_minimum!',
+      ]);
+
+      const forbiddenAuthSecrets = new Set([
+        'development-better-auth-secret-key-32-chars-long!',
+        'build-phase-temporary-secret-32-chars-long!',
+        'prod_better_auth_secret_honey_32_characters_minimum!',
+      ]);
+
+      if (!isBuild && (!data.ORDER_LINK_SECRET || forbiddenOrderSecrets.has(data.ORDER_LINK_SECRET))) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
           path: ['ORDER_LINK_SECRET'],
-          message: 'ORDER_LINK_SECRET is required and must not use the development default in production',
+          message: 'ORDER_LINK_SECRET is required and must not use a default or placeholder secret in production',
         });
       }
-      if (
-        !isBuild &&
-        (!data.BETTER_AUTH_SECRET ||
-          data.BETTER_AUTH_SECRET === 'development-better-auth-secret-key-32-chars-long!')
-      ) {
+      if (!isBuild && (!data.BETTER_AUTH_SECRET || forbiddenAuthSecrets.has(data.BETTER_AUTH_SECRET))) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
           path: ['BETTER_AUTH_SECRET'],
-          message: 'BETTER_AUTH_SECRET is required and must not use the development default in production',
+          message: 'BETTER_AUTH_SECRET is required and must not use a default or placeholder secret in production',
         });
       }
     }

@@ -95,6 +95,19 @@ const nextConfig: NextConfig = {
         headers: securityHeaders,
       },
       {
+        source: '/o/:path*',
+        headers: [
+          {
+            key: 'Referrer-Policy',
+            value: 'no-referrer',
+          },
+          {
+            key: 'Cache-Control',
+            value: 'no-store, no-cache, must-revalidate',
+          },
+        ],
+      },
+      {
         source: '/fonts/:path*',
         headers: [
           {

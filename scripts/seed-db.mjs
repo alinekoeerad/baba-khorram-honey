@@ -114,100 +114,106 @@ export async function runDatabaseSeed() {
     const stats = {};
 
     // -------------------------------------------------------------------------
-    // 1. Users
+    // 1. Users & Accounts (Never seed default admin credentials in production)
     // -------------------------------------------------------------------------
     console.log('📦 2. Seeding Users & Auth Accounts...');
-    const usersRaw = loadJson('users.json', []);
-    
-    // Ensure default admin user if users.json is empty
-    if (!usersRaw.some((u) => u.email === 'admin@babakhorram.com' || u.email === 'admin@honey.ir')) {
-      usersRaw.unshift({
-        id: 'usr_admin_default',
-        name: 'مدیر ارشد باباخُرم',
-        email: 'admin@babakhorram.com',
-        emailVerified: true,
-        image: null,
-        role: 'ADMIN',
-        isActive: true,
-        createdAt: '2026-10-08T00:00:00.000Z',
-        updatedAt: '2026-10-08T00:00:00.000Z',
-      });
-    }
+    if (process.env.NODE_ENV === 'production') {
+      console.log('  ⏭️  Production mode: skipping default admin users & password hashes. Use "pnpm admin:create" to create production admins.');
+      stats['Users'] = 0;
+      stats['Accounts'] = 0;
+    } else {
+      const usersRaw = loadJson('users.json', []);
 
-    for (const u of usersRaw) {
-      await prisma.user.upsert({
-        where: { email: u.email },
-        create: {
-          id: u.id,
-          name: u.name ?? null,
-          email: u.email,
-          emailVerified: Boolean(u.emailVerified),
-          image: u.image ?? null,
-          role: u.role || 'ADMIN',
-          isActive: u.isActive !== undefined ? Boolean(u.isActive) : true,
-          lastLoginAt: u.lastLoginAt ? parseDate(u.lastLoginAt) : null,
-          createdAt: parseDate(u.createdAt),
-          updatedAt: parseDate(u.updatedAt),
-        },
-        update: {
-          name: u.name ?? null,
-          role: u.role || 'ADMIN',
-          isActive: u.isActive !== undefined ? Boolean(u.isActive) : true,
-        },
-      });
-    }
-    stats['Users'] = usersRaw.length;
-    console.log(`  ✅ Users: ${usersRaw.length} records upserted.`);
-
-    const existingUsers = await prisma.user.findMany({ select: { id: true, email: true } });
-    const userMapByEmail = new Map(existingUsers.map((u) => [u.email, u.id]));
-    const validUserIds = new Set(existingUsers.map((u) => u.id));
-
-    // -------------------------------------------------------------------------
-    // 2. Accounts (Credentials for Better Auth)
-    // -------------------------------------------------------------------------
-    const accountsRaw = loadJson('accounts.json', []);
-    // Default admin account password hash ($scrypt for Admin123456!)
-    const defaultPasswordHash =
-      '$scrypt$fe6794323c3b70616654a7267e193b15$5f250b344f81cb371f35bdfbcdcf450a2cfac4fa3a61be38f6122b9750c4680c';
-
-    // Ensure account exists for all admins
-    for (const [email, userId] of userMapByEmail.entries()) {
-      if (!accountsRaw.some((a) => a.userId === userId)) {
-        accountsRaw.push({
-          id: `acc_${userId}`,
-          userId,
-          accountId: userId,
-          providerId: 'credential',
-          password: defaultPasswordHash,
-          createdAt: new Date().toISOString(),
-          updatedAt: new Date().toISOString(),
+      // Ensure default admin user if users.json is empty
+      if (!usersRaw.some((u) => u.email === 'admin@babakhorram.com' || u.email === 'admin@honey.ir')) {
+        usersRaw.unshift({
+          id: 'usr_admin_default',
+          name: 'مدیر ارشد باباخُرم',
+          email: 'admin@babakhorram.com',
+          emailVerified: true,
+          image: null,
+          role: 'ADMIN',
+          isActive: true,
+          createdAt: '2026-10-08T00:00:00.000Z',
+          updatedAt: '2026-10-08T00:00:00.000Z',
         });
       }
-    }
 
-    for (const a of accountsRaw) {
-      if (validUserIds.has(a.userId)) {
-        const accountId = a.id || `acc_${a.userId}`;
-        await prisma.account.upsert({
-          where: { id: accountId },
+      for (const u of usersRaw) {
+        await prisma.user.upsert({
+          where: { email: u.email },
           create: {
-            id: accountId,
-            userId: a.userId,
-            accountId: a.accountId || a.userId,
-            providerId: a.providerId || 'credential',
-            password: a.password || defaultPasswordHash,
-            createdAt: parseDate(a.createdAt),
-            updatedAt: parseDate(a.updatedAt),
+            id: u.id,
+            name: u.name ?? null,
+            email: u.email,
+            emailVerified: Boolean(u.emailVerified),
+            image: u.image ?? null,
+            role: u.role || 'ADMIN',
+            isActive: u.isActive !== undefined ? Boolean(u.isActive) : true,
+            lastLoginAt: u.lastLoginAt ? parseDate(u.lastLoginAt) : null,
+            createdAt: parseDate(u.createdAt),
+            updatedAt: parseDate(u.updatedAt),
           },
           update: {
-            password: a.password || defaultPasswordHash,
+            name: u.name ?? null,
+            role: u.role || 'ADMIN',
+            isActive: u.isActive !== undefined ? Boolean(u.isActive) : true,
           },
         });
       }
+      stats['Users'] = usersRaw.length;
+      console.log(`  ✅ Users: ${usersRaw.length} records upserted.`);
+
+      const seededUsers = await prisma.user.findMany({ select: { id: true, email: true } });
+      const userMapByEmail = new Map(seededUsers.map((u) => [u.email, u.id]));
+      const validSeedUserIds = new Set(seededUsers.map((u) => u.id));
+
+      const accountsRaw = loadJson('accounts.json', []);
+      // Default admin account password hash ($scrypt for Admin123456!)
+      const defaultPasswordHash =
+        '$scrypt$fe6794323c3b70616654a7267e193b15$5f250b344f81cb371f35bdfbcdcf450a2cfac4fa3a61be38f6122b9750c4680c';
+
+      // Ensure account exists for all admins
+      for (const [, userId] of userMapByEmail.entries()) {
+        if (!accountsRaw.some((a) => a.userId === userId)) {
+          accountsRaw.push({
+            id: `acc_${userId}`,
+            userId,
+            accountId: userId,
+            providerId: 'credential',
+            password: defaultPasswordHash,
+            createdAt: new Date().toISOString(),
+            updatedAt: new Date().toISOString(),
+          });
+        }
+      }
+
+      for (const a of accountsRaw) {
+        if (validSeedUserIds.has(a.userId)) {
+          const accountId = a.id || `acc_${a.userId}`;
+          await prisma.account.upsert({
+            where: { id: accountId },
+            create: {
+              id: accountId,
+              userId: a.userId,
+              accountId: a.accountId || a.userId,
+              providerId: a.providerId || 'credential',
+              password: a.password || defaultPasswordHash,
+              createdAt: parseDate(a.createdAt),
+              updatedAt: parseDate(a.updatedAt),
+            },
+            update: {
+              password: a.password || defaultPasswordHash,
+            },
+          });
+        }
+      }
+      stats['Accounts'] = accountsRaw.length;
+      console.log(`  ✅ Accounts: ${accountsRaw.length} records upserted.`);
     }
-    stats['Accounts'] = accountsRaw.length;
-    console.log(`  ✅ Accounts: ${accountsRaw.length} records upserted.`);
+
+    const existingUsers = await prisma.user.findMany({ select: { id: true, email: true } });
+    const validUserIds = new Set(existingUsers.map((u) => u.id));
 
     // -------------------------------------------------------------------------
     // 3. Categories

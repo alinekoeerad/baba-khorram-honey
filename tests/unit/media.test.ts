@@ -8,7 +8,7 @@ import {
   deletePhysicalImageFile,
 } from '@/server/services/media-service';
 import { isMediaAssetReferenced } from '@/server/services/media-reference-tracker';
-import { LocalDiskStorage } from '@/server/storage/storage-provider';
+import { LocalDiskStorage, resolveUploadBaseDir } from '@/server/storage/storage-provider';
 import { uiStringsFa } from '@/content/ui-strings.fa';
 import { db } from '@/server/db/client';
 import fs from 'fs';
@@ -104,13 +104,13 @@ describe('Cache-Busting Unique Filenames & File Cleanup (Phase 10 Fix)', () => {
     expect(asset.url).toMatch(/^\/uploads\/dessert-amalaki-\d+-[a-f0-9]+-\d+\.webp$/);
     expect(asset.alt).toBe('دسر املکی');
 
-    // Verify physical file was written
-    const publicPath = path.join(process.cwd(), 'public', 'uploads', asset.storageKey);
-    expect(fs.existsSync(publicPath)).toBe(true);
+    // Verify physical file was written to UPLOAD_DIR
+    const uploadPath = path.join(resolveUploadBaseDir(), asset.storageKey);
+    expect(fs.existsSync(uploadPath)).toBe(true);
 
     // Clean up physical file via deleteMediaAsset
     await deleteMediaAsset(asset.id);
-    expect(fs.existsSync(publicPath)).toBe(false);
+    expect(fs.existsSync(uploadPath)).toBe(false);
   });
 
   it('safely deletes physical image files and ignores non-existent or safe relative paths', async () => {

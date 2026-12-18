@@ -57,6 +57,7 @@ export interface ActionFailureResponse {
 }
 
 function formatTechnicalDetails(err: unknown): string | undefined {
+  if (process.env.NODE_ENV === 'production') return undefined;
   if (!err) return undefined;
   if (typeof err === 'string') return err.slice(0, 2000);
   if (err instanceof Error) {
@@ -201,12 +202,19 @@ export function normalizeServerError(
 
   // 6. Standard Domain / Application Error (safe Persian message)
   if (rawMessage && !isRawDatabaseMessage(rawMessage)) {
-    return {
-      code: 'INTERNAL_ERROR',
-      message: rawMessage,
-      technicalDetails: formatTechnicalDetails(err),
-      status: 400,
-    };
+    const isProd = process.env.NODE_ENV === 'production';
+    const containsInternalSystemPattern =
+      /enoent|eacces|eperm|erofs|econn|etimedout|stack|\/app\/|\\\\/i.test(rawMessage);
+    const isSafeUserFacingMessage = !isProd || (/[\u0600-\u06FF]/.test(rawMessage) && !containsInternalSystemPattern);
+
+    if (isSafeUserFacingMessage) {
+      return {
+        code: 'INTERNAL_ERROR',
+        message: rawMessage,
+        technicalDetails: formatTechnicalDetails(err),
+        status: 400,
+      };
+    }
   }
 
   return {
@@ -225,12 +233,13 @@ export function actionFailure(
   fallbackMessage?: string
 ): ActionFailureResponse {
   const normalized = normalizeServerError(err, fallbackMessage);
+  const includeTechnicalDetails = process.env.NODE_ENV !== 'production' && normalized.technicalDetails;
   return {
     success: false,
     error: normalized.message,
     errorCode: normalized.code,
     ...(normalized.fieldErrors ? { fieldErrors: normalized.fieldErrors } : {}),
-    ...(normalized.technicalDetails ? { technicalDetails: normalized.technicalDetails } : {}),
+    ...(includeTechnicalDetails ? { technicalDetails: normalized.technicalDetails } : {}),
     status: normalized.status,
     ...(normalized.isConflict ? { isConflict: true } : {}),
   };

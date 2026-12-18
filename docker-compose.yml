@@ -5,7 +5,7 @@ services:
     restart: always
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-honey_admin}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-ChangeMeSecurePassword123!}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
       POSTGRES_DB: ${POSTGRES_DB:-honey_prod}
     ports:
       - "127.0.0.1:5432:5432"
@@ -35,10 +35,10 @@ services:
       NODE_ENV: "production"
       PORT: "3000"
       SITE_URL: ${SITE_URL:-https://babakhorram.com}
-      DATABASE_URL: "postgresql://${POSTGRES_USER:-honey_admin}:${POSTGRES_PASSWORD:-ChangeMeSecurePassword123!}@postgres:5432/${POSTGRES_DB:-honey_prod}?schema=public"
+      DATABASE_URL: "postgresql://${POSTGRES_USER:-honey_admin}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}@postgres:5432/${POSTGRES_DB:-honey_prod}?schema=public"
       UPLOAD_DIR: "/app/uploads"
-      ORDER_LINK_SECRET: ${ORDER_LINK_SECRET:-prod_order_link_secret_honey_32_characters_minimum!}
-      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:-prod_better_auth_secret_honey_32_characters_minimum!}
+      ORDER_LINK_SECRET: ${ORDER_LINK_SECRET:?ORDER_LINK_SECRET is required}
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?BETTER_AUTH_SECRET is required}
       BALE_BOT_TOKEN: ${BALE_BOT_TOKEN:-}
       BALE_CHAT_ID: ${BALE_CHAT_ID:-}
       EITAA_BOT_TOKEN: ${EITAA_BOT_TOKEN:-}

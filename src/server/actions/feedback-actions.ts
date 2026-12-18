@@ -117,7 +117,12 @@ export async function submitFeedbackAction(input: FeedbackSubmissionInput) {
 /**
  * Admin action: Query feedbacks
  */
-export async function getAdminFeedbacksAction(filter?: { status?: string; type?: string }) {
+export async function getAdminFeedbacksAction(filter?: {
+  status?: string;
+  type?: string;
+  skip?: number;
+  take?: number;
+}) {
   await requireAdmin({ allowRedirect: false });
 
   const where: any = {};
@@ -128,9 +133,14 @@ export async function getAdminFeedbacksAction(filter?: { status?: string; type?:
     where.type = filter.type;
   }
 
+  const skip = Math.max(0, Math.floor(filter?.skip ?? 0));
+  const take = Math.min(Math.max(1, Math.floor(filter?.take ?? 100)), 250);
+
   const feedbacks = await db.feedback.findMany({
     where,
     orderBy: { createdAt: 'desc' },
+    skip,
+    take,
   });
 
   const unreadCount = await db.feedback.count({

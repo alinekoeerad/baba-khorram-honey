@@ -17,7 +17,7 @@ import { headers } from 'next/headers';
 import { notFound } from 'next/navigation';
 import { db } from '@/server/db/client';
 import { getPublicSiteSettings, getPublicContactChannels } from '@/server/queries/settings';
-import { checkRateLimit } from '@/lib/rate-limit';
+import { checkRateLimit, getClientIpFromHeaders } from '@/lib/rate-limit';
 import { decryptOrderPayload } from '@/server/auth/order-encryption';
 import { OrderShareView } from '@/components/public/order-share-view';
 import { WoodBackground } from '@/components/ui/wood-background';
@@ -50,10 +50,7 @@ export default async function OrderSharePage({ params }: OrderSharePageProps) {
   let clientIp = '127.0.0.1';
   try {
     const headerList = await headers();
-    clientIp =
-      headerList.get('x-forwarded-for')?.split(',')[0].trim() ||
-      headerList.get('x-real-ip') ||
-      '127.0.0.1';
+    clientIp = getClientIpFromHeaders(headerList);
   } catch {}
 
   const rateCheck = checkRateLimit(`order_share:${clientIp}`, {

@@ -3435,5 +3435,28 @@
     "createdAt": "2026-11-26T12:00:00.000Z",
     "updatedAt": "2026-11-26T12:00:00.000Z",
     "url": "/uploads/recipes/breakfast-wattle-seed-honey-porridge-1794320000021.webp"
+  },
+  {
+    "id": "ast_1797591834777_2wiwp",
+    "storageKey": "dessert-amalaki-1797591832523-884afe-1.webp",
+    "mime": "image/webp",
+    "bytes": 44,
+    "width": 1,
+    "height": 1,
+    "blurDataUrl": "data:image/webp;base64,UklGRiQAAABXRUJQVlA4IBgAAAAwAQCdASoBAAEABABoJaQAA3AA/vLCAAA=",
+    "variants": {
+      "1": {
+        "key": "dessert-amalaki-1797591832523-884afe-1.webp",
+        "url": "/uploads/dessert-amalaki-1797591832523-884afe-1.webp",
+        "width": 1,
+        "height": 1,
+        "bytes": 44
+      }
+    },
+    "alt": "دسر املکی",
+    "createdById": null,
+    "createdAt": "2026-12-18T11:03:54.777Z",
+    "updatedAt": "2026-12-18T11:03:54.777Z",
+    "url": "/uploads/dessert-amalaki-1797591832523-884afe-1.webp"
   }
 ]

@@ -136,20 +136,16 @@ export async function queryAuditLogs(options: QueryAuditLogsOptions = {}): Promi
 
   const totalCount = await db.auditLog.count({ where });
 
-  // Fetch take + 1 to check if there are more items
-  let skip = 0;
-  if (options.cursor) {
-    const allMatching = await db.auditLog.findMany({ where, orderBy: { createdAt: 'desc' } });
-    const cursorIdx = allMatching.findIndex((l: any) => l.id === options.cursor);
-    if (cursorIdx !== -1) {
-      skip = cursorIdx + 1;
-    }
-  }
-
+  // Fetch take + 1 using native Prisma cursor pagination
   const rawLogs = await db.auditLog.findMany({
     where,
-    orderBy: { createdAt: 'desc' },
-    skip,
+    orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+    ...(options.cursor
+      ? {
+          cursor: { id: options.cursor },
+          skip: 1,
+        }
+      : {}),
     take: take + 1,
   });
 

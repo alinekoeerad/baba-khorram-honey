@@ -104,7 +104,7 @@ describe('Phase 2 Order Stability & Integration', () => {
       customer: validCustomer,
       channelId: 'ch_1',
       createShareLink: false,
-      idempotencyKey: `idem_${Date.now()}`,
+      idempotencyKey: crypto.randomUUID(),
     };
 
     const first = await buildOrderAction(payload);

@@ -113,7 +113,12 @@ const BuildOrderInputSchema = z.object({
   channelId: z.string().optional().nullable(),
   preferredContactMethod: ChannelTypeSchema,
   createShareLink: z.boolean().default(false),
-  idempotencyKey: z.string().trim().min(4).max(120).optional(),
+  idempotencyKey: z
+    .string()
+    .trim()
+    .min(32, 'کلید یکتای درخواست نامعتبر است.')
+    .max(120)
+    .optional(),
 });
 
 export type BuildOrderInput = z.infer<typeof BuildOrderInputSchema>;
@@ -171,8 +176,32 @@ export async function buildOrderAction(
 
     const { lines, customer, channelId, preferredContactMethod, idempotencyKey } = parsed.data;
 
-    // 2b. Idempotency check (prevents duplicate order creation on double-click/retry)
-    const idempStoreKey = idempotencyKey || null;
+    // 3. Validate Iranian Mobile (pure check before idempotency & transaction)
+    const mobileValidation = validateAndNormalizeIranianMobile(customer.mobile);
+    if (!mobileValidation.isValid || !mobileValidation.normalized) {
+      return {
+        success: false,
+        error: mobileValidation.error || 'شماره موبایل وارد شده معتبر نیست.',
+      };
+    }
+
+    // 3b. Idempotency check scoped to (idempotencyKey + clientIp + normalizedMobile + payloadHash)
+    const idempStoreKey = idempotencyKey
+      ? crypto
+          .createHash('sha256')
+          .update(
+            JSON.stringify({
+              idempotencyKey,
+              clientIp,
+              mobile: mobileValidation.normalized,
+              lines: lines.map((l) => ({ o: l.optionId, p: l.productId, q: l.qty })),
+              channelId: channelId || null,
+              preferredContactMethod: preferredContactMethod || customer.preferredContactMethod || null,
+            })
+          )
+          .digest('hex')
+      : null;
+
     if (idempStoreKey) {
       const now = Date.now();
       for (const [k, entry] of orderIdempotencyStore.entries()) {
@@ -194,14 +223,6 @@ export async function buildOrderAction(
     }
 
     try {
-    // 3. Validate Iranian Mobile (pure check before transaction)
-    const mobileValidation = validateAndNormalizeIranianMobile(customer.mobile);
-    if (!mobileValidation.isValid || !mobileValidation.normalized) {
-      return {
-        success: false,
-        error: mobileValidation.error || 'شماره موبایل وارد شده معتبر نیست.',
-      };
-    }
 
     // 4. Sanitize Customer Data
     let firstName = customer.firstName || '';
@@ -226,10 +247,10 @@ export async function buildOrderAction(
       preferredContactMethod: sanitizePlainText(preferredMethod, 50),
     };
 
-    const customerDisplayName = (
-      customer.fullName ||
-      `${sanitizedCustomer.firstName} ${sanitizedCustomer.lastName}`
-    ).trim();
+    const customerDisplayName = sanitizePlainText(
+      customer.fullName || `${sanitizedCustomer.firstName} ${sanitizedCustomer.lastName}`,
+      100
+    );
 
     const isAllowedDefaultOptionId = (optionId: string, productId: string) =>
       optionId === `opt_${productId}_1kg` ||
@@ -775,7 +796,23 @@ export async function getNewOrdersCountAction() {
 export async function resendOrderNotificationAction(orderId: string) {
   try {
     const { user } = await requireAdmin({ allowRedirect: false });
-    const order = await db.order.findUnique({ where: { id: orderId } });
+    const parsedId = OrderIdSchema.safeParse(orderId);
+    if (!parsedId.success) {
+      return { success: false, error: 'شناسه سفارش نامعتبر است.' };
+    }
+
+    const rateCheck = checkRateLimit(`resend_order_notify:${parsedId.data}`, {
+      windowMs: 60 * 1000,
+      maxAttempts: 3,
+    });
+    if (!rateCheck.success) {
+      return {
+        success: false,
+        error: 'تعداد درخواست‌های ارسال مجدد اعلان برای این سفارش بیش از حد مجاز است. لطفاً یک دقیقه دیگر تلاش کنید.',
+      };
+    }
+
+    const order = await db.order.findUnique({ where: { id: parsedId.data } });
     if (!order) {
       return { success: false, error: 'سفارش یافت نشد.' };
     }

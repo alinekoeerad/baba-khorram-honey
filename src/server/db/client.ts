@@ -1,5 +1,6 @@
 import { PrismaClient } from '@prisma/client';
 import { PrismaPg } from '@prisma/adapter-pg';
+import { createRequire } from 'module';
 
 export interface UserRecord {
   id: string;
@@ -152,7 +153,25 @@ function createPrismaClient(): PrismaClient {
   if (!connectionString) {
     throw new Error('DATABASE_URL environment variable is required to initialize PrismaClient');
   }
-  const adapter = new PrismaPg({ connectionString });
+  const requirePg = createRequire(import.meta.url);
+  const { Pool } = requirePg('pg') as {
+    Pool: new (config: {
+      connectionString: string;
+      max?: number;
+      idleTimeoutMillis?: number;
+      connectionTimeoutMillis?: number;
+    }) => { on: (event: 'error', listener: (err: Error) => void) => void };
+  };
+  const pool = new Pool({
+    connectionString,
+    max: 15,
+    idleTimeoutMillis: 30_000,
+    connectionTimeoutMillis: 5_000,
+  });
+  pool.on('error', (err: Error) => {
+    console.error('[Postgres Pool Error]', err);
+  });
+  const adapter = new PrismaPg(pool as any);
   return new PrismaClient({ adapter });
 }
 

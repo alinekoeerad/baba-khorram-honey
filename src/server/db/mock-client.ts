@@ -459,7 +459,7 @@ function createFallbackClient() {
         saveJson('audit-logs.json', auditLogsStore);
         return { ...newLog };
       },
-      async findMany(args?: { where?: any; orderBy?: any; take?: number; skip?: number }) {
+      async findMany(args?: { where?: any; orderBy?: any; cursor?: { id?: string }; take?: number; skip?: number }) {
         let list = [...auditLogsStore];
         if (args?.where) {
           if (args.where.userId) {
@@ -480,6 +480,12 @@ function createFallbackClient() {
               const end = new Date(args.where.createdAt.lte).getTime();
               list = list.filter((l) => new Date(l.createdAt).getTime() <= end);
             }
+          }
+        }
+        if (args?.cursor?.id) {
+          const cursorIdx = list.findIndex((l) => l.id === args.cursor?.id);
+          if (cursorIdx !== -1) {
+            list = list.slice(cursorIdx);
           }
         }
         if (args?.skip) {

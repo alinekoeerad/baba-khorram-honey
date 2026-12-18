@@ -2,7 +2,7 @@
 
 import { z } from 'zod';
 import { headers } from 'next/headers';
-import { checkRateLimit } from '@/lib/rate-limit';
+import { checkRateLimit, getClientIpFromHeaders } from '@/lib/rate-limit';
 import { getPublicProducts, ProductCardViewModel, ProductCursor } from '@/server/queries/products';
 import { getPublicRecipes, RecipeCardViewModel, RecipeCursor } from '@/server/queries/recipes';
 
@@ -47,10 +47,7 @@ export async function loadMoreProductsAction(
     let clientIp = '127.0.0.1';
     try {
       const headersList = await headers();
-      clientIp =
-        headersList.get('x-forwarded-for')?.split(',')[0].trim() ||
-        headersList.get('x-real-ip') ||
-        '127.0.0.1';
+      clientIp = getClientIpFromHeaders(headersList);
     } catch {
       // Request scope not available (e.g. test environment)
     }
@@ -108,10 +105,7 @@ export async function loadMoreRecipesAction(
     let clientIp = '127.0.0.1';
     try {
       const headersList = await headers();
-      clientIp =
-        headersList.get('x-forwarded-for')?.split(',')[0].trim() ||
-        headersList.get('x-real-ip') ||
-        '127.0.0.1';
+      clientIp = getClientIpFromHeaders(headersList);
     } catch {
       // Request scope not available (e.g. test environment)
     }

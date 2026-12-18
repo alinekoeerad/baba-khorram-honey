@@ -12,7 +12,7 @@ import { actionFailure, actionSuccess } from '@/server/errors/normalize-error';
 
 export async function updateAboutPageAction(rawInput: unknown) {
   try {
-    const admin = await requireAdmin();
+    const admin = await requireAdmin({ allowRedirect: false });
     const validated: AboutPageContent = aboutPageContentSchema.parse(rawInput);
     const saved = await updateAboutPageContent(validated, admin.user.id);
 
@@ -27,7 +27,7 @@ export async function updateAboutPageAction(rawInput: unknown) {
 
 export async function resetAboutPageAction() {
   try {
-    const admin = await requireAdmin();
+    const admin = await requireAdmin({ allowRedirect: false });
     const saved = await updateAboutPageContent(DEFAULT_ABOUT_CONTENT, admin.user.id);
 
     revalidatePath('/about');

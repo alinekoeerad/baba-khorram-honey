@@ -237,16 +237,6 @@ export async function processImage(
 
       await fs.promises.writeFile(outPath, variantBuffer);
 
-      // Also ensure mirrors in public/uploads for direct Next.js static asset resolution
-      const publicUploadPath = path.join(process.cwd(), 'public', 'uploads', outFilename);
-      try {
-        const publicUploadDir = path.dirname(publicUploadPath);
-        if (!fs.existsSync(publicUploadDir)) {
-          fs.mkdirSync(publicUploadDir, { recursive: true });
-        }
-        await fs.promises.writeFile(publicUploadPath, variantBuffer);
-      } catch {}
-
       const variantMeta = await sharp(variantBuffer).metadata();
 
       variants[String(w)] = {
@@ -286,7 +276,11 @@ export async function processImage(
       throw sharpError;
     }
 
-    // Fallback engine: Python Pillow script
+    if (process.env.NODE_ENV === 'production') {
+      throw sharpError;
+    }
+
+    // Fallback engine: Python Pillow script (non-production only)
     const tempInput = path.join(os.tmpdir(), `temp-${uniquePrefix}.raw`);
     await fs.promises.writeFile(tempInput, buffer);
 
@@ -294,6 +288,7 @@ export async function processImage(
       const scriptPath = path.resolve(process.cwd(), 'scripts/process-image.py');
       const proc = spawnSync('python3', [scriptPath, tempInput, uploadDir, uniquePrefix], {
         encoding: 'utf8',
+        timeout: 15_000,
       });
 
       if (proc.status !== 0 || !proc.stdout) {

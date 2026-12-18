@@ -17,10 +17,9 @@ export async function GET(request: NextRequest) {
   try {
     const auth = await requireAdmin({ allowRedirect: false });
 
-    // Fetch all domain tables in parallel
+    // Fetch domain tables in parallel (strictly excluding accounts/password hashes and temporary encrypted order links)
     const [
       users,
-      accounts,
       categories,
       mediaAssets,
       products,
@@ -38,7 +37,6 @@ export async function GET(request: NextRequest) {
       siteSettings,
       contactChannels,
       orders,
-      orderShareLinks,
       faqItems,
       magazineArticles,
       feedbacks,
@@ -56,7 +54,6 @@ export async function GET(request: NextRequest) {
           lastLoginAt: true,
         },
       }),
-      db.account.findMany(),
       db.category.findMany(),
       db.mediaAsset.findMany(),
       db.product.findMany(),
@@ -74,12 +71,16 @@ export async function GET(request: NextRequest) {
       db.siteSettings.findMany(),
       db.contactChannel.findMany(),
       db.order.findMany(),
-      db.orderShareLink.findMany(),
       db.faqItem.findMany(),
       db.magazineArticle.findMany(),
       db.feedback.findMany(),
       db.auditLog.findMany({ take: 1000, orderBy: { createdAt: 'desc' } }),
     ]);
+
+    const sanitizedSiteSettings = siteSettings.map((setting: any) => {
+      const { baleBotToken: _b, eitaaBotToken: _e, ...safeSetting } = setting;
+      return safeSetting;
+    });
 
     const backupData = {
       meta: {
@@ -89,7 +90,6 @@ export async function GET(request: NextRequest) {
         schemaVersion: '7.0',
         tableCounts: {
           users: users.length,
-          accounts: accounts.length,
           categories: categories.length,
           mediaAssets: mediaAssets.length,
           products: products.length,
@@ -104,10 +104,9 @@ export async function GET(request: NextRequest) {
           recipeGalleryItems: recipeGalleryItems.length,
           homepageSections: homepageSections.length,
           sectionItems: sectionItems.length,
-          siteSettings: siteSettings.length,
+          siteSettings: sanitizedSiteSettings.length,
           contactChannels: contactChannels.length,
           orders: orders.length,
-          orderShareLinks: orderShareLinks.length,
           faqItems: faqItems.length,
           magazineArticles: magazineArticles.length,
           feedbacks: feedbacks.length,
@@ -116,7 +115,6 @@ export async function GET(request: NextRequest) {
       },
       data: {
         users,
-        accounts,
         categories,
         mediaAssets,
         products,
@@ -131,10 +129,9 @@ export async function GET(request: NextRequest) {
         recipeGalleryItems,
         homepageSections,
         sectionItems,
-        siteSettings,
+        siteSettings: sanitizedSiteSettings,
         contactChannels,
         orders,
-        orderShareLinks,
         faqItems,
         magazineArticles,
         feedbacks,
@@ -163,12 +160,20 @@ export async function GET(request: NextRequest) {
     });
   } catch (error: any) {
     console.error('[Admin Backup API] Failed to export database:', error);
-    return new NextResponse(
-      JSON.stringify({
-        error: 'Unauthorized or failed to create backup',
-        message: error?.message || 'Server error',
-      }),
-      { status: error?.status || 500, headers: { 'Content-Type': 'application/json' } }
+    if (error?.name === 'AuthError' || error?.status === 401 || error?.status === 403) {
+      return NextResponse.json(
+        { error: error.message || 'دسترسی غیرمجاز' },
+        { status: error.status || 401 }
+      );
+    }
+    return NextResponse.json(
+      {
+        error: 'خطا در ایجاد فایل پشتیبان.',
+        ...(process.env.NODE_ENV !== 'production' && error?.message
+          ? { message: error.message }
+          : {}),
+      },
+      { status: 500 }
     );
   }
 }

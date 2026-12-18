@@ -5,7 +5,7 @@
  */
 
 import { headers } from 'next/headers';
-import { checkRateLimit } from '@/lib/rate-limit';
+import { checkRateLimit, getClientIpFromHeaders } from '@/lib/rate-limit';
 import {
   CartLookupInput,
   getFreshCartItems,
@@ -26,10 +26,7 @@ export async function fetchFreshCartAction(
     let clientIp = '127.0.0.1';
     try {
       const headersList = await headers();
-      clientIp =
-        headersList.get('x-forwarded-for')?.split(',')[0].trim() ||
-        headersList.get('x-real-ip') ||
-        '127.0.0.1';
+      clientIp = getClientIpFromHeaders(headersList);
     } catch {
       // Request scope not available (e.g. test environment)
     }
