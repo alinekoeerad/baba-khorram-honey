@@ -21,7 +21,11 @@ describe('Data Parser Test Suite (Brief Section 16 & Task 7)', () => {
   let seedRecipes: any[] = allRecipes.filter((r: any) =>
     Array.isArray(r.categories) && r.categories.includes('drinks')
   );
-  if (seedRecipes.length !== 37) {
+  if (
+    seedRecipes.length !== 37 ||
+    typeof seedRecipes[0]?.steps?.[0] !== 'string' ||
+    !seedRecipes[0]?.ingredients?.[0]?.raw
+  ) {
     seedRecipes = JSON.parse(
       fs.readFileSync(path.join(rootDir, 'data/source/seed-recipes.json'), 'utf8')
     );
