@@ -65,3 +65,8 @@ scripts/seed.mjs
 .next-docs/
 skills-lock.json
 honey-website-client-handover.zip
+
+# Local Windows client handover scripts & guide
+1-setup.bat
+2-start-dev.bat
+README-CLIENT.md
