@@ -254,6 +254,8 @@ export class ProductService {
           harvestPlace: validated.harvestPlace || null,
           color: validated.color || null,
           usageWarning: validated.usageWarning || null,
+          sucrose: validated.sucrose || null,
+          proline: validated.proline || null,
           mainImageId: validated.mainImageId || null,
           focalPoint: validated.focalPoint || 'center',
           searchText,
@@ -350,6 +352,8 @@ export class ProductService {
     const harvestPlace = rawInput.harvestPlace !== undefined ? rawInput.harvestPlace : existing.harvestPlace;
     const color = rawInput.color !== undefined ? rawInput.color : existing.color;
     const usageWarning = rawInput.usageWarning !== undefined ? rawInput.usageWarning : existing.usageWarning;
+    const sucrose = rawInput.sucrose !== undefined ? rawInput.sucrose : existing.sucrose;
+    const proline = rawInput.proline !== undefined ? rawInput.proline : existing.proline;
     const benefits = rawInput.benefits ?? ((existing as any).benefits || []).map((b: any) => typeof b === 'string' ? b : b.text);
     const options = rawInput.options ?? ((existing as any).options || []);
 
@@ -372,6 +376,8 @@ export class ProductService {
     if (rawInput.slug && rawInput.slug !== existing.slug) changedFields.push('slug');
     if (rawInput.status && rawInput.status !== existing.status) changedFields.push('status');
     if (rawInput.isAvailable !== undefined && rawInput.isAvailable !== existing.isAvailable) changedFields.push('isAvailable');
+    if (rawInput.sucrose !== undefined && rawInput.sucrose !== existing.sucrose) changedFields.push('sucrose');
+    if (rawInput.proline !== undefined && rawInput.proline !== existing.proline) changedFields.push('proline');
     if (rawInput.options) changedFields.push('options');
     if (rawInput.benefits) changedFields.push('benefits');
     if (rawInput.galleryAssetIds) changedFields.push('gallery');
@@ -425,6 +431,8 @@ export class ProductService {
             harvestPlace,
             color,
             usageWarning,
+            sucrose,
+            proline,
             mainImageId: rawInput.mainImageId !== undefined ? rawInput.mainImageId : existing.mainImageId,
             focalPoint: rawInput.focalPoint !== undefined ? rawInput.focalPoint : (existing.focalPoint || 'center'),
             searchText,
@@ -590,6 +598,8 @@ export class ProductService {
         harvestPlace: source.harvestPlace,
         color: source.color,
         usageWarning: source.usageWarning,
+        sucrose: source.sucrose,
+        proline: source.proline,
         mainImageId: source.mainImageId,
         focalPoint: source.focalPoint || 'center',
         searchText: source.searchText,
