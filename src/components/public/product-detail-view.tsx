@@ -130,6 +130,8 @@ export interface ProductDetailViewProps {
     harvestPlace?: string | null;
     color?: string | null;
     usageWarning?: string | null;
+    sucrose?: string | null;
+    proline?: string | null;
     mainImage?: any;
     plantImageUrl?: string | null;
     categories?: any[];
@@ -272,34 +274,25 @@ export function ProductDetailView({
           </div>
         </div>
 
-        {/* Authentic Heritage Postal & Wax Seals Banner */}
-        <div className="mt-8 sm:mt-10 grid grid-cols-1 sm:grid-cols-3 gap-3 p-4 bg-[#FFFBEB] border border-[#FDE68A] rounded-none shadow-xs text-center">
-          <div className="flex items-center sm:flex-col justify-center gap-2 p-3 bg-white border border-[#EFE9E0]">
-            <ShieldCheck className="w-6 h-6 text-[#D97706]" />
-            <div>
-              <div className="text-xs font-black text-[#2B2017]">۱۰۰٪ خام و گرما‌ندیده</div>
-              <div className="text-[10px] text-[#786455] font-bold">حفظ کامل آنزیم‌های فعال</div>
+        {/* Sucrose & Proline 2-Column Banner */}
+        <div className="mt-8 sm:mt-10 grid grid-cols-1 sm:grid-cols-2 gap-3 p-4 bg-[#FFFBEB] border border-[#FDE68A] rounded-none shadow-xs text-center">
+          <div className="flex flex-col items-center justify-center gap-1.5 p-4 bg-white border border-[#EFE9E0]">
+            <div className="text-xs font-black text-[#B45309]">ساکارز</div>
+            <div className="text-lg sm:text-xl font-black text-[#2B2017]" dir="auto">
+              {product.sucrose?.trim() || '—'}
             </div>
           </div>
-          <div className="flex items-center sm:flex-col justify-center gap-2 p-3 bg-white border border-[#EFE9E0]">
-            <Sparkles className="w-6 h-6 text-[#D97706]" />
-            <div>
-              <div className="text-xs font-black text-[#2B2017]">پوشش گیاهی کوهستان</div>
-              <div className="text-[10px] text-[#786455] font-bold">شهد گون، آویشن و سدر</div>
-            </div>
-          </div>
-          <div className="flex items-center sm:flex-col justify-center gap-2 p-3 bg-white border border-[#EFE9E0]">
-            <CheckCircle2 className="w-6 h-6 text-emerald-600" />
-            <div>
-              <div className="text-xs font-black text-[#2B2017]">شهد ۱۰۰٪ خالص و طبیعی</div>
-              <div className="text-[10px] text-[#786455] font-bold">تضمین بازگشت بی قید وجه</div>
+          <div className="flex flex-col items-center justify-center gap-1.5 p-4 bg-white border border-[#EFE9E0]">
+            <div className="text-xs font-black text-[#B45309]">پرولین</div>
+            <div className="text-lg sm:text-xl font-black text-[#2B2017]" dir="auto">
+              {product.proline?.trim() || '—'}
             </div>
           </div>
         </div>
 
         {/* Detailed Information & Characteristics Grid */}
         <div className="mt-8 grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-          {/* Description & Benefits (7 Cols on Desktop) */}
+          {/* Description (7 Cols on Desktop) */}
           <div className="lg:col-span-7 space-y-6 text-right">
             {/* Description & Sensory Notes */}
             {(product.shortDescription || product.description) && (
@@ -314,30 +307,6 @@ export function ProductDetailView({
                     {renderStructuredDescription(product.description)}
                   </div>
                 )}
-              </div>
-            )}
-
-            {/* Benefits List (خواص و فواید درمانی) */}
-            {product.benefits && product.benefits.length > 0 && (
-              <div className="text-right space-y-4 bg-white p-6 sm:p-8 border border-[#EFE9E0] rounded-none shadow-sm">
-                <h2 className="text-xl sm:text-2xl font-black text-[#2B2017] mb-4 border-b border-[#EFE9E0] pb-3">
-                  خواص و فواید درمانی
-                </h2>
-                <ul className="space-y-3">
-                  {product.benefits.map((benefit, idx) => {
-                    const benefitText =
-                      typeof benefit === 'string'
-                        ? benefit
-                        : (benefit?.text || '');
-                    const cleanText = benefitText.replace(/^[🔸🔹\s]+/, '');
-                    return (
-                      <li key={idx} className="flex items-start gap-3 text-sm sm:text-base text-[#332115] leading-relaxed font-medium">
-                        <CheckCircle2 className="w-5 h-5 text-[#D97706] shrink-0 mt-0.5" />
-                        <span>{cleanText}</span>
-                      </li>
-                    );
-                  })}
-                </ul>
               </div>
             )}
           </div>

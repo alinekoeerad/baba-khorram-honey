@@ -112,7 +112,7 @@ export default async function HomePage() {
       console.error('[HomePage] Failed to load products:', err);
       return null;
     }),
-    getPublicRecipes({ take: 48 }).catch((err) => {
+    getPublicRecipes({ take: 200 }).catch((err) => {
       console.error('[HomePage] Failed to load recipes:', err);
       return null;
     }),

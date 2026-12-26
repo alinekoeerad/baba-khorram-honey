@@ -30,6 +30,8 @@ const PRODUCT_PRISMA_OPTIONS: NormalizePrismaOptions<ProductInput & { searchText
     'harvestPlace',
     'color',
     'usageWarning',
+    'sucrose',
+    'proline',
     'mainImageId',
   ],
   omitKeys: ['galleryAssetIds'],

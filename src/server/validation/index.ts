@@ -93,6 +93,8 @@ export const productInputSchema = z.object({
   harvestPlace: z.string().trim().optional().nullable(),
   color: z.string().trim().optional().nullable(),
   usageWarning: z.string().trim().optional().nullable(),
+  sucrose: z.string().trim().optional().nullable(),
+  proline: z.string().trim().optional().nullable(),
   benefits: z.array(z.string().trim()).default([]),
   options: z.array(productOptionInputSchema).default([]),
   categoryIds: z.array(z.string()).default([]),

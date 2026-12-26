@@ -234,6 +234,8 @@ model Product {
   harvestPlace     String?     // محل برداشت
   color            String?     // رنگ
   usageWarning     String?     // منع مصرف
+  sucrose          String?     // میزان ساکارز
+  proline          String?     // میزان پرولین
   mainImageId      String?
   focalPoint       String      @default("center")
   searchText       String      @default("")

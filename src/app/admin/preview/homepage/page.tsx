@@ -21,7 +21,7 @@ export default async function AdminHomepagePreviewPage() {
 
   const sections = await getPreviewHomepageSections();
   const productsRes = await getPublicProducts({ take: 12 });
-  const recipesRes = await getPublicRecipes({ take: 12 });
+  const recipesRes = await getPublicRecipes({ take: 200 });
 
   let products = productsRes.products || [];
   let recipes = recipesRes.recipes || [];

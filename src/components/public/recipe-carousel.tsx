@@ -72,19 +72,21 @@ export function RecipeCarousel({
   const N = recipes.length;
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const [isPaused, setIsPaused] = useState(false);
+  const resumeTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const fractionalScrollRef = useRef(0);
 
-  // Repeat items if small set to allow generous continuous scroll
+  // Repeat items so the track is always long enough for seamless continuous wrapping
+  const repeatCount = N < 6 ? 4 : 2;
   const displayItems = useMemo(() => {
     if (N === 0) return [];
     const list: Array<RecipeItem & { key: string }> = [];
-    const repeatCount = N < 6 ? 3 : 2;
     for (let k = 0; k < repeatCount; k++) {
       recipes.forEach((r, idx) => {
         list.push({ ...r, key: `${r.id || r.slug}-${k}-${idx}` });
       });
     }
     return list;
-  }, [recipes, N]);
+  }, [recipes, N, repeatCount]);
 
   // Non-adjacent card theme resolution for looping carousel
   const resolvedThemes = useMemo(() => {
@@ -95,45 +97,87 @@ export function RecipeCarousel({
     });
   }, [displayItems, palette]);
 
+  const pauseBriefly = useCallback(() => {
+    setIsPaused(true);
+    if (resumeTimeoutRef.current) clearTimeout(resumeTimeoutRef.current);
+    resumeTimeoutRef.current = setTimeout(() => {
+      setIsPaused(false);
+    }, 650);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (resumeTimeoutRef.current) clearTimeout(resumeTimeoutRef.current);
+    };
+  }, []);
+
   const slideNext = useCallback(() => {
     const el = scrollContainerRef.current;
     if (!el) return;
+    pauseBriefly();
     const isRtl = document.documentElement.dir === 'rtl';
     const card = el.querySelector('article');
     const step = card ? card.offsetWidth + 16 : 286;
     el.scrollBy({ left: isRtl ? -step : step, behavior: 'smooth' });
-  }, []);
+  }, [pauseBriefly]);
 
   const slidePrev = useCallback(() => {
     const el = scrollContainerRef.current;
     if (!el) return;
+    pauseBriefly();
     const isRtl = document.documentElement.dir === 'rtl';
     const card = el.querySelector('article');
     const step = card ? card.offsetWidth + 16 : 286;
     el.scrollBy({ left: isRtl ? step : -step, behavior: 'smooth' });
-  }, []);
+  }, [pauseBriefly]);
 
-  // Continuous auto-advance on desktop when not interacting
+  // Continuous smooth auto-scroll (Option B) without multi-second pauses
   useEffect(() => {
     if (isPaused || N === 0) return;
-    const timer = setInterval(() => {
+    if (typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      return;
+    }
+
+    let rafId = 0;
+    let lastTime = performance.now();
+    const speedPxPerSec = 42;
+
+    const tick = (now: number) => {
       const el = scrollContainerRef.current;
-      if (!el) return;
-      const isRtl = document.documentElement.dir === 'rtl';
-      const card = el.querySelector('article');
-      const step = card ? card.offsetWidth + 16 : 286;
-      const maxScroll = el.scrollWidth - el.clientWidth;
-      const currentScroll = Math.abs(el.scrollLeft);
+      if (el) {
+        const dt = Math.min(now - lastTime, 50) / 1000;
+        lastTime = now;
 
-      if (currentScroll >= maxScroll - 25) {
-        el.scrollTo({ left: 0, behavior: 'smooth' });
+        const oneSetWidth = el.scrollWidth / repeatCount;
+        if (oneSetWidth > 0) {
+          fractionalScrollRef.current += speedPxPerSec * dt;
+          const delta = Math.trunc(fractionalScrollRef.current);
+          if (delta >= 1) {
+            fractionalScrollRef.current -= delta;
+            const isRtl = document.documentElement.dir === 'rtl';
+            if (isRtl) {
+              el.scrollLeft -= delta;
+              if (Math.abs(el.scrollLeft) >= oneSetWidth) {
+                el.scrollLeft += oneSetWidth;
+              }
+            } else {
+              el.scrollLeft += delta;
+              if (el.scrollLeft >= oneSetWidth) {
+                el.scrollLeft -= oneSetWidth;
+              }
+            }
+          }
+        }
       } else {
-        el.scrollBy({ left: isRtl ? -step : step, behavior: 'smooth' });
+        lastTime = now;
       }
-    }, compact ? 6000 : 5000);
 
-    return () => clearInterval(timer);
-  }, [isPaused, N, compact]);
+      rafId = requestAnimationFrame(tick);
+    };
+
+    rafId = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(rafId);
+  }, [isPaused, N, repeatCount]);
 
   if (N === 0) return null;
 
@@ -154,13 +198,7 @@ export function RecipeCarousel({
       </div>
 
       {/* Carousel Outer Wrapper */}
-      <div
-        className="relative flex items-center px-2 sm:px-12"
-        onMouseEnter={() => setIsPaused(true)}
-        onMouseLeave={() => setIsPaused(false)}
-        onTouchStart={() => setIsPaused(true)}
-        onTouchEnd={() => setIsPaused(false)}
-      >
+      <div className="relative flex items-center px-2 sm:px-12">
         {/* RTL Prev Button (Right side) - Hidden on mobile, visible on tablet/desktop */}
         <button
           type="button"
@@ -171,12 +209,15 @@ export function RecipeCarousel({
           <ChevronRight className="w-5 h-5 sm:w-6 sm:h-6" />
         </button>
 
-        {/* Viewport: Native Hardware-Accelerated CSS Scroll-Snap Container */}
+        {/* Viewport: Smooth Continuous Auto-Scroll Track */}
         <div
           ref={scrollContainerRef}
-          className="w-full overflow-x-auto snap-x snap-mandatory scroll-smooth no-scrollbar py-4 px-[calc(50vw-112px)] sm:px-4 flex gap-3.5 sm:gap-5 will-change-scroll"
+          onMouseEnter={() => setIsPaused(true)}
+          onMouseLeave={() => setIsPaused(false)}
+          onTouchStart={() => setIsPaused(true)}
+          onTouchEnd={() => setIsPaused(false)}
+          className="w-full overflow-x-auto no-scrollbar py-4 px-4 flex gap-3.5 sm:gap-5 will-change-scroll"
           style={{
-            scrollSnapType: 'x mandatory',
             WebkitOverflowScrolling: 'touch',
             scrollbarWidth: 'none',
             msOverflowStyle: 'none',
@@ -218,11 +259,7 @@ export function RecipeCarousel({
             return (
               <article
                 key={r.key}
-                className="shrink-0 w-56 sm:w-60 md:w-64 snap-center rounded-none overflow-hidden shadow-lg border border-black/10 transition-shadow duration-500 ease-[cubic-bezier(0.25,1,0.5,1)] hover:shadow-[0_16px_36px_rgba(51,33,21,0.28)] group cursor-pointer bg-white flex flex-col"
-                style={{
-                  scrollSnapAlign: 'center',
-                  scrollSnapStop: 'always',
-                }}
+                className="shrink-0 w-56 sm:w-60 md:w-64 rounded-none overflow-hidden shadow-lg border border-black/10 transition-shadow duration-500 ease-[cubic-bezier(0.25,1,0.5,1)] hover:shadow-[0_16px_36px_rgba(51,33,21,0.28)] group cursor-pointer bg-white flex flex-col"
               >
                 <Link href={`/recipes/${r.slug}?theme=${encodeURIComponent(themeKey)}`} className="flex flex-col h-full">
                   {/* Image Wrap - Aspect 3:4 portrait presentation with Glassy Magnifier Hover */}
@@ -353,17 +390,6 @@ export function ThreeRecipeCarousels({
 
   const inner = (
     <div className="space-y-2 sm:space-y-4">
-      {breakfasts.length > 0 && (
-        <RecipeCarousel
-          recipes={breakfasts}
-          noBackground={true}
-          title="صبحانه‌ها"
-          subtitle="شروع پرانرژی روز با صبحانه‌های مقوی و عسل طبیعی"
-          viewAllHref="/recipes?category=breakfast"
-          viewAllLabel="مشاهده همه صبحانه‌ها"
-          compact={true}
-        />
-      )}
       {desserts.length > 0 && (
         <RecipeCarousel
           recipes={desserts}
@@ -383,6 +409,17 @@ export function ThreeRecipeCarousels({
           subtitle="نوشیدنی‌های خنک و دمنوش‌های گرم با عسل باباخُرم"
           viewAllHref="/recipes?category=drinks"
           viewAllLabel="مشاهده همه نوشیدنی‌ها"
+          compact={true}
+        />
+      )}
+      {breakfasts.length > 0 && (
+        <RecipeCarousel
+          recipes={breakfasts}
+          noBackground={true}
+          title="صبحانه‌ها"
+          subtitle="شروع پرانرژی روز با صبحانه‌های مقوی و عسل طبیعی"
+          viewAllHref="/recipes?category=breakfast"
+          viewAllLabel="مشاهده همه صبحانه‌ها"
           compact={true}
         />
       )}

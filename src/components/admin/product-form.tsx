@@ -55,6 +55,8 @@ export function ProductForm({ initialData, categories, isEdit = false }: Product
   const [harvestPlace, setHarvestPlace] = useState(initialData?.harvestPlace || '');
   const [color, setColor] = useState(initialData?.color || '');
   const [usageWarning, setUsageWarning] = useState(initialData?.usageWarning || '');
+  const [sucrose, setSucrose] = useState(initialData?.sucrose || '');
+  const [proline, setProline] = useState(initialData?.proline || '');
 
   // Relations & Sub-editors
   const [selectedCategoryIds, setSelectedCategoryIds] = useState<string[]>(
@@ -222,6 +224,8 @@ export function ProductForm({ initialData, categories, isEdit = false }: Product
       harvestPlace: harvestPlace || null,
       color: color || null,
       usageWarning: usageWarning || null,
+      sucrose: sucrose || null,
+      proline: proline || null,
       benefits,
       options: options.map((o, idx) => ({ id: o.id, label: o.label, isAvailable: o.isAvailable, sortOrder: o.sortOrder ?? idx })),
       categoryIds: selectedCategoryIds,
@@ -754,6 +758,34 @@ export function ProductForm({ initialData, categories, isEdit = false }: Product
               }}
               placeholder="ممنوع برای کودکان زیر یک سال..."
               className="w-full px-3 py-1.5 border border-[#FECACA] bg-[#FEF2F2]/30 text-xs"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-bold text-[#332115] mb-1">میزان ساکارز</label>
+            <input
+              type="text"
+              value={sucrose}
+              onChange={(e) => {
+                setSucrose(e.target.value);
+                markDirty();
+              }}
+              placeholder="مثلاً ۱٪"
+              className="w-full px-3 py-1.5 border border-[#EFE9E0] text-xs"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-bold text-[#332115] mb-1">میزان پرولین</label>
+            <input
+              type="text"
+              value={proline}
+              onChange={(e) => {
+                setProline(e.target.value);
+                markDirty();
+              }}
+              placeholder="مثلاً ۰.۸٪ یا ۶۵۰ mg/kg"
+              className="w-full px-3 py-1.5 border border-[#EFE9E0] text-xs"
             />
           </div>
         </div>

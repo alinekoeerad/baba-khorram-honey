@@ -53,6 +53,8 @@ export interface ProductCardViewModel {
   harvestPlace: string | null;
   color: string | null;
   usageWarning: string | null;
+  sucrose: string | null;
+  proline: string | null;
   href: string;
   imageAsset: {
     id?: string;
@@ -291,6 +293,8 @@ export async function getPublicProducts(filters: PublicProductFilters = {}) {
       harvestPlace: p.harvestPlace,
       color: p.color,
       usageWarning: p.usageWarning,
+      sucrose: p.sucrose ?? null,
+      proline: p.proline ?? null,
       href: `/products/${p.slug}`,
       imageAsset,
       imageUrl: resolvedImageUrl,
@@ -549,6 +553,8 @@ export const getPublicProductBySlug = cache(async (slug: string) => {
           harvestPlace: p.harvestPlace,
           color: p.color,
           usageWarning: p.usageWarning,
+          sucrose: p.sucrose ?? null,
+          proline: p.proline ?? null,
           href: `/products/${p.slug}`,
           imageAsset: relImageAsset,
           imageUrl: resolvedRelUrl,

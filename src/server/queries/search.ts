@@ -161,6 +161,8 @@ export async function searchGlobal({
       harvestPlace: p.harvestPlace,
       color: p.color,
       usageWarning: p.usageWarning,
+      sucrose: p.sucrose ?? null,
+      proline: p.proline ?? null,
       href: `/products/${p.slug}`,
       imageAsset,
       imageUrl: resolvedImageUrl,
