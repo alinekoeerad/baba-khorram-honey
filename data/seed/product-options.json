@@ -1,19 +1,5 @@
 [
   {
-    "id": "opt_saffron_1kg",
-    "productId": "prd_saffron",
-    "label": "یک کیلوگرم (ظرف شیشه‌ای)",
-    "isAvailable": true,
-    "sortOrder": 0
-  },
-  {
-    "id": "opt_saffron_500g",
-    "productId": "prd_saffron",
-    "label": "نیم کیلوگرم (ظرف شیشه‌ای)",
-    "isAvailable": true,
-    "sortOrder": 1
-  },
-  {
     "id": "opt_berberis_1kg",
     "productId": "prd_berberis",
     "label": "یک کیلوگرم (ظرف شیشه‌ای)",
@@ -571,6 +557,20 @@
     "productId": "prd_konar-with-options",
     "label": "شیشه ۹۰۰ گرمی (ناموجود)",
     "isAvailable": false,
+    "sortOrder": 1
+  },
+  {
+    "id": "opt_saffron_1kg",
+    "productId": "prd_saffron",
+    "label": "یک کیلوگرم (ظرف شیشه‌ای)",
+    "isAvailable": true,
+    "sortOrder": 0
+  },
+  {
+    "id": "opt_saffron_500g",
+    "productId": "prd_saffron",
+    "label": "نیم کیلوگرم (ظرف شیشه‌ای)",
+    "isAvailable": true,
     "sortOrder": 1
   }
 ]
