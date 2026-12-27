@@ -90,15 +90,20 @@ export function Header({
         onClick={() => setIsContactOpen(false)}
         className="flex items-center justify-between px-3 py-2 text-xs font-black text-white hover:bg-black/25 hover:text-[#FBBF24] transition-colors rounded-none"
       >
-        <span>تماس تلفنی</span>
+        <div className="flex items-center gap-2">
+          <ChannelIcon type="PHONE" className="w-3.5 h-3.5 text-[#FBBF24]" />
+          <span>تماس تلفنی</span>
+        </div>
         <span className="font-mono text-[11px] text-[#FBBF24]" dir="ltr">
           ۰۹۳۸ ۹۱۹ ۶۰۱۰
         </span>
       </a>
 
-      {/* Messengers & Channels */}
+      {/* Messengers & Channels (PHONE is already shown above) */}
       {channels && channels.length > 0 ? (
-        channels.map((ch) => (
+        channels
+          .filter((ch) => ch.type !== 'PHONE')
+          .map((ch) => (
           <a
             key={ch.id}
             href={ch.url}

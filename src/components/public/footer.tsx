@@ -38,6 +38,16 @@ export function Footer({ settings, channels, publishedProductSlugs }: FooterProp
   const visibleFooterProducts = activeSlugSet
     ? FOOTER_PRODUCT_LINKS.filter((item) => !item.slug || activeSlugSet.has(item.slug))
     : FOOTER_PRODUCT_LINKS;
+
+  // Deduplicate bottom social strip by channel type and omit PHONE (covered by "تماس با ما" button)
+  const footerSocialIcons = React.useMemo(() => {
+    const seen = new Set<string>();
+    return (channels || []).filter((ch) => {
+      if (ch.type === 'PHONE' || seen.has(ch.type)) return false;
+      seen.add(ch.type);
+      return true;
+    });
+  }, [channels]);
   const currentYear = 1405; // Solar Hijri brand year
   const footerLogoSrc =
     typeof settings.footerLogo === 'string'
@@ -231,12 +241,12 @@ export function Footer({ settings, channels, publishedProductSlugs }: FooterProp
               <Phone className="w-4 h-4" />
               <span>تماس با ما</span>
             </Link>
-            {channels.map((ch) => (
+            {footerSocialIcons.map((ch) => (
               <a
                 key={ch.id}
                 href={ch.url}
-                target={ch.type === 'PHONE' ? undefined : '_blank'}
-                rel={ch.type === 'PHONE' ? undefined : 'noopener noreferrer'}
+                target="_blank"
+                rel="noopener noreferrer"
                 aria-label={ch.label || ch.type}
                 title={ch.label || ch.type}
                 className="w-10 h-10 rounded-full bg-white/10 hover:bg-[#F59E0B] text-white hover:text-[#332115] flex items-center justify-center transition-all duration-200 hover:-translate-y-0.5 shadow-xs"
