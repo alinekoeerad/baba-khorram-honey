@@ -44,7 +44,6 @@ ENV SITE_URL="${NEXT_PUBLIC_SITE_URL}"
 ENV ORDER_LINK_SECRET="build-phase-temporary-secret-32-chars-long!"
 ENV BETTER_AUTH_SECRET="build-phase-temporary-secret-32-chars-long!"
 ENV DATABASE_URL="postgresql://postgres:postgres@localhost:5432/honey_build?schema=public"
-ENV USE_MOCK_DB="true"
 
 RUN pnpm build
 
@@ -55,7 +54,7 @@ FROM node:22-alpine AS runner
 WORKDIR /app
 
 RUN apk add --no-cache libc6-compat openssl
-RUN npm install -g prisma@7.0.0 @prisma/adapter-pg@7.10.1 pg@8.23.1
+RUN npm install -g prisma@7.0.0 @prisma/adapter-pg@7.0.0 pg@8.23.1
 
 ENV NODE_ENV=production
 ENV PORT=3000

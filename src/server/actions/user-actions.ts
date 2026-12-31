@@ -227,12 +227,7 @@ export const deleteAdminUserAction = createAdminAction({
       throw new Error('کاربر مورد نظر یافت نشد.');
     }
 
-    // Protection 2: Primary Super Admin protection (admin@honey.ir or root initial admin)
-    const normalizedEmail = targetUser.email.toLowerCase().trim();
-    if (normalizedEmail === 'admin@honey.ir') {
-      throw new Error('حذف حساب مدیر کل اصلی امکان‌پذیر نیست.');
-    }
-
+    // Protection 2: Primary Super Admin protection (root initial admin)
     const allAdmins = await db.user.findMany({
       where: { role: 'ADMIN' },
       orderBy: { createdAt: 'asc' },

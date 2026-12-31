@@ -285,7 +285,7 @@ export class SettingsService {
     }
 
     try {
-      (revalidateTag as any)('settings');
+      revalidateTag('settings', 'max');
       revalidatePath('/', 'layout');
       revalidatePath('/products');
       revalidatePath('/products/[slug]', 'page');
@@ -376,7 +376,7 @@ export class SettingsService {
     }
 
     try {
-      (revalidateTag as any)('settings');
+      revalidateTag('settings', 'max');
       revalidatePath('/', 'layout');
       revalidatePath('/products');
       revalidatePath('/products/[slug]', 'page');
@@ -444,7 +444,7 @@ export class SettingsService {
     }
 
     try {
-      (revalidateTag as any)('settings');
+      revalidateTag('settings', 'max');
       revalidatePath('/', 'layout');
       revalidatePath('/products');
       revalidatePath('/products/[slug]', 'page');
@@ -486,7 +486,7 @@ export class SettingsService {
     }
 
     try {
-      (revalidateTag as any)('settings');
+      revalidateTag('settings', 'max');
       revalidatePath('/', 'layout');
       revalidatePath('/products');
       revalidatePath('/products/[slug]', 'page');

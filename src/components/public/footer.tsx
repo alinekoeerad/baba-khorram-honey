@@ -17,6 +17,7 @@ import Link from 'next/link';
 import { Phone } from 'lucide-react';
 import { PublicChannelItem, PublicSiteSettings } from '@/server/queries/settings';
 import { ChannelIcon } from './channel-icon';
+import { formatPhoneDisplayFa, getCurrentPersianYear } from '@/lib/domain-utils';
 
 interface FooterProps {
   settings: PublicSiteSettings;
@@ -48,7 +49,10 @@ export function Footer({ settings, channels, publishedProductSlugs }: FooterProp
       return true;
     });
   }, [channels]);
-  const currentYear = 1405; // Solar Hijri brand year
+  const currentYear = getCurrentPersianYear();
+  const phoneChannel = (channels || []).find((ch) => ch.type === 'PHONE');
+  const phoneDisplay = phoneChannel ? formatPhoneDisplayFa(phoneChannel.value) : '';
+  const nonPhoneChannels = (channels || []).filter((ch) => ch.type !== 'PHONE');
   const footerLogoSrc =
     typeof settings.footerLogo === 'string'
       ? settings.footerLogo
@@ -160,22 +164,24 @@ export function Footer({ settings, channels, publishedProductSlugs }: FooterProp
               راه‌های ارتباط و خرید
             </h4>
             <ul className="space-y-2.5 text-xs sm:text-sm font-black flex flex-col text-white/95">
-              <li>
-                <a
-                  href="tel:09389196010"
-                  className="hover:text-white transition-colors font-mono font-bold text-white"
-                  dir="ltr"
-                >
-                  ۰۹۳۸ ۹۱۹ ۶۰۱۰
-                </a>
-              </li>
-              {channels && channels.length > 0 ? (
-                channels.map((ch) => (
+              {phoneChannel && (
+                <li>
+                  <a
+                    href={phoneChannel.url}
+                    className="hover:text-white transition-colors font-mono font-bold text-white"
+                    dir="ltr"
+                  >
+                    {phoneDisplay}
+                  </a>
+                </li>
+              )}
+              {nonPhoneChannels.length > 0 ? (
+                nonPhoneChannels.map((ch) => (
                   <li key={ch.id}>
                     <a
                       href={ch.url}
-                      target={ch.type === 'PHONE' ? undefined : '_blank'}
-                      rel={ch.type === 'PHONE' ? undefined : 'noopener noreferrer'}
+                      target="_blank"
+                      rel="noopener noreferrer"
                       className="hover:text-white transition-colors flex items-center gap-2"
                     >
                       <ChannelIcon type={ch.type} className="w-3.5 h-3.5 text-[#FBBF24]" />
@@ -183,7 +189,7 @@ export function Footer({ settings, channels, publishedProductSlugs }: FooterProp
                     </a>
                   </li>
                 ))
-              ) : (
+              ) : !phoneChannel ? (
                 <>
                   <li>
                     <a href="https://wa.me/989389196010" target="_blank" rel="noopener noreferrer" className="hover:text-white transition-colors flex items-center gap-2">
@@ -204,7 +210,7 @@ export function Footer({ settings, channels, publishedProductSlugs }: FooterProp
                     </a>
                   </li>
                 </>
-              )}
+              ) : null}
             </ul>
           </div>
         </div>
@@ -258,7 +264,7 @@ export function Footer({ settings, channels, publishedProductSlugs }: FooterProp
 
           {/* Copyright and Admin Link */}
           <div className="text-center md:text-left text-xs text-white/85 space-y-1 font-bold">
-            <p>
+            <p className="text-white/85">
               © {currentYear} {settings.siteNameFa}. تمامی حقوق مادی و معنوی محفوظ است.
             </p>
             <div className="flex items-center justify-center md:justify-end gap-3 text-[11px] text-white/70">

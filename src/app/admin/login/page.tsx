@@ -88,7 +88,7 @@ export default function AdminLoginPage() {
               dir="ltr"
               value={email}
               onChange={(e) => setEmail(normalizeDigits(e.target.value))}
-              placeholder="admin@honey.ir"
+              placeholder="admin@babakhorram.com"
               disabled={isPending || isSuccess}
               className="w-full px-3.5 py-2.5 bg-[#FFFBEB]/40 border border-[#EFE9E0] text-[#2B2017] text-start focus:outline-none focus:border-[#D97706] transition-colors rounded-none disabled:opacity-50"
             />

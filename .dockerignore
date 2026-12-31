@@ -35,3 +35,14 @@ tests/
 *.zip
 tsconfig.tsbuildinfo
 
+# One-off / dev-only scripts (not needed in production container)
+scripts/auto-import-dessert-images.mjs
+scripts/import-breakfast-recipes.mjs
+scripts/import-client-chat.mjs
+scripts/import-data.mjs
+scripts/migrate-mock-to-pg.ts
+scripts/seed-official-client-data.mjs
+scripts/seed-dev-media.mjs
+scripts/db-test-setup.mjs
+scripts/process-image.py
+

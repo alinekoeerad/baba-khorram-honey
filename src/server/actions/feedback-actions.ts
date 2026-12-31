@@ -12,7 +12,7 @@ import { revalidatePath } from 'next/cache';
 import { db } from '@/server/db/client';
 import { requireAdmin } from '@/server/auth/require-admin';
 import { checkRateLimit, getClientIpFromHeaders } from '@/lib/rate-limit';
-import { validateAndNormalizeIranianMobile, normalizeDigits } from '@/lib/domain-utils';
+import { validateAndNormalizeIranianMobile, normalizeDigits, getCurrentPersianYear } from '@/lib/domain-utils';
 import { recordAuditLog } from '@/server/services/audit-log-service';
 import { getSafeActionErrorMessage } from '@/server/actions/admin-action-wrapper';
 import {
@@ -32,7 +32,7 @@ export async function submitFeedbackAction(input: FeedbackSubmissionInput) {
       // Silently accept without saving to mislead automated bots
       return {
         success: true,
-        trackingCode: 'FB-1405-' + crypto.randomBytes(3).toString('hex').toUpperCase(),
+        trackingCode: `FB-${getCurrentPersianYear()}-` + crypto.randomBytes(3).toString('hex').toUpperCase(),
       };
     }
 
@@ -71,7 +71,7 @@ export async function submitFeedbackAction(input: FeedbackSubmissionInput) {
     let created: { trackingCode: string } | null = null;
     for (let attempt = 0; attempt < 3; attempt++) {
       const randomSuffix = crypto.randomBytes(5).toString('hex').toUpperCase();
-      const trackingCode = `FB-1405-${randomSuffix}`;
+      const trackingCode = `FB-${getCurrentPersianYear()}-${randomSuffix}`;
       try {
         created = await db.feedback.create({
           data: {

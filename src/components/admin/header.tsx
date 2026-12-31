@@ -186,7 +186,7 @@ export function AdminHeader({ user }: AdminHeaderProps) {
           <div className="py-1 px-2.5 sm:py-1.5 sm:px-3.5 h-10 flex items-center gap-2 border border-[#D5C7B8] bg-[#FAF8F5] rounded-none text-xs shrink-0 max-w-[130px] sm:max-w-none">
             <UserIcon className="w-4 h-4 text-[#F59E0B] shrink-0" />
             <div className="flex flex-col text-right leading-tight min-w-0">
-              <span className="font-bold text-[#2B2017] truncate">{user.name || (user.email === 'admin@honey.ir' ? 'مدیر کل' : user.email)}</span>
+              <span className="font-bold text-[#2B2017] truncate">{user.name || user.email}</span>
               <span className="hidden sm:inline text-[10px] text-stone-500 font-mono truncate" dir="ltr">
                 {user.email}
               </span>

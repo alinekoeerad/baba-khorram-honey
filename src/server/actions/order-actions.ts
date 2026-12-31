@@ -32,6 +32,7 @@ import {
   OrderItemLine,
 } from '@/server/services/order-service';
 import { encryptOrderPayload } from '@/server/auth/order-encryption';
+import { getSiteUrl } from '@/lib/site-url';
 import type { ChannelType } from '@prisma/client';
 
 const ChannelTypeSchema = z.preprocess(
@@ -487,11 +488,8 @@ export async function buildOrderAction(
                 },
               });
 
-              const canonicalSiteUrl =
-                process.env.NEXT_PUBLIC_SITE_URL ||
-                process.env.SITE_URL ||
-                'http://localhost:3000';
-              txShareUrl = `${canonicalSiteUrl.replace(/\/+$/, '')}/o/${txShareCode}`;
+              const canonicalSiteUrl = getSiteUrl();
+              txShareUrl = `${canonicalSiteUrl}/o/${txShareCode}`;
             }
           } catch (linkErr) {
             txShareCode = undefined;

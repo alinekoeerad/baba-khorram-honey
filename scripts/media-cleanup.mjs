@@ -1,35 +1,20 @@
 #!/usr/bin/env node
 
 /**
- * Media Cleanup Script (Phase 3, Task 6)
+ * Media Cleanup Script (PostgreSQL via Prisma)
  * Usage:
  *   node scripts/media-cleanup.mjs [--dry-run]
- * Scans MediaAssets older than 7 days.
- * Preserves all assets referenced by Products, Recipes, SiteSettings, or HomepageSection JSON.
- * Deletes unreferenced orphan assets and their disk variants.
+ * Scans MediaAssets older than 7 days in PostgreSQL.
+ * Preserves all assets referenced by Products, Recipes, SiteSettings, HomepageSections, or MagazineArticles.
+ * Deletes unreferenced orphan assets and their disk variants safely.
  */
 
-import fs from 'fs';
-import path from 'path';
-
-const rootDir = process.cwd();
-const seedDir = path.join(rootDir, 'data/seed');
-const uploadDir = path.resolve(rootDir, process.env.UPLOAD_DIR || './uploads');
+import fs from 'node:fs';
+import path from 'node:path';
+import { createCliPrisma } from './lib/prisma-cli.mjs';
 
 const isDryRun = process.argv.includes('--dry-run');
 const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
-
-function loadJson(filename, defaultValue) {
-  const p = path.join(seedDir, filename);
-  if (fs.existsSync(p)) {
-    try {
-      return JSON.parse(fs.readFileSync(p, 'utf8'));
-    } catch {
-      return defaultValue;
-    }
-  }
-  return defaultValue;
-}
 
 function scanJsonForAsset(json, targetId, storageKey) {
   if (!json) return false;
@@ -44,7 +29,13 @@ function scanJsonForAsset(json, targetId, storageKey) {
   if (typeof json === 'object') {
     for (const [key, value] of Object.entries(json)) {
       if (
-        (key === 'id' || key === 'assetId' || key === 'mediaId' || key === 'imageId') &&
+        (key === 'id' ||
+          key === 'assetId' ||
+          key === 'mediaId' ||
+          key === 'imageId' ||
+          key === 'desktopImageId' ||
+          key === 'tabletImageId' ||
+          key === 'mobileImageId') &&
         value === targetId
       ) {
         return true;
@@ -57,115 +48,183 @@ function scanJsonForAsset(json, targetId, storageKey) {
   return false;
 }
 
+function safeUnlinkInsideUploadDir(uploadDir, key) {
+  if (!key || typeof key !== 'string') return;
+  const cleanKey = key.trim().replace(/^\/+/, '').replace(/^uploads\//, '');
+  if (!cleanKey) return;
+
+  const resolved = path.resolve(uploadDir, cleanKey);
+  if (!resolved.startsWith(uploadDir + path.sep)) {
+    console.warn(`[WARN] Blocked unsafe path outside uploadDir: ${key}`);
+    return;
+  }
+
+  if (fs.existsSync(resolved)) {
+    const stat = fs.statSync(resolved);
+    if (stat.isFile()) {
+      fs.unlinkSync(resolved);
+    }
+  }
+}
+
 async function main() {
   console.log('----------------------------------------------------');
-  console.log(`🧹 اجرای اسکریپت پاکسازی رسانه‌های بی‌استفاده (Media Cleanup) ${isDryRun ? '[حالت آزمایشی: DRY-RUN]' : '[حالت عملیاتی]'}`);
+  console.log(
+    `🧹 اجرای اسکریپت پاکسازی رسانه‌های بی‌استفاده (Media Cleanup) ${
+      isDryRun ? '[حالت آزمایشی: DRY-RUN]' : '[حالت عملیاتی]'
+    }`
+  );
   console.log('----------------------------------------------------');
 
-  const mediaAssets = loadJson('media-assets.json', []);
-  const products = loadJson('products.json', []);
-  const recipes = loadJson('recipes.json', []);
-  const siteSettings = loadJson('site-settings.json', [{}]);
-  const homepageSections = loadJson('homepage-sections.json', []);
+  const { prisma, close } = createCliPrisma();
+  const uploadDir = path.resolve(process.cwd(), process.env.UPLOAD_DIR || './uploads');
 
-  const settings = Array.isArray(siteSettings) ? siteSettings[0] : siteSettings;
+  try {
+    const [mediaAssets, products, recipes, settings, homepageSections, magazineArticles] =
+      await Promise.all([
+        prisma.mediaAsset.findMany(),
+        prisma.product.findMany({
+          select: {
+            mainImageId: true,
+            gallery: { select: { assetId: true } },
+          },
+        }),
+        prisma.recipe.findMany({
+          select: {
+            mainImageId: true,
+            gallery: { select: { assetId: true } },
+          },
+        }),
+        prisma.siteSettings.findFirst({
+          select: {
+            logoId: true,
+            footerLogoId: true,
+            ogImageId: true,
+            aboutContent: true,
+          },
+        }),
+        prisma.homepageSection.findMany({
+          select: { content: true },
+        }),
+        prisma.magazineArticle.findMany({
+          select: { coverImage: true, sections: true },
+        }),
+      ]);
 
-  const now = Date.now();
-  let scannedCount = 0;
-  let newGraceCount = 0;
-  let referencedCount = 0;
-  let deleteCandidates = [];
+    const now = Date.now();
+    let scannedCount = 0;
+    let newGraceCount = 0;
+    let referencedCount = 0;
+    const deleteCandidates = [];
 
-  for (const asset of mediaAssets) {
-    scannedCount++;
-    const assetAge = now - new Date(asset.createdAt).getTime();
+    for (const asset of mediaAssets) {
+      scannedCount++;
+      const assetAge = now - new Date(asset.createdAt).getTime();
 
-    // 1. Grace period check (skip if newer than 7 days)
-    if (assetAge < SEVEN_DAYS_MS) {
-      newGraceCount++;
-      continue;
-    }
+      if (assetAge < SEVEN_DAYS_MS) {
+        newGraceCount++;
+        continue;
+      }
 
-    // 2. Reference tracking
-    let isReferenced = false;
+      let isReferenced = false;
 
-    // Check products
-    for (const p of products) {
-      if (p.mainImageId === asset.id) isReferenced = true;
-      if (Array.isArray(p.gallery) && p.gallery.some((g) => g.assetId === asset.id || g.id === asset.id)) isReferenced = true;
-      if (isReferenced) break;
-    }
-
-    // Check recipes
-    if (!isReferenced) {
-      for (const r of recipes) {
-        if (r.mainImageId === asset.id) isReferenced = true;
-        if (Array.isArray(r.gallery) && r.gallery.some((g) => g.assetId === asset.id || g.id === asset.id)) isReferenced = true;
+      for (const p of products) {
+        if (p.mainImageId === asset.id) isReferenced = true;
+        if (Array.isArray(p.gallery) && p.gallery.some((g) => g.assetId === asset.id)) {
+          isReferenced = true;
+        }
         if (isReferenced) break;
       }
-    }
 
-    // Check site settings
-    if (!isReferenced && settings) {
-      if (settings.logoId === asset.id || settings.footerLogoId === asset.id || settings.ogImageId === asset.id) {
-        isReferenced = true;
-      }
-    }
-
-    // Check homepage sections
-    if (!isReferenced) {
-      for (const s of homepageSections) {
-        if (scanJsonForAsset(s.content, asset.id, asset.storageKey)) {
-          isReferenced = true;
-          break;
+      if (!isReferenced) {
+        for (const r of recipes) {
+          if (r.mainImageId === asset.id) isReferenced = true;
+          if (Array.isArray(r.gallery) && r.gallery.some((g) => g.assetId === asset.id)) {
+            isReferenced = true;
+          }
+          if (isReferenced) break;
         }
       }
-    }
 
-    if (isReferenced) {
-      referencedCount++;
-    } else {
-      deleteCandidates.push(asset);
-    }
-  }
+      if (!isReferenced && settings) {
+        if (
+          settings.logoId === asset.id ||
+          settings.footerLogoId === asset.id ||
+          settings.ogImageId === asset.id ||
+          scanJsonForAsset(settings.aboutContent, asset.id, asset.storageKey)
+        ) {
+          isReferenced = true;
+        }
+      }
 
-  console.log(`• تعداد کل فایل‌های بررسی‌شده: ${scannedCount}`);
-  console.log(`• فایل‌های تازه‌آپلودشده (کمتر از ۷ روز - امان): ${newGraceCount}`);
-  console.log(`• فایل‌های در حال استفاده در سایت (حفظ قطعی): ${referencedCount}`);
-  console.log(`• فایل‌های یتیم و بی‌استفاده (> ۷ روز): ${deleteCandidates.length}`);
-
-  if (deleteCandidates.length > 0) {
-    console.log('\nفهرست اقلام هدف پاکسازی:');
-    for (const item of deleteCandidates) {
-      console.log(`  - شناسه: ${item.id} | کلید: ${item.storageKey} | تاریخ: ${new Date(item.createdAt).toLocaleDateString('fa-IR')}`);
-
-      if (!isDryRun) {
-        // Delete variant files from uploads directory
-        if (item.variants && typeof item.variants === 'object') {
-          for (const variant of Object.values(item.variants)) {
-            if (variant?.key) {
-              const vPath = path.join(uploadDir, variant.key);
-              if (fs.existsSync(vPath)) fs.unlinkSync(vPath);
-            }
+      if (!isReferenced) {
+        for (const s of homepageSections) {
+          if (scanJsonForAsset(s.content, asset.id, asset.storageKey)) {
+            isReferenced = true;
+            break;
           }
         }
-        const masterPath = path.join(uploadDir, item.storageKey);
-        if (fs.existsSync(masterPath)) fs.unlinkSync(masterPath);
+      }
+
+      if (!isReferenced) {
+        for (const m of magazineArticles) {
+          if (
+            scanJsonForAsset(m.coverImage, asset.id, asset.storageKey) ||
+            scanJsonForAsset(m.sections, asset.id, asset.storageKey)
+          ) {
+            isReferenced = true;
+            break;
+          }
+        }
+      }
+
+      if (isReferenced) {
+        referencedCount++;
+      } else {
+        deleteCandidates.push(asset);
       }
     }
 
-    if (!isDryRun) {
-      const remainingAssets = mediaAssets.filter((a) => !deleteCandidates.some((d) => d.id === a.id));
-      fs.writeFileSync(path.join(seedDir, 'media-assets.json'), JSON.stringify(remainingAssets, null, 2), 'utf8');
-      console.log(`\n✓ ${deleteCandidates.length} فایل یتیم و دیسک‌های مربوطه با موفقیت حذف شدند.`);
-    } else {
-      console.log('\n[DRY-RUN] هیچ فایلی حذف نشد.');
-    }
-  } else {
-    console.log('\n✓ هیچ فایل یتیمی برای پاکسازی یافت نشد.');
-  }
+    console.log(`• تعداد کل فایل‌های بررسی‌شده: ${scannedCount}`);
+    console.log(`• فایل‌های تازه‌آپلودشده (کمتر از ۷ روز - امان): ${newGraceCount}`);
+    console.log(`• فایل‌های در حال استفاده در سایت (حفظ قطعی): ${referencedCount}`);
+    console.log(`• فایل‌های یتیم و بی‌استفاده (> ۷ روز): ${deleteCandidates.length}`);
 
-  console.log('----------------------------------------------------');
+    if (deleteCandidates.length > 0) {
+      console.log('\nفهرست اقلام هدف پاکسازی:');
+      for (const item of deleteCandidates) {
+        console.log(
+          `  - شناسه: ${item.id} | کلید: ${item.storageKey} | تاریخ: ${new Date(
+            item.createdAt
+          ).toLocaleDateString('fa-IR')}`
+        );
+
+        if (!isDryRun) {
+          if (item.variants && typeof item.variants === 'object') {
+            for (const variant of Object.values(item.variants)) {
+              if (variant && typeof variant === 'object' && variant.key) {
+                safeUnlinkInsideUploadDir(uploadDir, variant.key);
+              }
+            }
+          }
+          safeUnlinkInsideUploadDir(uploadDir, item.storageKey);
+          await prisma.mediaAsset.delete({ where: { id: item.id } });
+        }
+      }
+
+      if (!isDryRun) {
+        console.log(`\n✓ ${deleteCandidates.length} فایل یتیم از دیتابیس و دیسک حذف شدند.`);
+      } else {
+        console.log('\n[DRY-RUN] هیچ فایلی حذف نشد.');
+      }
+    } else {
+      console.log('\n✓ هیچ فایل یتیمی برای پاکسازی یافت نشد.');
+    }
+
+    console.log('----------------------------------------------------');
+  } finally {
+    await close();
+  }
 }
 
 main().catch((err) => {

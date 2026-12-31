@@ -206,7 +206,7 @@ export function AdminUsersManager({
             <tbody className={ADMIN_TABLE_BODY}>
               {users.map((u, index) => {
                 const isSelf = u.id === currentUserId;
-                const isSuperAdmin = u.email.toLowerCase() === 'admin@honey.ir' || index === 0;
+                const isSuperAdmin = index === 0;
 
                 return (
                   <tr key={u.id} className="hover:bg-amber-50/20 transition-colors">
@@ -340,7 +340,7 @@ export function AdminUsersManager({
                   dir="ltr"
                   value={createForm.email}
                   onChange={(e) => setCreateForm({ ...createForm, email: e.target.value })}
-                  placeholder="admin2@honey.ir"
+                  placeholder="admin2@babakhorram.com"
                   className="w-full bg-[#FDFBF8] border border-[#D5C7B8] rounded-none px-3 py-2 text-xs text-left font-mono focus:outline-none focus:border-[#F59E0B]"
                 />
               </div>

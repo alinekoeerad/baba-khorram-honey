@@ -12,7 +12,7 @@ import { PillButton } from '@/components/ui/pill-button';
 import { WoodBackground } from '@/components/ui/wood-background';
 import { submitFeedbackAction, trackFeedbackAction } from '@/server/actions/feedback-actions';
 import { copyTextToClipboard } from '@/lib/clipboard';
-import { normalizeDigits, toPersianDigits } from '@/lib/domain-utils';
+import { normalizeDigits, toPersianDigits, getCurrentPersianYear } from '@/lib/domain-utils';
 import {
   CheckCircle2,
   MessageSquareHeart,
@@ -440,7 +440,7 @@ export function FeedbackClient() {
                     type="text"
                     required
                     dir="ltr"
-                    placeholder="FB-1405-XXXXX"
+                    placeholder={`FB-${getCurrentPersianYear()}-XXXXX`}
                     value={trackCode}
                     onChange={(e) => setTrackCode(normalizeDigits(e.target.value))}
                     disabled={isPending}

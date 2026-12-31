@@ -1,26 +1,19 @@
 #!/usr/bin/env node
 
 /**
- * CLI Tool: Reset Admin Password (Phase 2, Task 2)
+ * CLI Tool: Reset Admin Password (PostgreSQL via Prisma)
  * Usage:
  *   node scripts/admin-reset-password.mjs --email "admin@example.com" --password "NewSecret123"
  * Or interactive mode:
  *   pnpm admin:reset-password
  */
 
-import fs from 'fs';
-import path from 'path';
-import crypto from 'crypto';
-import readline from 'readline';
+import path from 'node:path';
+import readline from 'node:readline';
+import { fileURLToPath } from 'node:url';
+import { createCliPrisma, hashPasswordForCli } from './lib/prisma-cli.mjs';
 
-const rootDir = process.cwd();
-const seedDir = path.join(rootDir, 'data/seed');
-
-function hashPassword(password) {
-  const salt = crypto.randomBytes(16).toString('hex');
-  const derivedKey = crypto.scryptSync(password, salt, 32, { N: 16384, r: 8, p: 1 });
-  return `$scrypt$${salt}$${derivedKey.toString('hex')}`;
-}
+export { hashPasswordForCli };
 
 function parseArgs() {
   const args = process.argv.slice(2);
@@ -67,82 +60,78 @@ async function main() {
     process.exit(1);
   }
 
-  if (!password || password.length < 8) {
-    console.error('❌ خطا: رمز عبور جدید باید حداقل ۸ نویسه باشد.');
+  if (!password || password.length < 8 || password.length > 128) {
+    console.error('❌ خطا: رمز عبور جدید باید بین ۸ تا ۱۲۸ نویسه باشد.');
     process.exit(1);
   }
 
-  const usersPath = path.join(seedDir, 'users.json');
-  const accountsPath = path.join(seedDir, 'accounts.json');
-  const sessionsPath = path.join(seedDir, 'sessions.json');
-  const auditLogsPath = path.join(seedDir, 'audit-logs.json');
+  const { prisma, close } = createCliPrisma();
 
-  if (!fs.existsSync(usersPath)) {
-    console.error('❌ خطا: فایلی برای اطلاعات کاربران یافت نشد.');
-    process.exit(1);
-  }
+  try {
+    const user = await prisma.user.findUnique({ where: { email } });
+    if (!user) {
+      console.error(`❌ خطا: کاربری با ایمیل ${email} یافت نشد.`);
+      process.exit(1);
+    }
 
-  let users = JSON.parse(fs.readFileSync(usersPath, 'utf8'));
-  let accounts = fs.existsSync(accountsPath) ? JSON.parse(fs.readFileSync(accountsPath, 'utf8')) : [];
-  let sessions = fs.existsSync(sessionsPath) ? JSON.parse(fs.readFileSync(sessionsPath, 'utf8')) : [];
-  let auditLogs = fs.existsSync(auditLogsPath) ? JSON.parse(fs.readFileSync(auditLogsPath, 'utf8')) : [];
+    const hashedPassword = await hashPasswordForCli(password);
 
-  const user = users.find((u) => u.email.toLowerCase() === email);
-  if (!user) {
-    console.error(`❌ خطا: کاربری با ایمیل ${email} یافت نشد.`);
-    process.exit(1);
-  }
+    const invalidatedCount = await prisma.$transaction(async (tx) => {
+      const existingAccount = await tx.account.findFirst({
+        where: { userId: user.id, providerId: 'credential' },
+      });
 
-  const hashedPassword = hashPassword(password);
-  const now = new Date();
+      if (existingAccount) {
+        await tx.account.update({
+          where: { id: existingAccount.id },
+          data: { password: hashedPassword },
+        });
+      } else {
+        await tx.account.create({
+          data: {
+            userId: user.id,
+            accountId: user.id,
+            providerId: 'credential',
+            password: hashedPassword,
+          },
+        });
+      }
 
-  const accountIdx = accounts.findIndex((a) => a.userId === user.id && a.providerId === 'credential');
-  if (accountIdx !== -1) {
-    accounts[accountIdx].password = hashedPassword;
-    accounts[accountIdx].updatedAt = now.toISOString();
-  } else {
-    accounts.push({
-      id: `acc_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`,
-      userId: user.id,
-      accountId: user.id,
-      providerId: 'credential',
-      password: hashedPassword,
-      createdAt: now.toISOString(),
-      updatedAt: now.toISOString(),
+      const deletedSessions = await tx.session.deleteMany({
+        where: { userId: user.id },
+      });
+
+      await tx.auditLog.create({
+        data: {
+          userId: user.id,
+          action: 'PASSWORD_RESET',
+          entityType: 'User',
+          entityId: user.id,
+          summary: `Password reset via CLI for user «${user.name || user.email}» (${deletedSessions.count} sessions invalidated)`,
+          ip: '127.0.0.1',
+          userAgent: 'CLI/admin-reset-password',
+        },
+      });
+
+      return deletedSessions.count;
     });
+
+    console.log('\n----------------------------------------------------');
+    console.log('✓ رمز عبور کاربر مدیر با موفقیت تغییر کرد.');
+    console.log(`  کاربر: ${user.name || user.email} (${user.email})`);
+    console.log(`  تعداد نشست‌های فعال باطل‌شده: ${invalidatedCount}`);
+    console.log('----------------------------------------------------');
+  } finally {
+    await close();
   }
-
-  // Invalidate existing sessions for this user so they must sign in again
-  const initialSessionsCount = sessions.length;
-  sessions = sessions.filter((s) => s.userId !== user.id);
-  const invalidatedCount = initialSessionsCount - sessions.length;
-
-  const newAudit = {
-    id: `aud_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`,
-    userId: user.id,
-    action: 'PASSWORD_RESET',
-    entityType: 'User',
-    entityId: user.id,
-    summary: `Password reset via CLI for user «${user.name || user.email}» (${invalidatedCount} sessions invalidated)`,
-    ip: '127.0.0.1',
-    userAgent: 'CLI/admin-reset-password',
-    createdAt: now.toISOString(),
-  };
-
-  auditLogs.unshift(newAudit);
-
-  fs.writeFileSync(accountsPath, JSON.stringify(accounts, null, 2), 'utf8');
-  fs.writeFileSync(sessionsPath, JSON.stringify(sessions, null, 2), 'utf8');
-  fs.writeFileSync(auditLogsPath, JSON.stringify(auditLogs, null, 2), 'utf8');
-
-  console.log('\n----------------------------------------------------');
-  console.log('✓ رمز عبور کاربر مدیر با موفقیت تغییر کرد.');
-  console.log(`  کاربر: ${user.name || user.email} (${user.email})`);
-  console.log(`  تعداد نشست‌های فعال باطل‌شده: ${invalidatedCount}`);
-  console.log('----------------------------------------------------');
 }
 
-main().catch((err) => {
-  console.error('Fatal error:', err);
-  process.exit(1);
-});
+const isDirectRun =
+  process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+
+if (isDirectRun) {
+  main().catch((err) => {
+    console.error('Fatal error:', err);
+    process.exit(1);
+  });
+}

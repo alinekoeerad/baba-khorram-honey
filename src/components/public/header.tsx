@@ -25,6 +25,7 @@ import { HeaderCartIcon } from './header-cart-icon';
 import { PublicChannelItem, PublicMediaAssetInfo } from '@/server/queries/settings';
 import { ChannelIcon } from './channel-icon';
 import { HeaderNavDropdowns } from './header-nav-dropdowns';
+import { formatPhoneDisplayFa } from '@/lib/domain-utils';
 
 interface HeaderProps {
   siteNameFa: string;
@@ -59,6 +60,9 @@ export function Header({
         ? `/uploads/${logo.storageKey}`
         : (logo?.url || '/images/header-logo.webp');
 
+  const phoneChannel = channels?.find((ch) => ch.type === 'PHONE');
+  const phoneDisplay = phoneChannel ? formatPhoneDisplayFa(phoneChannel.value) : '';
+
   // Close contact menu on outside click or Escape
   useEffect(() => {
     function handleClickOutside(e: MouseEvent) {
@@ -84,20 +88,22 @@ export function Header({
 
   const contactListContent = (
     <div className="pt-1 pb-3 px-3 space-y-1 animate-in fade-in duration-150 border-t border-white/10">
-      {/* Phone call link */}
-      <a
-        href="tel:09389196010"
-        onClick={() => setIsContactOpen(false)}
-        className="flex items-center justify-between px-3 py-2 text-xs font-black text-white hover:bg-black/25 hover:text-[#FBBF24] transition-colors rounded-none"
-      >
-        <div className="flex items-center gap-2">
-          <ChannelIcon type="PHONE" className="w-3.5 h-3.5 text-[#FBBF24]" />
-          <span>تماس تلفنی</span>
-        </div>
-        <span className="font-mono text-[11px] text-[#FBBF24]" dir="ltr">
-          ۰۹۳۸ ۹۱۹ ۶۰۱۰
-        </span>
-      </a>
+      {/* Phone call link (driven by active PHONE channel in CMS) */}
+      {phoneChannel && (
+        <a
+          href={phoneChannel.url}
+          onClick={() => setIsContactOpen(false)}
+          className="flex items-center justify-between px-3 py-2 text-xs font-black text-white hover:bg-black/25 hover:text-[#FBBF24] transition-colors rounded-none"
+        >
+          <div className="flex items-center gap-2">
+            <ChannelIcon type="PHONE" className="w-3.5 h-3.5 text-[#FBBF24]" />
+            <span>{phoneChannel.label || 'تماس تلفنی'}</span>
+          </div>
+          <span className="font-mono text-[11px] text-[#FBBF24]" dir="ltr">
+            {phoneDisplay}
+          </span>
+        </a>
+      )}
 
       {/* Messengers & Channels (PHONE is already shown above) */}
       {channels && channels.length > 0 ? (
@@ -246,14 +252,16 @@ export function Header({
         </div>
 
         {/* Quick Phone Call Link */}
-        <a
-          href="tel:09389196010"
-          className="min-h-11 flex items-center gap-1.5 text-[11px] font-black text-white/90 hover:text-[#FBBF24] transition-colors"
-          dir="ltr"
-        >
-          <span className="font-mono">۰۹۳۸ ۹۱۹ ۶۰۱۰</span>
-          <PhoneCall className="w-3 h-3 text-[#FBBF24]" />
-        </a>
+        {phoneChannel && (
+          <a
+            href={phoneChannel.url}
+            className="min-h-11 flex items-center gap-1.5 text-[11px] font-black text-white/90 hover:text-[#FBBF24] transition-colors"
+            dir="ltr"
+          >
+            <span className="font-mono">{phoneDisplay}</span>
+            <PhoneCall className="w-3 h-3 text-[#FBBF24]" />
+          </a>
+        )}
       </div>
 
       {/* 3. Main Header Container */}

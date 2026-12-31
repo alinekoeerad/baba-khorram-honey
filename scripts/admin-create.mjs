@@ -1,26 +1,19 @@
 #!/usr/bin/env node
 
 /**
- * CLI Tool: Create Admin User (Phase 2, Task 2)
+ * CLI Tool: Create Admin User (PostgreSQL via Prisma)
  * Usage:
  *   node scripts/admin-create.mjs --name "نام مدیر" --email "admin@example.com" --password "Secret123"
  * Or interactive mode:
  *   pnpm admin:create
  */
 
-import fs from 'fs';
-import path from 'path';
-import crypto from 'crypto';
-import readline from 'readline';
+import path from 'node:path';
+import readline from 'node:readline';
+import { fileURLToPath } from 'node:url';
+import { createCliPrisma, hashPasswordForCli } from './lib/prisma-cli.mjs';
 
-const rootDir = process.cwd();
-const seedDir = path.join(rootDir, 'data/seed');
-
-function hashPassword(password) {
-  const salt = crypto.randomBytes(16).toString('hex');
-  const derivedKey = crypto.scryptSync(password, salt, 32, { N: 16384, r: 8, p: 1 });
-  return `$scrypt$${salt}$${derivedKey.toString('hex')}`;
-}
+export { hashPasswordForCli };
 
 function parseArgs() {
   const args = process.argv.slice(2);
@@ -72,87 +65,73 @@ async function main() {
     process.exit(1);
   }
 
-  if (!password || password.length < 8) {
-    console.error('❌ خطا: رمز عبور باید حداقل ۸ نویسه باشد.');
+  if (!password || password.length < 8 || password.length > 128) {
+    console.error('❌ خطا: رمز عبور باید بین ۸ تا ۱۲۸ نویسه باشد.');
     process.exit(1);
   }
 
-  // Load existing users
-  if (!fs.existsSync(seedDir)) {
-    fs.mkdirSync(seedDir, { recursive: true });
+  const { prisma, close } = createCliPrisma();
+
+  try {
+    const existing = await prisma.user.findUnique({ where: { email } });
+    if (existing) {
+      console.error(`❌ خطا: کاربری با ایمیل ${email} قبلاً ثبت شده است.`);
+      process.exit(1);
+    }
+
+    const hashedPassword = await hashPasswordForCli(password);
+
+    await prisma.$transaction(async (tx) => {
+      const createdUser = await tx.user.create({
+        data: {
+          name,
+          email,
+          emailVerified: true,
+          role: 'ADMIN',
+          isActive: true,
+        },
+      });
+
+      await tx.account.create({
+        data: {
+          userId: createdUser.id,
+          accountId: createdUser.id,
+          providerId: 'credential',
+          password: hashedPassword,
+        },
+      });
+
+      await tx.auditLog.create({
+        data: {
+          userId: createdUser.id,
+          action: 'USER_CREATE',
+          entityType: 'User',
+          entityId: createdUser.id,
+          summary: `Admin user «${name}» (${email}) created via CLI`,
+          ip: '127.0.0.1',
+          userAgent: 'CLI/admin-create',
+        },
+      });
+    });
+
+    console.log('\n----------------------------------------------------');
+    console.log('✓ کاربر مدیر با موفقیت در پایگاه داده ایجاد شد.');
+    console.log(`  نام:   ${name}`);
+    console.log(`  ایمیل: ${email}`);
+    console.log('  نقش:   ADMIN');
+    console.log('  وضعیت: فعال (Active)');
+    console.log('----------------------------------------------------');
+  } finally {
+    await close();
   }
-
-  const usersPath = path.join(seedDir, 'users.json');
-  const accountsPath = path.join(seedDir, 'accounts.json');
-  const auditLogsPath = path.join(seedDir, 'audit-logs.json');
-
-  let users = fs.existsSync(usersPath) ? JSON.parse(fs.readFileSync(usersPath, 'utf8')) : [];
-  let accounts = fs.existsSync(accountsPath) ? JSON.parse(fs.readFileSync(accountsPath, 'utf8')) : [];
-  let auditLogs = fs.existsSync(auditLogsPath) ? JSON.parse(fs.readFileSync(auditLogsPath, 'utf8')) : [];
-
-  const existing = users.find((u) => u.email.toLowerCase() === email);
-  if (existing) {
-    console.error(`❌ خطا: کاربری با ایمیل ${email} قبلاً ثبت شده است.`);
-    process.exit(1);
-  }
-
-  const now = new Date();
-  const userId = `usr_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
-  const hashedPassword = hashPassword(password);
-
-  const newUser = {
-    id: userId,
-    name,
-    email,
-    emailVerified: true,
-    image: null,
-    role: 'ADMIN',
-    isActive: true,
-    lastLoginAt: null,
-    createdAt: now.toISOString(),
-    updatedAt: now.toISOString(),
-  };
-
-  const newAccount = {
-    id: `acc_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`,
-    userId,
-    accountId: userId,
-    providerId: 'credential',
-    password: hashedPassword,
-    createdAt: now.toISOString(),
-    updatedAt: now.toISOString(),
-  };
-
-  const newAudit = {
-    id: `aud_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`,
-    userId,
-    action: 'USER_CREATE',
-    entityType: 'User',
-    entityId: userId,
-    summary: `Admin user «${name}» (${email}) created via CLI`,
-    ip: '127.0.0.1',
-    userAgent: 'CLI/admin-create',
-    createdAt: now.toISOString(),
-  };
-
-  users.push(newUser);
-  accounts.push(newAccount);
-  auditLogs.unshift(newAudit);
-
-  fs.writeFileSync(usersPath, JSON.stringify(users, null, 2), 'utf8');
-  fs.writeFileSync(accountsPath, JSON.stringify(accounts, null, 2), 'utf8');
-  fs.writeFileSync(auditLogsPath, JSON.stringify(auditLogs, null, 2), 'utf8');
-
-  console.log('\n----------------------------------------------------');
-  console.log('✓ کاربر مدیر با موفقیت ایجاد شد.');
-  console.log(`  نام:   ${name}`);
-  console.log(`  ایمیل: ${email}`);
-  console.log(`  نقش:   ADMIN`);
-  console.log(`  وضعیت: فعال (Active)`);
-  console.log('----------------------------------------------------');
 }
 
-main().catch((err) => {
-  console.error('Fatal error:', err);
-  process.exit(1);
-});
+const isDirectRun =
+  process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+
+if (isDirectRun) {
+  main().catch((err) => {
+    console.error('Fatal error:', err);
+    process.exit(1);
+  });
+}

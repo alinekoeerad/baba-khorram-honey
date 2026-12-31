@@ -337,6 +337,38 @@ export function formatPriceFa(amount: number | string | null | undefined): strin
   return toPersianDigits(formatted);
 }
 
+/**
+ * Returns the current Solar Hijri (Persian) year using Intl.DateTimeFormat,
+ * falling back to 1405 if the runtime ICU data is unavailable.
+ */
+export function getCurrentPersianYear(date: Date = new Date()): number {
+  try {
+    const formatted = new Intl.DateTimeFormat('en-US-u-ca-persian', {
+      year: 'numeric',
+    }).format(date);
+    const numeric = Number(normalizeDigits(formatted).replace(/\D/g, ''));
+    if (Number.isInteger(numeric) && numeric >= 1400 && numeric <= 1600) {
+      return numeric;
+    }
+  } catch {
+    // Fallback below
+  }
+  return 1405;
+}
+
+/**
+ * Formats a phone number with Persian digits and readable spacing for 11-digit mobile numbers.
+ */
+export function formatPhoneDisplayFa(phone: string | null | undefined): string {
+  if (!phone) return '';
+  const clean = normalizeDigits(phone).replace(/\s+/g, '');
+  const formatted =
+    clean.length === 11 && clean.startsWith('09')
+      ? `${clean.slice(0, 4)} ${clean.slice(4, 7)} ${clean.slice(7)}`
+      : clean;
+  return toPersianDigits(formatted);
+}
+
 export {
   copyTextSync,
   copyTextToClipboard,
