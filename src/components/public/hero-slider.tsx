@@ -270,6 +270,8 @@ export function HeroSlider({
                 <img
                   {...desktopProps}
                   alt={img.alt}
+                  loading={idx === 0 ? 'eager' : 'lazy'}
+                  decoding="async"
                   fetchPriority={idx === 0 ? 'high' : undefined}
                   className={`hero-bg-image object-cover ${focalClass}`}
                   style={{ ...desktopProps.style, objectPosition: focalStyle }}

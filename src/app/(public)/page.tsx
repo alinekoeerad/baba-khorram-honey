@@ -9,6 +9,7 @@
 
 import React from 'react';
 import type { Metadata } from 'next';
+import Image from 'next/image';
 import Link from 'next/link';
 import { PillButton } from '@/components/ui/pill-button';
 import { serializeJsonLd } from '@/lib/utils';
@@ -270,11 +271,11 @@ export default async function HomePage() {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 sm:gap-10 lg:gap-14 items-center">
             <div className="lg:col-span-5 flex justify-center">
               <div className="w-full max-w-md lg:max-w-none overflow-hidden rounded-none shadow-md">
-                <img
+                <Image
                   src="/images/hero/feature-honey.jpg"
                   alt="عسل اصیل و طبیعی باباخُرم"
                   className="w-full h-auto object-cover"
-                  loading="lazy"
+                  sizes="(max-width: 1024px) 100vw, 42vw"
                   width={600}
                   height={380}
                 />
@@ -319,11 +320,11 @@ export default async function HomePage() {
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 sm:gap-12 lg:gap-16 items-center">
               <div className="lg:col-span-5 flex justify-center">
                 <div className="w-56 h-56 sm:w-80 sm:h-80 lg:w-92 lg:h-92 rounded-full overflow-hidden border-4 sm:border-8 border-white shadow-2xl">
-                  <img
+                  <Image
                     src="/images/products/astragalus.webp"
                     alt="فرآیند رس بستن یا کریستالیزه شدن عسل"
                     className="w-full h-full object-cover object-center rounded-full"
-                    loading="lazy"
+                    sizes="(max-width: 640px) 224px, (max-width: 1024px) 320px, 368px"
                     width={350}
                     height={350}
                   />

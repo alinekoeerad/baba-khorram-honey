@@ -8,8 +8,25 @@ import { db } from '@/server/db/client';
 import { getPublicSiteSettings, getPublicContactChannels } from '@/server/queries/settings';
 import { getPublicCategories } from '@/server/queries/categories';
 import { ShellLayout } from '@/components/public/shell-layout';
+import { createTaggedCache } from '@/server/cache/tagged-cache';
 
 export const dynamic = 'force-dynamic';
+
+const getCachedPublishedProductSlugs = createTaggedCache(
+  async () => {
+    try {
+      return await db.product.findMany({
+        where: { status: 'PUBLISHED' },
+        select: { slug: true },
+        take: 500,
+      });
+    } catch {
+      return null;
+    }
+  },
+  ['public-published-product-slugs'],
+  { tags: ['products'], revalidate: 300 }
+);
 
 export default async function PublicLayout({
   children,
@@ -27,13 +44,7 @@ export default async function PublicLayout({
     getPublicContactChannels(),
     getPublicCategories('PRODUCT'),
     getPublicCategories('RECIPE'),
-    db.product
-      .findMany({
-        where: { status: 'PUBLISHED' },
-        select: { slug: true },
-        take: 500,
-      })
-      .catch(() => null),
+    getCachedPublishedProductSlugs(),
   ]);
 
   const publishedProductSlugs: string[] | undefined = Array.isArray(activeProducts)

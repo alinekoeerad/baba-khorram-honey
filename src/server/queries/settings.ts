@@ -7,6 +7,7 @@ import { cache } from 'react';
 import { SettingsService, SiteSettingsData, ContactChannelData } from '../services/settings-service';
 import { buildChannelUrl } from '@/lib/contact-channels';
 import { DEFAULT_CARD_PALETTE, type CardPaletteItem } from '@/lib/card-palette';
+import { createTaggedCache } from '@/server/cache/tagged-cache';
 
 export interface PublicChannelItem extends ContactChannelData {
   url: string;
@@ -109,9 +110,47 @@ export function toPublicSiteSettings(settings: SiteSettingsData): PublicSiteSett
   };
 }
 
+const getCachedPublicSiteSettings = createTaggedCache(
+  async (): Promise<PublicSiteSettings> => {
+    const full = await SettingsService.getSettings();
+    return toPublicSiteSettings(full);
+  },
+  ['public-site-settings'],
+  { tags: ['settings'], revalidate: 300 }
+);
+
+const getCachedPublicContactChannels = createTaggedCache(
+  async (): Promise<{
+    contactBarChannels: PublicChannelItem[];
+    footerChannels: PublicChannelItem[];
+    orderChannels: PublicChannelItem[];
+  }> => {
+    const activeChannels = await SettingsService.getChannels({ onlyActive: true });
+
+    const contactBarChannels = activeChannels
+      .filter((ch) => ch.showInContactBar)
+      .map((ch) => ({ ...ch, url: buildChannelUrl(ch.type, ch.value) }));
+
+    const footerChannels = activeChannels
+      .filter((ch) => ch.showInFooter)
+      .map((ch) => ({ ...ch, url: buildChannelUrl(ch.type, ch.value) }));
+
+    const orderChannels = activeChannels
+      .filter((ch) => ch.acceptsOrders)
+      .map((ch) => ({ ...ch, url: buildChannelUrl(ch.type, ch.value) }));
+
+    return {
+      contactBarChannels,
+      footerChannels,
+      orderChannels,
+    };
+  },
+  ['public-contact-channels'],
+  { tags: ['settings'], revalidate: 300 }
+);
+
 export const getPublicSiteSettings = cache(async (): Promise<PublicSiteSettings> => {
-  const full = await SettingsService.getSettings();
-  return toPublicSiteSettings(full);
+  return getCachedPublicSiteSettings();
 });
 
 export const getPublicContactChannels = cache(async (): Promise<{
@@ -119,23 +158,5 @@ export const getPublicContactChannels = cache(async (): Promise<{
   footerChannels: PublicChannelItem[];
   orderChannels: PublicChannelItem[];
 }> => {
-  const activeChannels = await SettingsService.getChannels({ onlyActive: true });
-
-  const contactBarChannels = activeChannels
-    .filter((ch) => ch.showInContactBar)
-    .map((ch) => ({ ...ch, url: buildChannelUrl(ch.type, ch.value) }));
-
-  const footerChannels = activeChannels
-    .filter((ch) => ch.showInFooter)
-    .map((ch) => ({ ...ch, url: buildChannelUrl(ch.type, ch.value) }));
-
-  const orderChannels = activeChannels
-    .filter((ch) => ch.acceptsOrders)
-    .map((ch) => ({ ...ch, url: buildChannelUrl(ch.type, ch.value) }));
-
-  return {
-    contactBarChannels,
-    footerChannels,
-    orderChannels,
-  };
+  return getCachedPublicContactChannels();
 });
