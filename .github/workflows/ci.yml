@@ -1,0 +1,60 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+
+jobs:
+  verify:
+    name: Validate, Lint, Typecheck, Test & Offline Build
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10.6.2
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Validate Prisma schema
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/honey_ci?schema=public
+        run: pnpm db:validate
+
+      - name: Generate Prisma Client
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/honey_ci?schema=public
+        run: pnpm prisma generate
+
+      - name: TypeScript typecheck
+        run: pnpm typecheck
+
+      - name: ESLint
+        run: pnpm exec eslint . --quiet
+
+      - name: Unit tests
+        run: pnpm test
+
+      - name: Production Next.js build (offline DB)
+        env:
+          NODE_ENV: production
+          NEXT_TELEMETRY_DISABLED: '1'
+          SITE_URL: https://babakhorram.com
+          NEXT_PUBLIC_SITE_URL: https://babakhorram.com
+          DATABASE_URL: postgresql://invalid:invalid@127.0.0.1:59999/nonexistent?schema=public
+          ORDER_LINK_SECRET: ci-build-phase-temporary-secret-32-chars-long!
+          BETTER_AUTH_SECRET: ci-build-phase-temporary-secret-32-chars-long!
+        run: pnpm build

@@ -42,6 +42,7 @@ services:
       DATABASE_URL: "postgresql://${POSTGRES_USER:-honey_admin}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}@postgres:5432/${POSTGRES_DB:-honey_prod}?schema=public"
       UPLOAD_DIR: "/app/uploads"
       RUN_SEED_ON_BOOT: ${RUN_SEED_ON_BOOT:-false}
+      TRUSTED_PROXY_PROVIDER: ${TRUSTED_PROXY_PROVIDER:-nginx}
       ORDER_LINK_SECRET: ${ORDER_LINK_SECRET:?ORDER_LINK_SECRET is required}
       BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?BETTER_AUTH_SECRET is required}
       BALE_BOT_TOKEN: ${BALE_BOT_TOKEN:-}

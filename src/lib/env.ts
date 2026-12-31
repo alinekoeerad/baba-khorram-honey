@@ -47,6 +47,11 @@ export const envSchema = z.object({
       .min(32, 'BETTER_AUTH_SECRET must be at least 32 characters')
       .default('development-better-auth-secret-key-32-chars-long!'),
 
+    // Trusted reverse-proxy / CDN provider for extracting client IP safely
+    TRUSTED_PROXY_PROVIDER: z
+      .enum(['nginx', 'cloudflare', 'arvan'])
+      .default('nginx'),
+
     // Optional instant order notifications to admin messengers (Eitaa, Bale, Telegram)
     EITAA_BOT_TOKEN: z.string().optional(),
     EITAA_CHAT_ID: z.string().optional(),

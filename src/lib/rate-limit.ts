@@ -37,11 +37,35 @@ if (typeof setInterval !== 'undefined') {
 }
 
 /**
- * Extracts client IP preferring trusted reverse-proxy headers before X-Forwarded-For.
+ * Extracts client IP strictly from the configured trusted reverse-proxy / CDN provider
+ * so attackers cannot spoof headers like CF-Connecting-IP when not behind Cloudflare.
+ * Supported providers: 'nginx' (default), 'cloudflare', 'arvan'.
  */
-export function getClientIpFromHeaders(headerList: { get(name: string): string | null }): string {
-  const cfIp = headerList.get('cf-connecting-ip')?.trim();
-  if (cfIp) return cfIp;
+export function getClientIpFromHeaders(
+  headerList: { get(name: string): string | null },
+  providerOverride?: string
+): string {
+  const provider = (providerOverride || process.env.TRUSTED_PROXY_PROVIDER || 'nginx')
+    .trim()
+    .toLowerCase();
+
+  if (provider === 'cloudflare') {
+    const cfIp = headerList.get('cf-connecting-ip')?.trim();
+    if (cfIp) return cfIp;
+    const realIp = headerList.get('x-real-ip')?.trim();
+    if (realIp) return realIp;
+    return '127.0.0.1';
+  }
+
+  if (provider === 'arvan') {
+    const arIp = headerList.get('ar-real-ip')?.trim();
+    if (arIp) return arIp;
+    const realIp = headerList.get('x-real-ip')?.trim();
+    if (realIp) return realIp;
+    return '127.0.0.1';
+  }
+
+  // Default ('nginx'): ignore spoofable CDN headers (cf-connecting-ip, ar-real-ip)
   const realIp = headerList.get('x-real-ip')?.trim();
   if (realIp) return realIp;
   const forwarded = headerList.get('x-forwarded-for')?.split(',')[0]?.trim();
