@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import localFont from 'next/font/local';
+import Script from 'next/script';
 import './globals.css';
 import { uiStringsFa } from '@/content/ui-strings.fa';
 import { DEFAULT_OG_IMAGE_PATH, getSiteUrl } from '@/lib/site-url';
@@ -72,10 +73,26 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const analyticsScriptUrl = process.env.NEXT_PUBLIC_ANALYTICS_SCRIPT_URL?.trim();
+  const analyticsWebsiteId = process.env.NEXT_PUBLIC_ANALYTICS_WEBSITE_ID?.trim();
+  const enableAnalytics = Boolean(
+    analyticsScriptUrl &&
+      analyticsWebsiteId &&
+      analyticsScriptUrl.startsWith('https://')
+  );
+
   return (
     <html lang="fa" dir="rtl" className={vazirmatn.variable} data-scroll-behavior="smooth">
       <body className="min-h-screen bg-warm text-[#2B2017] font-sans font-medium antialiased selection:bg-honey/30">
         {children}
+        {enableAnalytics && (
+          <Script
+            src={analyticsScriptUrl}
+            data-website-id={analyticsWebsiteId}
+            data-domain={analyticsWebsiteId}
+            strategy="afterInteractive"
+          />
+        )}
       </body>
     </html>
   );

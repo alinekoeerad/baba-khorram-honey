@@ -52,6 +52,11 @@ export const envSchema = z.object({
       .enum(['nginx', 'cloudflare', 'arvan'])
       .default('nginx'),
 
+    // Optional server error webhook & lightweight analytics (Umami / Plausible)
+    ERROR_WEBHOOK_URL: z.string().optional(),
+    NEXT_PUBLIC_ANALYTICS_SCRIPT_URL: z.string().optional(),
+    NEXT_PUBLIC_ANALYTICS_WEBSITE_ID: z.string().optional(),
+
     // Optional instant order notifications to admin messengers (Eitaa, Bale, Telegram)
     EITAA_BOT_TOKEN: z.string().optional(),
     EITAA_CHAT_ID: z.string().optional(),

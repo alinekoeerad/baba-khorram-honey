@@ -64,13 +64,26 @@ const nextConfig: NextConfig = {
     formats: ['image/avif', 'image/webp'],
   },
   async headers() {
+    let analyticsOrigin = '';
+    const analyticsUrl = process.env.NEXT_PUBLIC_ANALYTICS_SCRIPT_URL?.trim();
+    if (analyticsUrl) {
+      try {
+        const parsed = new URL(analyticsUrl);
+        if (parsed.protocol === 'https:') {
+          analyticsOrigin = ` ${parsed.origin}`;
+        }
+      } catch {
+        // Ignore invalid analytics URL
+      }
+    }
+
     const csp = [
       "default-src 'self'",
-      `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ''}`,
+      `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ''}${analyticsOrigin}`,
       "style-src 'self' 'unsafe-inline'",
       "img-src 'self' data: blob: https://*.tile.openstreetmap.org https://*.openstreetmap.org https://*.google.com https://*.gstatic.com https://*.googleapis.com https://*.basemaps.cartocdn.com",
       "font-src 'self' data:",
-      "connect-src 'self' https://*.tile.openstreetmap.org https://*.openstreetmap.org https://maps.google.com https://*.googleapis.com",
+      `connect-src 'self' https://*.tile.openstreetmap.org https://*.openstreetmap.org https://maps.google.com https://*.googleapis.com${analyticsOrigin}`,
       "frame-src 'self' https://www.openstreetmap.org https://maps.google.com https://*.google.com https://*.google.ir https://*.googleapis.com",
       "child-src 'self' https://www.openstreetmap.org https://maps.google.com https://*.google.com",
       "frame-ancestors 'none'",
