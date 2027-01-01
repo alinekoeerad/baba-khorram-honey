@@ -612,28 +612,59 @@ export async function runDatabaseSeed() {
     const existingRecipes = await prisma.recipe.findMany({ select: { id: true, slug: true } });
     const validRecipeIds = new Set(existingRecipes.map((r) => r.id));
 
-    // Ingredients
-    const ingredientsData = [];
+    // Ingredients (upsert by id or (recipeId, sortOrder) so fixes apply to existing DB rows)
+    const existingIngredients = await prisma.recipeIngredient.findMany({
+      select: { id: true, recipeId: true, sortOrder: true },
+    });
+    const ingById = new Map(existingIngredients.map((i) => [i.id, i]));
+    const ingByRecipeSort = new Map(
+      existingIngredients.map((i) => [`${i.recipeId}::${i.sortOrder}`, i])
+    );
+
+    const ingredientsToCreate = [];
+    let updatedIngredientsCount = 0;
+
     for (const r of recipesRaw) {
       if (Array.isArray(r.ingredients) && validRecipeIds.has(r.id)) {
-        r.ingredients.forEach((ing, idx) => {
-          ingredientsData.push({
-            id: ing.id || `ring_${r.id}_${idx}`,
-            recipeId: r.id,
+        for (let idx = 0; idx < r.ingredients.length; idx++) {
+          const ing = r.ingredients[idx];
+          const sortOrder = safeInt(ing.sortOrder, idx);
+          const ingId = ing.id || `ring_${r.id}_${idx}`;
+          const payload = {
             name: String(ing.name || 'ماده اولیه'),
             quantityText: safeNullableString(ing.quantityText),
             unit: safeNullableString(ing.unit),
             equivalentText: safeNullableString(ing.equivalentText),
             isOptional: Boolean(ing.isOptional),
             note: safeNullableString(ing.note),
-            sortOrder: safeInt(ing.sortOrder, idx),
-          });
-        });
+            sortOrder,
+          };
+
+          const existing = ingById.get(ingId) || ingByRecipeSort.get(`${r.id}::${sortOrder}`);
+          if (existing) {
+            await prisma.recipeIngredient.update({
+              where: { id: existing.id },
+              data: payload,
+            });
+            updatedIngredientsCount++;
+          } else {
+            ingredientsToCreate.push({
+              id: ingId,
+              recipeId: r.id,
+              ...payload,
+            });
+          }
+        }
       }
     }
-    stats['RecipeIngredients'] = await insertInChunks('RecipeIngredients', ingredientsData, 100, (chunk) =>
-      prisma.recipeIngredient.createMany({ data: chunk, skipDuplicates: true })
+    const createdIngredientsCount = await insertInChunks(
+      'RecipeIngredients (new)',
+      ingredientsToCreate,
+      100,
+      (chunk) => prisma.recipeIngredient.createMany({ data: chunk, skipDuplicates: true })
     );
+    console.log(`  ✅ RecipeIngredients (updated): ${updatedIngredientsCount} records updated.`);
+    stats['RecipeIngredients'] = updatedIngredientsCount + createdIngredientsCount;
 
     // Steps
     const stepsData = [];

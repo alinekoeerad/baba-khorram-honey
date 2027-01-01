@@ -25,7 +25,7 @@ import { HeaderCartIcon } from './header-cart-icon';
 import { PublicChannelItem, PublicMediaAssetInfo } from '@/server/queries/settings';
 import { ChannelIcon } from './channel-icon';
 import { HeaderNavDropdowns } from './header-nav-dropdowns';
-import { formatPhoneDisplayFa, normalizeDigits } from '@/lib/domain-utils';
+import { formatPhoneDisplayEn } from '@/lib/domain-utils';
 
 interface HeaderProps {
   siteNameFa: string;
@@ -61,15 +61,7 @@ export function Header({
         : (logo?.url || '/images/header-logo.webp');
 
   const phoneChannel = channels?.find((ch) => ch.type === 'PHONE');
-  const phoneDisplay = phoneChannel ? formatPhoneDisplayFa(phoneChannel.value) : '';
-  const phoneDisplayEn = phoneChannel
-    ? (() => {
-        const clean = normalizeDigits(phoneChannel.value).replace(/\s+/g, '');
-        return clean.length === 11 && clean.startsWith('09')
-          ? `${clean.slice(0, 4)} ${clean.slice(4, 7)} ${clean.slice(7)}`
-          : clean;
-      })()
-    : '';
+  const phoneDisplayEn = phoneChannel ? formatPhoneDisplayEn(phoneChannel.value) : '';
 
   // Close contact menu on outside click or Escape
   useEffect(() => {
@@ -101,13 +93,16 @@ export function Header({
         <a
           href={phoneChannel.url}
           onClick={() => setIsContactOpen(false)}
-          className="flex items-center justify-between px-3 py-2 text-xs font-black text-white hover:bg-black/25 hover:text-[#FBBF24] transition-colors rounded-none"
+          className="flex flex-col gap-1 px-3 py-2 text-xs font-black text-white hover:bg-black/25 hover:text-[#FBBF24] transition-colors rounded-none"
         >
           <div className="flex items-center gap-2">
             <ChannelIcon type="PHONE" className="w-3.5 h-3.5 text-[#FBBF24]" />
             <span>{phoneChannel.label || 'تماس تلفنی'}</span>
           </div>
-          <span className="font-mono text-sm font-bold text-[#FBBF24] tracking-wider" dir="ltr">
+          <span
+            className="font-sans tabular-nums text-sm font-bold text-[#FBBF24] whitespace-nowrap tracking-wider text-left"
+            dir="ltr"
+          >
             {phoneDisplayEn}
           </span>
         </a>
@@ -263,11 +258,11 @@ export function Header({
         {phoneChannel && (
           <a
             href={phoneChannel.url}
-            className="min-h-11 flex items-center gap-1.5 text-[11px] font-black text-white/90 hover:text-[#FBBF24] transition-colors"
+            className="min-h-11 flex items-center gap-1.5 text-xs font-bold text-white/95 hover:text-[#FBBF24] transition-colors"
             dir="ltr"
           >
-            <span className="font-mono">{phoneDisplay}</span>
-            <PhoneCall className="w-3 h-3 text-[#FBBF24]" />
+            <span className="font-sans tabular-nums whitespace-nowrap tracking-wide">{phoneDisplayEn}</span>
+            <PhoneCall className="w-3.5 h-3.5 text-[#FBBF24]" />
           </a>
         )}
       </div>
@@ -307,11 +302,11 @@ export function Header({
               className="h-10 w-10 xl:h-11 xl:w-11 2xl:h-12 2xl:w-12 object-contain shrink-0 group-hover:scale-105 transition-transform"
             />
 
-            <div className="flex flex-col text-right shrink-0 whitespace-nowrap">
-              <span className="font-calligraphy text-xl sm:text-2xl xl:text-3xl text-white drop-shadow-md group-hover:text-[#FFF6D6] transition-colors leading-snug whitespace-nowrap">
+            <div className="flex flex-col text-right shrink-0 whitespace-nowrap pb-0.5">
+              <span className="font-calligraphy text-xl sm:text-2xl xl:text-3xl text-white drop-shadow-md group-hover:text-[#FFF6D6] transition-colors leading-[1.35] -mt-1 whitespace-nowrap">
                 {siteNameFa}
               </span>
-              <span className="text-[10px] sm:text-[11px] text-[#FEF3C7] tracking-wider font-bold drop-shadow-xs hidden xs:inline lg:hidden 2xl:inline whitespace-nowrap">
+              <span className="text-[10px] sm:text-[11px] text-[#FEF3C7] tracking-wider font-bold drop-shadow-xs hidden xs:inline lg:hidden 2xl:inline whitespace-nowrap mt-0.5">
                 طعم اصیل و طبیعی کوهستان
               </span>
             </div>

@@ -369,6 +369,17 @@ export function formatPhoneDisplayFa(phone: string | null | undefined): string {
   return toPersianDigits(formatted);
 }
 
+/**
+ * Formats a phone number with ASCII/English digits and readable spacing for 11-digit mobile numbers.
+ */
+export function formatPhoneDisplayEn(phone: string | null | undefined): string {
+  if (!phone) return '';
+  const clean = normalizeDigits(phone).replace(/\s+/g, '');
+  return clean.length === 11 && clean.startsWith('09')
+    ? `${clean.slice(0, 4)} ${clean.slice(4, 7)} ${clean.slice(7)}`
+    : clean;
+}
+
 export {
   copyTextSync,
   copyTextToClipboard,

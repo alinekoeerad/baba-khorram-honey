@@ -16,7 +16,7 @@ import React from 'react';
 import Link from 'next/link';
 import { PublicChannelItem, PublicSiteSettings } from '@/server/queries/settings';
 import { ChannelIcon } from './channel-icon';
-import { formatPhoneDisplayFa, getCurrentPersianYear } from '@/lib/domain-utils';
+import { formatPhoneDisplayEn, getCurrentPersianYear } from '@/lib/domain-utils';
 
 interface FooterProps {
   settings: PublicSiteSettings;
@@ -27,7 +27,7 @@ interface FooterProps {
 export function Footer({ settings, channels }: FooterProps) {
   const currentYear = getCurrentPersianYear();
   const phoneChannel = (channels || []).find((ch) => ch.type === 'PHONE');
-  const phoneDisplay = phoneChannel ? formatPhoneDisplayFa(phoneChannel.value) : '';
+  const phoneDisplay = phoneChannel ? formatPhoneDisplayEn(phoneChannel.value) : '';
   const nonPhoneChannels = (channels || []).filter((ch) => ch.type !== 'PHONE');
   const footerLogoSrc =
     typeof settings.footerLogo === 'string'
@@ -100,7 +100,7 @@ export function Footer({ settings, channels }: FooterProps) {
                 <li>
                   <a
                     href={phoneChannel.url}
-                    className="hover:text-white transition-colors font-mono font-bold text-white"
+                    className="hover:text-white transition-colors font-sans tabular-nums font-bold text-sm text-white whitespace-nowrap tracking-wide"
                     dir="ltr"
                   >
                     {phoneDisplay}
@@ -159,10 +159,10 @@ export function Footer({ settings, channels }: FooterProps) {
               className="w-20 h-20 sm:w-24 sm:h-24 object-contain shadow-md"
             />
             <div className="flex flex-col text-right">
-              <span className="text-lg font-black text-white group-hover:text-[#FBBF24] transition-colors leading-snug">
+              <span className="font-calligraphy text-2xl sm:text-3xl text-white group-hover:text-[#FBBF24] transition-colors leading-[1.4]">
                 {settings.siteNameFa}
               </span>
-              <span className="text-[10px] text-[#FEF3C7] font-semibold tracking-wider uppercase">
+              <span className="text-[11px] text-[#FEF3C7] font-semibold tracking-wider uppercase mt-0.5">
                 {settings.tagline || 'طعم اصیل و طبیعی کوهستان'}
               </span>
             </div>

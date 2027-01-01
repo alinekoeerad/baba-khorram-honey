@@ -621,7 +621,7 @@
       },
       {
         "name": "نعناع تازه",
-        "quantityText": null,
+        "quantityText": "برای تزئین",
         "unit": null,
         "equivalentText": null,
         "isOptional": true,
@@ -1920,7 +1920,7 @@
       },
       {
         "name": "مغز کاج",
-        "quantityText": null,
+        "quantityText": "به مقدار لازم",
         "unit": null,
         "equivalentText": null,
         "isOptional": true,
@@ -2501,7 +2501,7 @@
       },
       {
         "name": "برش لیمو",
-        "quantityText": null,
+        "quantityText": "برای تزئین",
         "unit": null,
         "equivalentText": null,
         "isOptional": true,
@@ -2808,7 +2808,7 @@
       },
       {
         "name": "برگ نعناع یا برش لیمو",
-        "quantityText": null,
+        "quantityText": "برای تزئین",
         "unit": null,
         "equivalentText": null,
         "isOptional": true,
@@ -2916,7 +2916,7 @@
       },
       {
         "name": "خیار",
-        "quantityText": null,
+        "quantityText": "به مقدار لازم",
         "unit": null,
         "equivalentText": null,
         "isOptional": true,
@@ -3964,7 +3964,7 @@
       },
       {
         "name": "لیمو",
-        "quantityText": null,
+        "quantityText": "به مقدار لازم",
         "unit": null,
         "equivalentText": null,
         "isOptional": true,
@@ -4207,11 +4207,11 @@
         "sortOrder": 3
       },
       {
-        "name": "خلال یا برش زنجبیل (اختیاری برای تزئین)",
-        "quantityText": null,
+        "name": "خلال یا برش زنجبیل",
+        "quantityText": "برای تزئین",
         "unit": null,
         "equivalentText": null,
-        "isOptional": false,
+        "isOptional": true,
         "note": null,
         "sortOrder": 4
       }
@@ -5052,8 +5052,8 @@
         "sortOrder": 7
       },
       {
-        "name": "خام فرم گرفته و عسل گرم برای سرو",
-        "quantityText": "",
+        "name": "خامه فرم‌گرفته و عسل گرم",
+        "quantityText": "برای سرو",
         "unit": "",
         "equivalentText": null,
         "isOptional": false,
@@ -5281,7 +5281,7 @@
     "ingredients": [
       {
         "name": "ریشه چوبک",
-        "quantityText": "",
+        "quantityText": "به مقدار لازم",
         "unit": "",
         "equivalentText": null,
         "isOptional": false,
@@ -5290,7 +5290,7 @@
       },
       {
         "name": "آب",
-        "quantityText": "",
+        "quantityText": "به مقدار لازم",
         "unit": "",
         "equivalentText": null,
         "isOptional": false,
@@ -5299,7 +5299,7 @@
       },
       {
         "name": "عسل",
-        "quantityText": "",
+        "quantityText": "به مقدار لازم",
         "unit": "",
         "equivalentText": null,
         "isOptional": false,
@@ -6412,8 +6412,8 @@
         "sortOrder": 4
       },
       {
-        "name": "روغن برای سرخ کردن",
-        "quantityText": "",
+        "name": "روغن",
+        "quantityText": "برای سرخ کردن",
         "unit": "",
         "equivalentText": null,
         "isOptional": false,
@@ -6630,8 +6630,8 @@
     "sortOrder": 54,
     "ingredients": [
       {
-        "name": "۱",
-        "quantityText": "کدو حلوایی: ۴۵۰ گرم",
+        "name": "کدو حلوایی",
+        "quantityText": "۴۵۰ گرم",
         "unit": "",
         "equivalentText": null,
         "isOptional": false,
@@ -10990,7 +10990,7 @@
     "ingredients": [
       {
         "name": "شهد عسل بهاره",
-        "quantityText": "",
+        "quantityText": "به مقدار لازم",
         "unit": "",
         "equivalentText": "",
         "isOptional": false,
