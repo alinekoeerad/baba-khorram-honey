@@ -161,8 +161,8 @@ export function resolveItemCardTheme(item?: {
     typeof item.sortOrder === 'number' && !isNaN(item.sortOrder)
       ? item.sortOrder
       : typeof item.index === 'number' && !isNaN(item.index)
-      ? item.index
-      : undefined;
+        ? item.index
+        : undefined;
 
   if (orderIndex !== undefined) {
     return getBalancedCardTheme(orderIndex);

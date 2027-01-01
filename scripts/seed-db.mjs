@@ -28,7 +28,7 @@ import { PrismaPg } from '@prisma/adapter-pg';
 
 try {
   process.loadEnvFile?.();
-} catch {}
+} catch { }
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
