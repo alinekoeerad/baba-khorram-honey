@@ -25,13 +25,13 @@
           "focalPoint": "center"
         },
         {
-          "desktopImageId": "ast_1792493975085_8k49u",
-          "desktopImageUrl": "/images/hero/photo_32_wide.webp",
+          "desktopImageId": null,
+          "desktopImageUrl": "/images/hero/photo_32_clean.webp",
           "tabletImageId": null,
           "tabletImageUrl": null,
           "mobileImageId": null,
           "mobileImageUrl": null,
-          "url": "/images/hero/photo_32_wide.webp",
+          "url": "/images/hero/photo_32_clean.webp",
           "alt": "مراتع سرسبز کوهستانی و زنبورداری سنتی",
           "deviceTarget": "all",
           "focalPoint": "center"
