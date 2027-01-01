@@ -27,18 +27,18 @@ interface CommandItem {
 }
 
 const COMMAND_ITEMS: CommandItem[] = [
-  { id: 'dashboard', title: 'داشبورد مدیریت', category: 'بخش‌ها', href: '/admin', icon: LayoutDashboard },
-  { id: 'orders', title: 'مدیریت و پیگیری سفارشات', category: 'بخش‌ها', href: '/admin/orders', icon: Package },
-  { id: 'products', title: 'مدیریت محصولات عسل', category: 'بخش‌ها', href: '/admin/products', icon: Package },
-  { id: 'new-product', title: 'افزودن محصول جدید', category: 'اقدامات سریع', href: '/admin/products/new', icon: Plus },
-  { id: 'recipes', title: 'مدیریت دستورهای مصرف و دسرها', category: 'بخش‌ها', href: '/admin/recipes', icon: BookOpen },
-  { id: 'new-recipe', title: 'افزودن دستور جدید', category: 'اقدامات سریع', href: '/admin/recipes/new', icon: Plus },
-  { id: 'categories', title: 'مدیریت دسته‌بندی‌ها', category: 'بخش‌ها', href: '/admin/categories', icon: FolderTree },
-  { id: 'homepage', title: 'مدیریت سکشن‌های صفحه اصلی (CMS)', category: 'بخش‌ها', href: '/admin/homepage', icon: Sliders },
-  { id: 'feedbacks', title: 'مشاهده پیام‌ها و بازخوردها', category: 'بخش‌ها', href: '/admin/feedbacks', icon: MessageSquareHeart },
-  { id: 'settings', title: 'تنظیمات سایت و شبکه‌های اجتماعی', category: 'بخش‌ها', href: '/admin/settings', icon: Settings },
-  { id: 'users', title: 'مدیریت کاربران و دسترسی‌ها', category: 'بخش‌ها', href: '/admin/users', icon: Users },
-  { id: 'audit', title: 'گزارش وقایع و حسابرسی (Audit Log)', category: 'بخش‌ها', href: '/admin/audit-log', icon: Shield },
+  { id: 'dashboard', title: 'داشبورد مدیریت', category: 'بخش‌ها', href: '/bk-portal', icon: LayoutDashboard },
+  { id: 'orders', title: 'مدیریت و پیگیری سفارشات', category: 'بخش‌ها', href: '/bk-portal/orders', icon: Package },
+  { id: 'products', title: 'مدیریت محصولات عسل', category: 'بخش‌ها', href: '/bk-portal/products', icon: Package },
+  { id: 'new-product', title: 'افزودن محصول جدید', category: 'اقدامات سریع', href: '/bk-portal/products/new', icon: Plus },
+  { id: 'recipes', title: 'مدیریت دستورهای مصرف و دسرها', category: 'بخش‌ها', href: '/bk-portal/recipes', icon: BookOpen },
+  { id: 'new-recipe', title: 'افزودن دستور جدید', category: 'اقدامات سریع', href: '/bk-portal/recipes/new', icon: Plus },
+  { id: 'categories', title: 'مدیریت دسته‌بندی‌ها', category: 'بخش‌ها', href: '/bk-portal/categories', icon: FolderTree },
+  { id: 'homepage', title: 'مدیریت سکشن‌های صفحه اصلی (CMS)', category: 'بخش‌ها', href: '/bk-portal/homepage', icon: Sliders },
+  { id: 'feedbacks', title: 'مشاهده پیام‌ها و بازخوردها', category: 'بخش‌ها', href: '/bk-portal/feedbacks', icon: MessageSquareHeart },
+  { id: 'settings', title: 'تنظیمات سایت و شبکه‌های اجتماعی', category: 'بخش‌ها', href: '/bk-portal/settings', icon: Settings },
+  { id: 'users', title: 'مدیریت کاربران و دسترسی‌ها', category: 'بخش‌ها', href: '/bk-portal/users', icon: Users },
+  { id: 'audit', title: 'گزارش وقایع و حسابرسی (Audit Log)', category: 'بخش‌ها', href: '/bk-portal/audit-log', icon: Shield },
   { id: 'public-site', title: 'مشاهده وب‌سایت عمومی باباخُرم', category: 'لینک‌ها', href: '/', icon: ExternalLink },
 ];
 

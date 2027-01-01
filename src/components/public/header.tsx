@@ -25,7 +25,7 @@ import { HeaderCartIcon } from './header-cart-icon';
 import { PublicChannelItem, PublicMediaAssetInfo } from '@/server/queries/settings';
 import { ChannelIcon } from './channel-icon';
 import { HeaderNavDropdowns } from './header-nav-dropdowns';
-import { formatPhoneDisplayFa } from '@/lib/domain-utils';
+import { formatPhoneDisplayFa, normalizeDigits } from '@/lib/domain-utils';
 
 interface HeaderProps {
   siteNameFa: string;
@@ -62,6 +62,14 @@ export function Header({
 
   const phoneChannel = channels?.find((ch) => ch.type === 'PHONE');
   const phoneDisplay = phoneChannel ? formatPhoneDisplayFa(phoneChannel.value) : '';
+  const phoneDisplayEn = phoneChannel
+    ? (() => {
+        const clean = normalizeDigits(phoneChannel.value).replace(/\s+/g, '');
+        return clean.length === 11 && clean.startsWith('09')
+          ? `${clean.slice(0, 4)} ${clean.slice(4, 7)} ${clean.slice(7)}`
+          : clean;
+      })()
+    : '';
 
   // Close contact menu on outside click or Escape
   useEffect(() => {
@@ -99,8 +107,8 @@ export function Header({
             <ChannelIcon type="PHONE" className="w-3.5 h-3.5 text-[#FBBF24]" />
             <span>{phoneChannel.label || 'تماس تلفنی'}</span>
           </div>
-          <span className="font-mono text-[11px] text-[#FBBF24]" dir="ltr">
-            {phoneDisplay}
+          <span className="font-mono text-sm font-bold text-[#FBBF24] tracking-wider" dir="ltr">
+            {phoneDisplayEn}
           </span>
         </a>
       )}
@@ -300,7 +308,7 @@ export function Header({
             />
 
             <div className="flex flex-col text-right shrink-0 whitespace-nowrap">
-              <span className="text-base sm:text-lg xl:text-xl 2xl:text-2xl font-black text-white drop-shadow-md group-hover:text-[#FFF6D6] transition-colors leading-snug whitespace-nowrap">
+              <span className="font-calligraphy text-xl sm:text-2xl xl:text-3xl text-white drop-shadow-md group-hover:text-[#FFF6D6] transition-colors leading-snug whitespace-nowrap">
                 {siteNameFa}
               </span>
               <span className="text-[10px] sm:text-[11px] text-[#FEF3C7] tracking-wider font-bold drop-shadow-xs hidden xs:inline lg:hidden 2xl:inline whitespace-nowrap">

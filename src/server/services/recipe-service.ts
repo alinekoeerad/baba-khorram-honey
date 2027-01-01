@@ -79,11 +79,11 @@ export class RecipeService {
       revalidatePath('/', 'layout');
       revalidatePath('/recipes', 'layout');
       revalidatePath('/products', 'layout');
-      revalidatePath('/admin/recipes', 'layout');
+      revalidatePath('/bk-portal/recipes', 'layout');
       revalidatePath('/');
       revalidatePath('/products');
       revalidatePath('/recipes');
-      revalidatePath('/admin/recipes');
+      revalidatePath('/bk-portal/recipes');
       if (slug) {
         revalidatePath(`/recipes/${slug}`);
       }

@@ -4664,8 +4664,8 @@
         "sortOrder": 6
       },
       {
-        "name": "پوست رنده شده ۲ عدد لیمو ترش",
-        "quantityText": "",
+        "name": "پوست رنده شده لیمو ترش",
+        "quantityText": "۲ عدد",
         "unit": "",
         "equivalentText": null,
         "isOptional": false,
@@ -5043,8 +5043,8 @@
         "sortOrder": 6
       },
       {
-        "name": "پوست رنده شده ۱ عدد لیموترش",
-        "quantityText": "",
+        "name": "پوست رنده شده لیموترش",
+        "quantityText": "۱ عدد",
         "unit": "",
         "equivalentText": null,
         "isOptional": false,
@@ -6263,8 +6263,8 @@
         "sortOrder": 3
       },
       {
-        "name": "نمک ۱۴ گرم",
-        "quantityText": "",
+        "name": "نمک",
+        "quantityText": "۱۴ گرم",
         "unit": "",
         "equivalentText": null,
         "isOptional": false,

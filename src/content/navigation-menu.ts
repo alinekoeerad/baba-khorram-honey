@@ -64,9 +64,8 @@ export const PRODUCT_DROPDOWN_ITEMS: ProductDropdownItem[] = [
   },
   {
     id: 'propolis',
-    label: 'آشنایی با بره‌موم',
-    href: '/magazine/propolis',
-    badge: 'مقاله',
+    label: 'بره‌موم طبیعی',
+    href: '/products/propolis',
   },
 ];
 

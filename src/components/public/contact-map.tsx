@@ -26,7 +26,7 @@ export function ContactMap({
   longitude = 50.9915841,
   zoom = 16,
   siteNameFa = 'عسل باباخُرم',
-  address = 'کرج، جهانشهر، بلوار مولانا',
+  address = 'استان البرز، کرج، جهانشهر، بلوار مولانا، کنار گذر لاله',
 }: ContactMapProps) {
   const [isLoading, setIsLoading] = useState(true);
 

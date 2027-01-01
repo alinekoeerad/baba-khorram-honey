@@ -188,7 +188,7 @@ export async function updateFeedbackStatusAction(input: FeedbackStatusUpdateInpu
       summary: `Feedback «${updated.trackingCode}» status updated to ${status} by admin «${user.name || user.email}»`,
     });
 
-    revalidatePath('/admin/feedbacks');
+    revalidatePath('/bk-portal/feedbacks');
 
     return {
       success: true,
@@ -308,7 +308,7 @@ export async function deleteFeedbackAction(id: string): Promise<{ success: boole
       summary: `Feedback «${deleted.trackingCode}» removed by admin «${user.name || user.email}»`,
     });
 
-    revalidatePath('/admin/feedbacks');
+    revalidatePath('/bk-portal/feedbacks');
 
     return {
       success: true,

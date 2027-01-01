@@ -4,7 +4,7 @@
  * server actions, and route handlers.
  *
  * Rules:
- * - Unauthenticated requests redirect to /admin/login (pages) or throw/return 401/403 (actions/handlers).
+ * - Unauthenticated requests redirect to /bk-portal/login (pages) or throw/return 401/403 (actions/handlers).
  * - Deactivated users are blocked immediately; active sessions are invalidated upon detection.
  * - Non-admin users are rejected with 403.
  */
@@ -125,7 +125,7 @@ export async function getCurrentAdminSession(tokenOverride?: string): Promise<Ad
 
 /**
  * Central server helper required by every admin page, server action, and handler.
- * - In page context (allowRedirect: true), redirects to /admin/login.
+ * - In page context (allowRedirect: true), redirects to /bk-portal/login.
  * - In action/handler context (allowRedirect: false), throws AuthError with 401 or 403.
  */
 export async function requireAdmin(options: RequireAdminOptions = { allowRedirect: true }): Promise<AdminAuthResult> {
@@ -133,7 +133,7 @@ export async function requireAdmin(options: RequireAdminOptions = { allowRedirec
 
   if (!authResult) {
     if (options.allowRedirect) {
-      redirect('/admin/login');
+      redirect('/bk-portal/login');
     }
     throw new AuthError('UNAUTHORIZED', 401, uiStringsFa.adminAuth.unauthorized);
   }

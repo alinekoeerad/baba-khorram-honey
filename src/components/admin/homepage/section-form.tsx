@@ -319,7 +319,7 @@ export function SectionForm({ initialData, isNew = false }: SectionFormProps) {
     if (res?.success) {
       setSuccessMessage('اطلاعات سکشن با موفقیت ذخیره شد.');
       setTimeout(() => {
-        router.push('/admin/homepage');
+        router.push('/bk-portal/homepage');
       }, 700);
     } else {
       setErrorMessage(res?.error || 'خطا در ثبت اطلاعات.');
@@ -1943,7 +1943,7 @@ export function SectionForm({ initialData, isNew = false }: SectionFormProps) {
       {/* Action Buttons */}
       <div className="flex items-center justify-between pt-4 border-t border-[#D5C7B8]">
         <Link
-          href="/admin/homepage"
+          href="/bk-portal/homepage"
           className="flex items-center gap-2 px-5 py-2.5 text-xs sm:text-sm font-bold text-stone-600 hover:text-stone-900 transition-colors whitespace-nowrap min-w-max"
         >
           <ArrowRight className="w-4 h-4" />

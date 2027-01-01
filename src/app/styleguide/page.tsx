@@ -39,7 +39,7 @@ export default async function StyleguidePage() {
               صفحه موقت نمایش تمام وضعیت‌ها، تم‌ها و رفتارهای بصری (دسترسی فقط ادمین)
             </p>
           </div>
-          <PillButton variant="gold" size="sm" href="/admin">
+          <PillButton variant="gold" size="sm" href="/bk-portal">
             بازگشت به پنل مدیریت
           </PillButton>
         </div>

@@ -30,7 +30,7 @@ export interface ContactViewProps {
 
 export function ContactView({
   siteNameFa = 'عسل باباخُرم',
-  address = 'کرج، جهانشهر، بلوار مولانا',
+  address = 'استان البرز، کرج، جهانشهر، بلوار مولانا، کنار گذر لاله',
   workingHours = 'همه‌روزه از ساعت ۹:۰۰ الی ۲۱:۰۰',
   latitude = 35.8339878,
   longitude = 50.9915841,

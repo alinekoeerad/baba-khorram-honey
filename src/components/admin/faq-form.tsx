@@ -105,7 +105,7 @@ export function FaqForm({ initialFaq, defaultSortOrder = 0, isEdit = false }: Fa
         const res = await updateFaqAction(initialFaq.id, formData);
         if (res.success) {
           success('پرسش متداول با موفقیت بروزرسانی شد.');
-          router.push('/admin/faq');
+          router.push('/bk-portal/faq');
           router.refresh();
         } else {
           error(res.error || 'خطا در ویرایش پرسش.');
@@ -114,7 +114,7 @@ export function FaqForm({ initialFaq, defaultSortOrder = 0, isEdit = false }: Fa
         const res = await createFaqAction(formData);
         if (res.success) {
           success('پرسش متداول جدید با موفقیت ایجاد شد.');
-          router.push('/admin/faq');
+          router.push('/bk-portal/faq');
           router.refresh();
         } else {
           error(res.error || 'خطا در ثبت پرسش.');
@@ -135,7 +135,7 @@ export function FaqForm({ initialFaq, defaultSortOrder = 0, isEdit = false }: Fa
         icon={<HelpCircle className="w-4 h-4" />}
         actions={
           <>
-            <Link href="/admin/faq" className={ADMIN_BTN_SECONDARY}>
+            <Link href="/bk-portal/faq" className={ADMIN_BTN_SECONDARY}>
               <ArrowRight className="w-4 h-4" />
               <span>بازگشت به لیست</span>
             </Link>
@@ -405,7 +405,7 @@ export function FaqForm({ initialFaq, defaultSortOrder = 0, isEdit = false }: Fa
 
       {/* Bottom Save Bar (Sticky) */}
       <div className="sticky bottom-0 bg-white/95 backdrop-blur-xs border-t border-[#E6DCD0] p-3 sm:p-4 shadow-lg flex items-center justify-end gap-3 z-20 rounded-none">
-        <Link href="/admin/faq" className={ADMIN_BTN_SECONDARY}>
+        <Link href="/bk-portal/faq" className={ADMIN_BTN_SECONDARY}>
           انصراف
         </Link>
         <button type="submit" disabled={isSaving} className={ADMIN_BTN_PRIMARY}>

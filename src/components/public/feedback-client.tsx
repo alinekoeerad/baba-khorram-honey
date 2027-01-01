@@ -318,7 +318,7 @@ export function FeedbackClient() {
                         inputMode="numeric"
                         required
                         dir="ltr"
-                        placeholder="۰۹۱۲۳۴۵۶۷۸۹"
+                        placeholder="۰۹۱۲*******"
                         value={formData.phone}
                         onChange={(e) => setFormData({ ...formData, phone: normalizeDigits(e.target.value) })}
                         disabled={isPending}
@@ -458,7 +458,7 @@ export function FeedbackClient() {
                     inputMode="numeric"
                     required
                     dir="ltr"
-                    placeholder="۰۹۱۲۳۴۵۶۷۸۹"
+                    placeholder="۰۹۱۲*******"
                     value={trackPhone}
                     onChange={(e) => setTrackPhone(normalizeDigits(e.target.value))}
                     disabled={isPending}

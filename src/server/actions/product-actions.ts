@@ -21,11 +21,11 @@ function revalidateProductPaths(slug?: string) {
     revalidatePath('/', 'layout');
     revalidatePath('/products', 'layout');
     revalidatePath('/recipes', 'layout');
-    revalidatePath('/admin/products', 'layout');
+    revalidatePath('/bk-portal/products', 'layout');
     revalidatePath('/');
     revalidatePath('/products');
     revalidatePath('/recipes');
-    revalidatePath('/admin/products');
+    revalidatePath('/bk-portal/products');
     if (slug) {
       revalidatePath(`/products/${slug}`);
     }

@@ -173,7 +173,7 @@ export function SearchResultsClient({
     }
   };
 
-  const totalResults = totalProducts + totalRecipes;
+  const totalResults = totalProducts;
 
   return (
     <div className="space-y-12 sm:space-y-16">
@@ -184,7 +184,7 @@ export function SearchResultsClient({
             type="text"
             value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}
-            placeholder="جستجوی مجدد در محصولات و دستورها..."
+            placeholder="جستجوی مجدد در عسل‌ها..."
             className="w-full h-12 pr-12 pl-28 rounded-full bg-white/95 border border-[#EFE9E0] text-[#2B2017] placeholder-[#5C5248] text-sm sm:text-base focus:outline-none focus:ring-2 focus:ring-[#FBBF24] shadow-sm"
             dir="rtl"
           />
@@ -205,20 +205,17 @@ export function SearchResultsClient({
             موردی یافت نشد
           </p>
           <p className="text-sm text-[#5C5248] leading-relaxed">
-            هیچ محصول یا دستوری مطابق با عبارت «{initialQuery}» یافت نشد. لطفاً عبارت دیگری را امتحان کرده یا املای آن را بررسی فرمایید.
+            هیچ عسلی مطابق با عبارت «{initialQuery}» یافت نشد. لطفاً عبارت دیگری را امتحان کرده یا املای آن را بررسی فرمایید.
           </p>
           <div className="pt-2 flex flex-wrap justify-center gap-3">
             <PillButton variant="gold" size="sm" href="/products">
               مشاهده محصولات
             </PillButton>
-            <PillButton variant="green" size="sm" href="/recipes">
-              مشاهده دستورها
-            </PillButton>
           </div>
         </div>
       ) : (
         <div className="space-y-16">
-          {/* 1. Group: Products */}
+          {/* Products */}
           {products.length > 0 && (
             <div className="space-y-8">
               <div className="flex items-center justify-between border-b border-[#EFE9E0] pb-3">
@@ -292,83 +289,6 @@ export function SearchResultsClient({
                       </>
                     ) : (
                       <span>نمایش بیشتر محصولات</span>
-                    )}
-                  </button>
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* 2. Group: Recipes */}
-          {recipes.length > 0 && (
-            <div className="space-y-8">
-              <div className="flex items-center justify-between border-b border-[#EFE9E0] pb-3">
-                <h2 className="text-2xl sm:text-3xl font-black text-[#2B2017]">
-                  دسرهای مرتبط ({toPersianDigits(totalRecipes)})
-                </h2>
-                <span className="text-xs text-[#5C5248] font-bold">
-                  نمایش {toPersianDigits(recipes.length)} از {toPersianDigits(totalRecipes)} مورد
-                </span>
-              </div>
-
-              {/* Desktop & Tablet: Multi-column compact luxury grid */}
-              <div className="hidden sm:grid sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 sm:gap-5 lg:gap-6">
-                {recipes.map((item, idx) => (
-                  <ContentCard
-                    key={item.id}
-                    title={item.title}
-                    subtitle={item.subtitle}
-                    href={item.href}
-                    imageAsset={item.imageAsset}
-                    secondaryImageAsset={item.secondaryImageAsset}
-                    secondaryImageUrl={item.secondaryImageUrl}
-                    theme={desktopRecipeThemes[idx] || item.theme}
-                    slug={item.slug}
-                    sortOrder={item.sortOrder}
-                    linkLabel={item.linkLabel}
-                    variant="vertical"
-                    priority={idx < 4}
-                    focalPoint={(item as any).focalPoint}
-                  />
-                ))}
-              </div>
-
-              {/* Mobile: 1 item per row (horizontal) */}
-              <div className="sm:hidden space-y-3.5">
-                {recipes.map((item, idx) => (
-                  <ContentCard
-                    key={item.id}
-                    title={item.title}
-                    subtitle={item.subtitle}
-                    href={item.href}
-                    imageAsset={item.imageAsset}
-                    theme={mobileRecipeThemes[idx] || item.theme}
-                    slug={item.slug}
-                    sortOrder={item.sortOrder}
-                    linkLabel={item.linkLabel}
-                    variant="horizontal"
-                    priority={idx < 4}
-                    focalPoint={(item as any).focalPoint}
-                  />
-                ))}
-              </div>
-
-              {/* Load more Recipes */}
-              {hasMoreRecipes && (
-                <div className="text-center pt-4">
-                  <button
-                    type="button"
-                    onClick={handleLoadMoreRecipes}
-                    disabled={isLoadingMoreRecipes}
-                    className="inline-flex items-center justify-center gap-2 px-8 py-3 rounded-full bg-[#F5A623] hover:bg-[#E08B38] text-[#2B2017] hover:text-white font-black text-sm transition-all shadow-lg disabled:opacity-50"
-                  >
-                    {isLoadingMoreRecipes ? (
-                      <>
-                        <Loader2 className="w-4 h-4 animate-spin" />
-                        <span>در حال بارگذاری...</span>
-                      </>
-                    ) : (
-                      <span>نمایش بیشتر دستورها</span>
                     )}
                   </button>
                 </div>

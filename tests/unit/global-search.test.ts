@@ -57,10 +57,9 @@ describe('Global Search Unit Tests (Phase 10 Task 1/6)', () => {
 
     expect(result.products.length).toBe(1);
     expect(result.products[0].title).toBe('عسل زنجبیل کوهستان');
-    expect(result.recipes.length).toBe(1);
-    expect(result.recipes[0].title).toBe('چای زنجبیل و عسل');
+    expect(result.recipes.length).toBe(0);
     expect(result.totalProducts).toBe(1);
-    expect(result.totalRecipes).toBe(1);
+    expect(result.totalRecipes).toBe(0);
   });
 
   it('normalizes Persian vs English digits in search queries seamlessly (500 vs ۵۰۰)', async () => {

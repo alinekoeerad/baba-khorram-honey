@@ -223,7 +223,7 @@ export function MagazineArticleForm({ initialData, isEdit = false }: MagazineArt
         const res = await updateMagazineArticleAction(initialData.id, payload);
         if (res.success) {
           success('مقاله علمی با موفقیت به‌روزرسانی شد.');
-          router.push('/admin/magazine');
+          router.push('/bk-portal/magazine');
           router.refresh();
         } else {
           error(res.error || 'خطا در ویرایش مقاله.');
@@ -232,7 +232,7 @@ export function MagazineArticleForm({ initialData, isEdit = false }: MagazineArt
         const res = await createMagazineArticleAction(payload);
         if (res.success) {
           success('مقاله علمی جدید با موفقیت ایجاد شد.');
-          router.push('/admin/magazine');
+          router.push('/bk-portal/magazine');
           router.refresh();
         } else {
           error(res.error || 'خطا در ایجاد مقاله.');
@@ -252,7 +252,7 @@ export function MagazineArticleForm({ initialData, isEdit = false }: MagazineArt
         <div>
           <div className="flex items-center gap-2 mb-1">
             <Link
-              href="/admin/magazine"
+              href="/bk-portal/magazine"
               className="text-stone-500 hover:text-amber-700 flex items-center gap-1 text-xs font-bold transition-colors"
             >
               <ArrowRight className="w-3.5 h-3.5" />
@@ -766,7 +766,7 @@ export function MagazineArticleForm({ initialData, isEdit = false }: MagazineArt
       {/* Bottom Save Bar (Sticky) */}
       <div className="sticky bottom-0 bg-white/95 backdrop-blur-xs border-t border-[#EFE9E0] p-3 sm:p-4 shadow-lg flex items-center justify-end gap-3 z-20 rounded-none">
         <Link
-          href="/admin/magazine"
+          href="/bk-portal/magazine"
           className="px-5 py-2.5 border border-[#D5C7B8] text-[#332115] bg-white hover:bg-[#FAF8F5] font-bold text-xs rounded-none transition-colors"
         >
           انصراف

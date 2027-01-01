@@ -45,9 +45,7 @@ export function SearchDrawer({ isOpen, onClose }: SearchDrawerProps) {
   const [debouncedQuery, setDebouncedQuery] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [products, setProducts] = useState<ProductCardViewModel[]>([]);
-  const [recipes, setRecipes] = useState<RecipeCardViewModel[]>([]);
   const [totalProducts, setTotalProducts] = useState(0);
-  const [totalRecipes, setTotalRecipes] = useState(0);
   const [activeIndex, setActiveIndex] = useState(-1);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
@@ -62,9 +60,7 @@ export function SearchDrawer({ isOpen, onClose }: SearchDrawerProps) {
       setQuery('');
       setDebouncedQuery('');
       setProducts([]);
-      setRecipes([]);
       setTotalProducts(0);
-      setTotalRecipes(0);
       setErrorMessage(null);
     }
   }, [isOpen]);
@@ -83,9 +79,7 @@ export function SearchDrawer({ isOpen, onClose }: SearchDrawerProps) {
 
     if (debouncedQuery.length < 2) {
       setProducts([]);
-      setRecipes([]);
       setTotalProducts(0);
-      setTotalRecipes(0);
       setIsLoading(false);
       setErrorMessage(null);
       return;
@@ -100,9 +94,7 @@ export function SearchDrawer({ isOpen, onClose }: SearchDrawerProps) {
         if (!isMounted) return;
         if (res.success) {
           setProducts(res.products || []);
-          setRecipes(res.recipes || []);
           setTotalProducts(res.totalProducts || 0);
-          setTotalRecipes(res.totalRecipes || 0);
         } else {
           setErrorMessage(res.error || 'خطا در جستجو.');
         }
@@ -140,25 +132,7 @@ export function SearchDrawer({ isOpen, onClose }: SearchDrawerProps) {
     });
   }
 
-  recipes.forEach((r) => {
-    selectableItems.push({
-      id: `r_${r.id}`,
-      type: 'recipe',
-      title: r.title,
-      href: r.href,
-    });
-  });
-
-  if (totalRecipes > recipes.length && debouncedQuery) {
-    selectableItems.push({
-      id: 'see-all-recipes',
-      type: 'see-all-recipes',
-      title: `مشاهده تمام دستورها (${toPersianDigits(totalRecipes)})`,
-      href: `/recipes?q=${encodeURIComponent(debouncedQuery)}`,
-    });
-  }
-
-  if (debouncedQuery.length >= 2 && (products.length > 0 || recipes.length > 0)) {
+  if (debouncedQuery.length >= 2 && products.length > 0) {
     selectableItems.push({
       id: 'see-all-global',
       type: 'see-all-global',
@@ -217,13 +191,13 @@ export function SearchDrawer({ isOpen, onClose }: SearchDrawerProps) {
         <input
           ref={inputRef}
           type="search"
-          aria-label="جستجوی محصولات و دستورها"
+          aria-label="جستجوی عسل‌ها"
           value={query}
           onChange={(e) => {
             setQuery(e.target.value);
             setActiveIndex(-1);
           }}
-          placeholder="جستجوی نام عسل، خاستگاه گیاهی، دستورها، یا خواص درمانی (حداقل ۲ حرف)..."
+          placeholder="جستجوی نام عسل، خاستگاه گیاهی یا خواص درمانی (حداقل ۲ حرف)..."
           className="flex-1 bg-transparent text-sm sm:text-base text-[#2B2017] font-medium placeholder-stone-400 px-2 py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D97706]"
           autoComplete="off"
         />
@@ -260,7 +234,7 @@ export function SearchDrawer({ isOpen, onClose }: SearchDrawerProps) {
         {isLoading && (
           <div className="py-12 flex flex-col items-center justify-center gap-2 text-stone-500 text-xs sm:text-sm">
             <Loader2 className="w-6 h-6 animate-spin text-[#D97706]" />
-            <span>در حال جستجوی همزمان در محصولات و دستورها...</span>
+            <span>در حال جستجو در عسل‌ها...</span>
           </div>
         )}
 
@@ -275,7 +249,7 @@ export function SearchDrawer({ isOpen, onClose }: SearchDrawerProps) {
         {/* Short Query Prompt */}
         {!isLoading && !errorMessage && query.trim().length < 2 && (
           <div className="py-8 text-center text-xs sm:text-sm text-stone-500">
-            برای جستجو لطفاً حداقل ۲ حرف تایپ کنید (مثال: «گون»، «آویشن»، «زنجبیل»، «شربت»).
+            برای جستجو لطفاً حداقل ۲ حرف تایپ کنید (مثال: «گون»، «آویشن»، «کنار»، «زرشک»).
           </div>
         )}
 
@@ -283,155 +257,82 @@ export function SearchDrawer({ isOpen, onClose }: SearchDrawerProps) {
         {!isLoading &&
           !errorMessage &&
           debouncedQuery.length >= 2 &&
-          products.length === 0 &&
-          recipes.length === 0 && (
+          products.length === 0 && (
             <div className="py-10 text-center space-y-2">
               <p className="font-bold text-sm sm:text-base text-stone-700">
                 موردی برای «{debouncedQuery}» یافت نشد.
               </p>
               <p className="text-xs text-stone-500">
-                می‌توانید املای واژه را بررسی کرده یا نام عمومی‌تری را جستجو کنید.
+                می‌توانید املای واژه را بررسی کرده یا نام عسل دیگری را جستجو کنید.
               </p>
             </div>
           )}
 
-        {/* Grouped Results */}
-        {!isLoading &&
-          (products.length > 0 || recipes.length > 0) && (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              {/* 1. Products Suggestions */}
-              <div className="space-y-3">
-                <div className="flex items-center justify-between text-xs font-black text-stone-700 border-b border-stone-200 pb-1.5">
-                  <span>محصولات عسل ({toPersianDigits(totalProducts)})</span>
-                  {totalProducts > products.length && (
-                    <Link
-                      href={`/products?q=${encodeURIComponent(debouncedQuery)}`}
-                      onClick={onClose}
-                      className="text-[#D97706] hover:underline"
-                    >
-                      مشاهده همه ←
-                    </Link>
-                  )}
-                </div>
-
-                {products.length === 0 ? (
-                  <p className="text-xs text-stone-400 py-2">محصول مرتبطی یافت نشد.</p>
-                ) : (
-                  <div className="space-y-1.5">
-                    {products.map((p) => {
-                      const itemIdx = selectableItems.findIndex((s) => s.id === `p_${p.id}`);
-                      const isHighlighted = itemIdx === activeIndex;
-
-                      return (
-                        <Link
-                          key={p.id}
-                          href={p.href}
-                          onClick={onClose}
-                          className={`flex items-center gap-3 p-2 rounded-lg transition-all ${
-                            isHighlighted ? 'bg-[#FEF3C7] ring-1 ring-[#D97706]' : 'hover:bg-stone-100'
-                          }`}
-                        >
-                          <div className="w-12 h-12 bg-stone-100 border border-stone-200 shrink-0 overflow-hidden rounded">
-                            {p.imageAsset ? (
-                              <Picture
-                                asset={p.imageAsset}
-                                width={60}
-                                height={60}
-                                alt={p.title}
-                                className="w-full h-full object-cover"
-                              />
-                            ) : (
-                              <div className="w-full h-full flex items-center justify-center text-[9px] text-stone-400">
-                                عسل
-                              </div>
-                            )}
-                          </div>
-                          <div className="min-w-0 flex-1">
-                            <p className="font-bold text-xs sm:text-sm text-stone-900 truncate">
-                              {p.title}
-                            </p>
-                            {p.subtitle && (
-                              <p className="text-[11px] text-stone-500 font-mono truncate" dir="ltr">
-                                {p.subtitle}
-                              </p>
-                            )}
-                          </div>
-                        </Link>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-
-              {/* 2. Recipes Suggestions */}
-              <div className="space-y-3">
-                <div className="flex items-center justify-between text-xs font-black text-stone-700 border-b border-stone-200 pb-1.5">
-                  <span>رسپی با عسل ({toPersianDigits(totalRecipes)})</span>
-                  {totalRecipes > recipes.length && (
-                    <Link
-                      href={`/recipes?q=${encodeURIComponent(debouncedQuery)}`}
-                      onClick={onClose}
-                      className="text-[#D97706] hover:underline"
-                    >
-                      مشاهده همه ←
-                    </Link>
-                  )}
-                </div>
-
-                {recipes.length === 0 ? (
-                  <p className="text-xs text-stone-400 py-2">دستور مرتبطی یافت نشد.</p>
-                ) : (
-                  <div className="space-y-1.5">
-                    {recipes.map((r) => {
-                      const itemIdx = selectableItems.findIndex((s) => s.id === `r_${r.id}`);
-                      const isHighlighted = itemIdx === activeIndex;
-
-                      return (
-                        <Link
-                          key={r.id}
-                          href={r.href}
-                          onClick={onClose}
-                          className={`flex items-center gap-3 p-2 rounded-lg transition-all ${
-                            isHighlighted ? 'bg-[#FEF3C7] ring-1 ring-[#D97706]' : 'hover:bg-stone-100'
-                          }`}
-                        >
-                          <div className="w-12 h-12 bg-stone-100 border border-stone-200 shrink-0 overflow-hidden rounded">
-                            {r.imageAsset ? (
-                              <Picture
-                                asset={r.imageAsset}
-                                width={60}
-                                height={60}
-                                alt={r.title}
-                                className="w-full h-full object-cover"
-                              />
-                            ) : (
-                              <div className="w-full h-full flex items-center justify-center text-[9px] text-stone-400">
-                                دسر
-                              </div>
-                            )}
-                          </div>
-                          <div className="min-w-0 flex-1">
-                            <p className="font-bold text-xs sm:text-sm text-stone-900 truncate">
-                              {r.title}
-                            </p>
-                            {r.country && (
-                              <p className="text-[11px] text-stone-500 truncate">
-                                خاستگاه: {r.country}
-                              </p>
-                            )}
-                          </div>
-                        </Link>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
+        {/* Products Results */}
+        {!isLoading && products.length > 0 && (
+          <div className="space-y-3">
+            <div className="flex items-center justify-between text-xs font-black text-stone-700 border-b border-stone-200 pb-1.5">
+              <span>محصولات عسل ({toPersianDigits(totalProducts)})</span>
+              {totalProducts > products.length && (
+                <Link
+                  href={`/products?q=${encodeURIComponent(debouncedQuery)}`}
+                  onClick={onClose}
+                  className="text-[#D97706] hover:underline"
+                >
+                  مشاهده همه ←
+                </Link>
+              )}
             </div>
-          )}
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              {products.map((p) => {
+                const itemIdx = selectableItems.findIndex((s) => s.id === `p_${p.id}`);
+                const isHighlighted = itemIdx === activeIndex;
+
+                return (
+                  <Link
+                    key={p.id}
+                    href={p.href}
+                    onClick={onClose}
+                    className={`flex items-center gap-3 p-2 rounded-lg transition-all ${
+                      isHighlighted ? 'bg-[#FEF3C7] ring-1 ring-[#D97706]' : 'hover:bg-stone-100'
+                    }`}
+                  >
+                    <div className="w-12 h-12 bg-stone-100 border border-stone-200 shrink-0 overflow-hidden rounded">
+                      {p.imageAsset ? (
+                        <Picture
+                          asset={p.imageAsset}
+                          width={60}
+                          height={60}
+                          alt={p.title}
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        <div className="w-full h-full flex items-center justify-center text-[9px] text-stone-400">
+                          عسل
+                        </div>
+                      )}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="font-bold text-xs sm:text-sm text-stone-900 truncate">
+                        {p.title}
+                      </p>
+                      {p.subtitle && (
+                        <p className="text-[11px] text-stone-500 font-mono truncate" dir="ltr">
+                          {p.subtitle}
+                        </p>
+                      )}
+                    </div>
+                  </Link>
+                );
+              })}
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Bottom Action Footer */}
-      {debouncedQuery.length >= 2 && (products.length > 0 || recipes.length > 0) && (
+      {debouncedQuery.length >= 2 && products.length > 0 && (
         <div className="p-3 bg-stone-100 border-t border-stone-200 text-center text-xs">
           <Link
             href={`/search?q=${encodeURIComponent(debouncedQuery)}`}

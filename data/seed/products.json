@@ -1875,5 +1875,59 @@
     "focalPoint": "center",
     "sucrose": "۱٪",
     "proline": "۰.۸٪"
+  },
+  {
+    "id": "prd_propolis",
+    "index": 32,
+    "slug": "propolis",
+    "nameFa": "بره‌موم",
+    "nameOriginal": "PROPOLIS",
+    "status": "PUBLISHED",
+    "isAvailable": true,
+    "isFeatured": false,
+    "cardTheme": "AUTO",
+    "sortOrder": 31,
+    "foodNature": "گرم و خشک",
+    "vitamins": null,
+    "harvestSeason": "بهار و تابستان",
+    "harvestPlace": "مناطق کوهستانی ایران",
+    "color": "قهوه‌ای تیره تا کهربایی",
+    "shortDescription": "صمغ طبیعی و ارزشمند کندو، سپر دفاعی زنبورعسل با خواص آنتی‌اکسیدانی و ضدمیکروبی بالا.",
+    "description": "مشخصات گیاهی:\nبره‌موم (Propolis) ماده‌ای رزینی و صمغی است که زنبورهای عسل از جوانه‌ها، برگ‌ها و پوست درختانی همچون صنوبر، بید، کاج و گیاهان کوهستانی جمع‌آوری کرده و با موم و آنزیم‌های خود ترکیب می‌کنند.\n\nموارد مصرف:\n۱. تقویت سیستم ایمنی بدن و پیشگیری از سرماخوردگی و عفونت‌های فصلی\n۲. کمک به بهبود التهاب گلو، دهان و لثه\n۳. دارای خواص آنتی‌اکسیدانی، ضدباکتری و ضدقارچ طبیعی\n۴. کمک به تسریع ترمیم زخم‌ها و التهابات پوستی",
+    "usageWarning": "افراد دارای حساسیت به فرآورده‌های زنبورعسل، مبتلایان به آسم شدید و زنان باردار یا شیرده پیش از مصرف با پزشک مشورت نمایند.",
+    "benefits": [
+      "تقویت سیستم ایمنی بدن",
+      "دارای خواص ضدباکتری و ضدقارچ طبیعی",
+      "سرشار از آنتی‌اکسیدان‌ها و فلاونوئیدها",
+      "کمک به سلامت دهان، لثه و گلو",
+      "کاهش التهاب و کمک به ترمیم بافت‌ها"
+    ],
+    "options": [
+      {
+        "id": "opt_propolis_50g",
+        "productId": "prd_propolis",
+        "label": "بسته ۵۰ گرمی خالص",
+        "isAvailable": true,
+        "sortOrder": 0
+      },
+      {
+        "id": "opt_propolis_100g",
+        "productId": "prd_propolis",
+        "label": "بسته ۱۰۰ گرمی خالص",
+        "isAvailable": true,
+        "sortOrder": 1
+      }
+    ],
+    "categorySlug": "other-bee-products",
+    "categoryIds": [
+      "cat_other-bee-products"
+    ],
+    "imageUrl": "/images/products/propolis.webp",
+    "createdAt": "2027-01-01T17:06:14.655Z",
+    "updatedAt": "2027-01-01T17:06:14.655Z",
+    "searchText": "بره موم بره‌موم propolis گرم و خشک بهار و تابستان مناطق کوهستانی ایران تقویت سیستم ایمنی ضدباکتری ضدقارچ آنتی اکسیدان فلاونوئید فراورده های دیگر زنبور",
+    "focalPoint": "center",
+    "sucrose": "—",
+    "proline": "—"
   }
 ]

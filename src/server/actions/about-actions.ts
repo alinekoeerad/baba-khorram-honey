@@ -17,7 +17,7 @@ export async function updateAboutPageAction(rawInput: unknown) {
     const saved = await updateAboutPageContent(validated, admin.user.id);
 
     revalidatePath('/about');
-    revalidatePath('/admin/about');
+    revalidatePath('/bk-portal/about');
     return actionSuccess(saved);
   } catch (err: unknown) {
     console.error('updateAboutPageAction error:', err);
@@ -31,7 +31,7 @@ export async function resetAboutPageAction() {
     const saved = await updateAboutPageContent(DEFAULT_ABOUT_CONTENT, admin.user.id);
 
     revalidatePath('/about');
-    revalidatePath('/admin/about');
+    revalidatePath('/bk-portal/about');
     return actionSuccess(saved);
   } catch (err: unknown) {
     console.error('resetAboutPageAction error:', err);

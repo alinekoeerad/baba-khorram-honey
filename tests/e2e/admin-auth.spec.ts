@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 
 async function submitAdminLogin(page: Page, email: string, password: string) {
-  await page.goto('/admin/login');
+  await page.goto('/bk-portal/login');
   await page.waitForLoadState('networkidle');
   const emailInput = page.locator('input[type="email"]');
   const passwordInput = page.locator('input[type="password"]');
@@ -21,39 +21,39 @@ async function submitAdminLogin(page: Page, email: string, password: string) {
  * Tests:
  * 1. Login success & failure
  * 2. Deactivated user blocked from signing in & session invalidated
- * 3. Unauthenticated access to every /admin route redirects to /admin/login
+ * 3. Unauthenticated access to every /bk-portal route redirects to /bk-portal/login
  * 4. Unauthenticated access to server actions rejected with 401
  * 5. Last active admin protection & self-deactivation protection
  * 6. Responsive 375px mobile viewport & RTL validation
  */
 
 const adminRoutes = [
-  '/admin',
-  '/admin/users',
-  '/admin/audit-log',
-  '/admin/homepage',
-  '/admin/products',
-  '/admin/recipes',
-  '/admin/categories',
-  '/admin/settings',
-  '/admin/orders',
-  '/admin/faq',
-  '/admin/feedbacks',
-  '/admin/magazine',
-  '/admin/preview/homepage',
+  '/bk-portal',
+  '/bk-portal/users',
+  '/bk-portal/audit-log',
+  '/bk-portal/homepage',
+  '/bk-portal/products',
+  '/bk-portal/recipes',
+  '/bk-portal/categories',
+  '/bk-portal/settings',
+  '/bk-portal/orders',
+  '/bk-portal/faq',
+  '/bk-portal/feedbacks',
+  '/bk-portal/magazine',
+  '/bk-portal/preview/homepage',
 ];
 
 test.describe('Admin Authentication & Security Suite', () => {
-  test('unauthenticated access to every /admin route is redirected to /admin/login', async ({ page }) => {
+  test('unauthenticated access to every /bk-portal route is redirected to /bk-portal/login', async ({ page }) => {
     test.setTimeout(60000);
     for (const route of adminRoutes) {
       await page.goto(route);
-      await expect(page).toHaveURL(/\/admin\/login/);
+      await expect(page).toHaveURL(/\/bk-portal\/login/);
     }
   });
 
   test('admin login page renders with dir="rtl", Persian strings, and login form', async ({ page }) => {
-    await page.goto('/admin/login');
+    await page.goto('/bk-portal/login');
 
     // RTL verification
     const html = page.locator('html');
@@ -78,7 +78,7 @@ test.describe('Admin Authentication & Security Suite', () => {
   test('deactivated user is blocked from signing in', async ({ page }) => {
     await submitAdminLogin(page, 'deactivated@honey.ir', 'AnyPassword123');
 
-    await expect(page).toHaveURL(/\/admin\/login/);
+    await expect(page).toHaveURL(/\/bk-portal\/login/);
     const alert = page.locator('[role="alert"]:not(#__next-route-announcer__)');
     await expect(alert).toBeVisible();
     await expect(alert).not.toContainText('غیرفعال');
@@ -90,7 +90,7 @@ test.describe('Admin Authentication & Security Suite', () => {
   test('successful admin login authenticates and lands on dashboard', async ({ page }) => {
     await submitAdminLogin(page, 'admin@honey.ir', 'NewAdminSecret123');
 
-    await expect(page).toHaveURL('/admin');
+    await expect(page).toHaveURL('/bk-portal');
     await expect(page.locator('h1')).toContainText('پیشخوان مدیریت');
     await expect(page.getByText('وضعیت محصولات', { exact: true })).toBeVisible();
     await expect(page.getByText('وضعیت دستورها', { exact: true })).toBeVisible();
@@ -101,7 +101,7 @@ test.describe('Admin Authentication & Security Suite', () => {
 
     await submitAdminLogin(page, 'admin@honey.ir', 'NewAdminSecret123');
 
-    await expect(page).toHaveURL('/admin');
+    await expect(page).toHaveURL('/bk-portal');
     await page.waitForLoadState('networkidle');
 
     // Hamburger button is visible on mobile
@@ -117,9 +117,9 @@ test.describe('Admin Authentication & Security Suite', () => {
 
   test('server enforces last-admin and self-deactivation protection', async ({ page }) => {
     await submitAdminLogin(page, 'admin@honey.ir', 'NewAdminSecret123');
-    await expect(page).toHaveURL('/admin');
+    await expect(page).toHaveURL('/bk-portal');
 
-    await page.goto('/admin/users');
+    await page.goto('/bk-portal/users');
     await expect(page.locator('h1')).toContainText('مدیریت کاربران');
 
     // Sole active admin cannot be deactivated
@@ -130,9 +130,9 @@ test.describe('Admin Authentication & Security Suite', () => {
     }
   });
 
-  test('admin logout clears session and redirects protected routes to /admin/login', async ({ page }) => {
+  test('admin logout clears session and redirects protected routes to /bk-portal/login', async ({ page }) => {
     await submitAdminLogin(page, 'admin@honey.ir', 'NewAdminSecret123');
-    await expect(page).toHaveURL('/admin');
+    await expect(page).toHaveURL('/bk-portal');
     await page.waitForLoadState('networkidle');
 
     const mobileHamburger = page.locator('button[aria-label="باز کردن منوی موبایل"]');
@@ -141,12 +141,12 @@ test.describe('Admin Authentication & Security Suite', () => {
     }
 
     await page.locator('button:visible', { hasText: 'خروج از حساب' }).first().click();
-    await page.waitForURL(/\/admin\/login/, { timeout: 15000 });
+    await page.waitForURL(/\/bk-portal\/login/, { timeout: 15000 });
 
-    await page.goto('/admin');
-    await expect(page).toHaveURL(/\/admin\/login/);
+    await page.goto('/bk-portal');
+    await expect(page).toHaveURL(/\/bk-portal\/login/);
 
-    await page.goto('/admin/orders');
-    await expect(page).toHaveURL(/\/admin\/login/);
+    await page.goto('/bk-portal/orders');
+    await expect(page).toHaveURL(/\/bk-portal\/login/);
   });
 });

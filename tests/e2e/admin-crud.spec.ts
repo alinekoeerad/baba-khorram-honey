@@ -9,7 +9,7 @@ async function fillStable(locator: Locator, value: string) {
 }
 
 async function submitAdminLogin(page: Page, email: string, password: string) {
-  await page.goto('/admin/login');
+  await page.goto('/bk-portal/login');
   await page.waitForLoadState('networkidle');
   const emailInput = page.locator('input[type="email"]');
   const passwordInput = page.locator('input[type="password"]');
@@ -34,26 +34,26 @@ async function submitAdminLogin(page: Page, email: string, password: string) {
  */
 
 test.describe('Admin Content Management CRUD Suite', () => {
-  test('unauthenticated access to CRUD management routes is redirected to /admin/login', async ({ page }) => {
+  test('unauthenticated access to CRUD management routes is redirected to /bk-portal/login', async ({ page }) => {
     const protectedRoutes = [
-      '/admin/categories',
-      '/admin/products',
-      '/admin/products/new',
-      '/admin/recipes',
-      '/admin/recipes/new',
+      '/bk-portal/categories',
+      '/bk-portal/products',
+      '/bk-portal/products/new',
+      '/bk-portal/recipes',
+      '/bk-portal/recipes/new',
     ];
 
     for (const route of protectedRoutes) {
       await page.goto(route);
-      await expect(page).toHaveURL(/\/admin\/login/);
+      await expect(page).toHaveURL(/\/bk-portal\/login/);
     }
   });
 
   test('admin can manage categories and in-use delete guard is enforced', async ({ page }) => {
     await submitAdminLogin(page, 'admin@honey.ir', 'NewAdminSecret123');
-    await expect(page).toHaveURL('/admin');
+    await expect(page).toHaveURL('/bk-portal');
 
-    await page.goto('/admin/categories');
+    await page.goto('/bk-portal/categories');
     await expect(page.locator('h1')).toContainText('مدیریت دسته‌بندی‌ها');
 
     // Honey-types category has 29 products -> delete button must be disabled
@@ -71,9 +71,9 @@ test.describe('Admin Content Management CRUD Suite', () => {
 
   test('admin can create, toggle options, and edit a product', async ({ page }) => {
     await submitAdminLogin(page, 'admin@honey.ir', 'NewAdminSecret123');
-    await expect(page).toHaveURL('/admin');
+    await expect(page).toHaveURL('/bk-portal');
 
-    await page.goto('/admin/products/new');
+    await page.goto('/bk-portal/products/new');
     await page.waitForLoadState('networkidle');
     await expect(page.locator('h1')).toContainText('محصول جدید');
 
@@ -104,9 +104,9 @@ test.describe('Admin Content Management CRUD Suite', () => {
 
   test('admin can create and edit a recipe with ingredients and steps', async ({ page }) => {
     await submitAdminLogin(page, 'admin@honey.ir', 'NewAdminSecret123');
-    await expect(page).toHaveURL('/admin');
+    await expect(page).toHaveURL('/bk-portal');
 
-    await page.goto('/admin/recipes/new');
+    await page.goto('/bk-portal/recipes/new');
     await page.waitForLoadState('networkidle');
     await expect(page.locator('h1')).toContainText('دستور جدید');
 

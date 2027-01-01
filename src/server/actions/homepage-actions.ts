@@ -129,8 +129,8 @@ export async function createHomepageSectionAction(
 
     revalidatePath('/', 'layout');
     revalidatePath('/');
-    revalidatePath('/admin/homepage');
-    revalidatePath('/admin/preview/homepage');
+    revalidatePath('/bk-portal/homepage');
+    revalidatePath('/bk-portal/preview/homepage');
 
     return { success: true, data: { id: newSection.id } };
   } catch (err: unknown) {
@@ -181,8 +181,8 @@ export async function updateHomepageSectionAction(
 
     revalidatePath('/', 'layout');
     revalidatePath('/');
-    revalidatePath('/admin/homepage');
-    revalidatePath('/admin/preview/homepage');
+    revalidatePath('/bk-portal/homepage');
+    revalidatePath('/bk-portal/preview/homepage');
 
     return { success: true, data: updated };
   } catch (err: unknown) {
@@ -215,8 +215,8 @@ export async function deleteHomepageSectionAction(id: string): Promise<ActionRes
 
     revalidatePath('/', 'layout');
     revalidatePath('/');
-    revalidatePath('/admin/homepage');
-    revalidatePath('/admin/preview/homepage');
+    revalidatePath('/bk-portal/homepage');
+    revalidatePath('/bk-portal/preview/homepage');
 
     return { success: true };
   } catch (err: unknown) {
@@ -251,8 +251,8 @@ export async function toggleHomepageSectionStatusAction(
 
     revalidatePath('/', 'layout');
     revalidatePath('/');
-    revalidatePath('/admin/homepage');
-    revalidatePath('/admin/preview/homepage');
+    revalidatePath('/bk-portal/homepage');
+    revalidatePath('/bk-portal/preview/homepage');
 
     return { success: true, data: updated };
   } catch (err: unknown) {
@@ -311,8 +311,8 @@ export async function reorderHomepageSectionAction(
 
     revalidatePath('/', 'layout');
     revalidatePath('/');
-    revalidatePath('/admin/homepage');
-    revalidatePath('/admin/preview/homepage');
+    revalidatePath('/bk-portal/homepage');
+    revalidatePath('/bk-portal/preview/homepage');
 
     return { success: true };
   } catch (err: unknown) {
@@ -368,8 +368,8 @@ export async function switchHomepageSectionTemplateAction(
 
     revalidatePath('/', 'layout');
     revalidatePath('/');
-    revalidatePath('/admin/homepage');
-    revalidatePath('/admin/preview/homepage');
+    revalidatePath('/bk-portal/homepage');
+    revalidatePath('/bk-portal/preview/homepage');
 
     return { success: true, data: updated };
   } catch (err: unknown) {
@@ -415,8 +415,8 @@ export async function seedDefaultHomepageSectionsAction(): Promise<ActionRespons
 
     revalidatePath('/', 'layout');
     revalidatePath('/');
-    revalidatePath('/admin/homepage');
-    revalidatePath('/admin/preview/homepage');
+    revalidatePath('/bk-portal/homepage');
+    revalidatePath('/bk-portal/preview/homepage');
 
     return { success: true, data: { count: created } };
   } catch (err: unknown) {

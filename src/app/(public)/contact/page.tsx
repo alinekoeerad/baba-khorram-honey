@@ -78,7 +78,7 @@ export default async function ContactPage() {
 
   const address =
     settings.address ||
-    'کرج، جهانشهر، بلوار مولانا';
+    'استان البرز، کرج، جهانشهر، بلوار مولانا، کنار گذر لاله';
   const workingHours =
     settings.workingHours ||
     'همه‌روزه از ساعت ۹:۰۰ الی ۲۱:۰۰';

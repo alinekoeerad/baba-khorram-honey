@@ -76,7 +76,7 @@ export function AdminHeader({ user }: AdminHeaderProps) {
             <Menu className="w-5 h-5" />
           </button>
 
-          <Link href="/admin" className="md:hidden flex items-center gap-1.5 shrink-0">
+          <Link href="/bk-portal" className="md:hidden flex items-center gap-1.5 shrink-0">
             <img
               src="/images/header-logo.webp"
               alt="عسل باباخُرم"
@@ -112,7 +112,7 @@ export function AdminHeader({ user }: AdminHeaderProps) {
           {/* Silent Live Order Notification Badge (ADM-ORD-NOTIF) */}
           {newOrdersCount > 0 && (
             <Link
-              href="/admin/orders"
+              href="/bk-portal/orders"
               className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 h-10 bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-800 rounded-none text-xs font-black transition-all cursor-pointer shadow-xs animate-pulse shrink-0"
               title={`${toPersianDigits(newOrdersCount)} سفارش جدید در انتظار هماهنگی`}
             >
@@ -142,7 +142,7 @@ export function AdminHeader({ user }: AdminHeaderProps) {
                 <div className="fixed inset-0 z-40" onClick={() => setQuickAddOpen(false)} />
                 <div className="absolute left-0 mt-2 w-48 bg-white border border-[#E5D5C5] rounded-none shadow-xl z-50 py-1.5 text-right">
                   <Link
-                    href="/admin/products/new"
+                    href="/bk-portal/products/new"
                     onClick={() => setQuickAddOpen(false)}
                     className="flex items-center gap-2.5 px-3.5 py-2.5 text-xs font-bold text-[#332115] hover:bg-[#FFFBEB] hover:text-[#B45309]"
                   >
@@ -150,7 +150,7 @@ export function AdminHeader({ user }: AdminHeaderProps) {
                     <span>محصول جدید</span>
                   </Link>
                   <Link
-                    href="/admin/recipes/new"
+                    href="/bk-portal/recipes/new"
                     onClick={() => setQuickAddOpen(false)}
                     className="flex items-center gap-2.5 px-3.5 py-2.5 text-xs font-bold text-[#332115] hover:bg-[#FFFBEB] hover:text-[#B45309]"
                   >
@@ -158,7 +158,7 @@ export function AdminHeader({ user }: AdminHeaderProps) {
                     <span>رسپی جدید</span>
                   </Link>
                   <Link
-                    href="/admin/magazine/new"
+                    href="/bk-portal/magazine/new"
                     onClick={() => setQuickAddOpen(false)}
                     className="flex items-center gap-2.5 px-3.5 py-2.5 text-xs font-bold text-[#332115] hover:bg-[#FFFBEB] hover:text-[#B45309]"
                   >

@@ -71,7 +71,7 @@ export class CategoryService {
     // Revalidate caches
     try {
       revalidateTag('categories', 'max');
-      revalidatePath('/admin/categories');
+      revalidatePath('/bk-portal/categories');
       revalidatePath('/', 'layout');
       revalidatePath('/products');
       revalidatePath('/recipes');
@@ -132,7 +132,7 @@ export class CategoryService {
     try {
       revalidateTag('categories', 'max');
       revalidateTag(type === 'PRODUCT' ? 'products' : 'recipes', 'max');
-      revalidatePath('/admin/categories');
+      revalidatePath('/bk-portal/categories');
       revalidatePath('/', 'layout');
       revalidatePath('/products');
       revalidatePath('/recipes');
@@ -205,7 +205,7 @@ export class CategoryService {
 
     try {
       revalidateTag('categories', 'max');
-      revalidatePath('/admin/categories');
+      revalidatePath('/bk-portal/categories');
       revalidatePath('/', 'layout');
       revalidatePath('/products');
       revalidatePath('/recipes');

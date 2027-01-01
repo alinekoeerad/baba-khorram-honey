@@ -28,7 +28,7 @@ export async function generateMetadata({
   searchParams,
 }: SearchPageProps): Promise<Metadata> {
   const { q } = await searchParams;
-  const title = q ? `نتایج جستجو برای «${q}» | عسل باباخُرم` : 'جستجوی محصولات و دستورها | عسل باباخُرم';
+  const title = q ? `نتایج جستجو برای «${q}» | عسل باباخُرم` : 'جستجوی محصولات عسل | عسل باباخُرم';
 
   return {
     title,
@@ -51,10 +51,10 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
         {/* Page Title */}
         <div className="text-center space-y-3 mb-10 sm:mb-14">
           <h1 className="text-3xl sm:text-5xl font-black text-[#2B2017] leading-snug sm:leading-normal">
-            {q ? `نتایج جستجو برای: «${q}»` : 'جستجوی محصولات و دستورها'}
+            {q ? `نتایج جستجو برای: «${q}»` : 'جستجوی محصولات عسل'}
           </h1>
           <p className="text-sm sm:text-base text-[#5C5248] max-w-xl mx-auto font-medium">
-            یافتن انواع عسل طبیعی کوهستان ارسباران و دسرهای سلامت‌محور
+            یافتن انواع عسل طبیعی کوهستان ارسباران
           </p>
         </div>
 

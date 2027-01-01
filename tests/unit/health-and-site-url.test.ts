@@ -43,10 +43,10 @@ describe('getSiteUrl', () => {
 });
 
 describe('robots & sitemap', () => {
-  it('robots disallows /admin/, /api/, /o/, and /styleguide', () => {
+  it('robots disallows /admin/, /bk-portal/, /api/, /o/, and /styleguide', () => {
     const res = robots();
     const rule = Array.isArray(res.rules) ? res.rules[0] : res.rules;
-    expect(rule.disallow).toEqual(['/admin/', '/api/', '/o/', '/styleguide']);
+    expect(rule.disallow).toEqual(['/admin/', '/bk-portal/', '/api/', '/o/', '/styleguide']);
   });
 
   it('sitemap includes /about and omits fake lastModified on static routes', async () => {

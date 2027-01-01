@@ -77,7 +77,7 @@ export function OrderPrintModal({ order, isOpen, onClose }: OrderPrintModalProps
   // Sender state
   const [senderName, setSenderName] = useState('عسل باباخُرم');
   const [senderPhone, setSenderPhone] = useState('۰۲۶-۳۴۴۵۵۶۶۷ | ۰۹۱۲۳۴۵۶۷۸۹');
-  const [senderAddress, setSenderAddress] = useState('کرج، جهانشهر، بلوار مولانا');
+  const [senderAddress, setSenderAddress] = useState('استان البرز، کرج، جهانشهر، بلوار مولانا، کنار گذر لاله');
   const [senderPostalCode, setSenderPostalCode] = useState('۳۱۴۸۵-۱۴۳۲۱');
 
   // Invoice specifics
@@ -141,7 +141,7 @@ export function OrderPrintModal({ order, isOpen, onClose }: OrderPrintModalProps
     setDiscount(0);
     setSenderName('عسل باباخُرم');
     setSenderPhone('۰۲۶-۳۴۴۵۵۶۶۷ | ۰۹۱۲۳۴۵۶۷۸۹');
-    setSenderAddress('کرج، جهانشهر، بلوار مولانا');
+    setSenderAddress('استان البرز، کرج، جهانشهر، بلوار مولانا، کنار گذر لاله');
     setSenderPostalCode('۳۱۴۸۵-۱۴۳۲۱');
     setLines(
       order.lines.map((l, idx) => ({
@@ -765,7 +765,7 @@ export function OrderPrintModal({ order, isOpen, onClose }: OrderPrintModalProps
 
                         <div className="pt-2 border-t border-stone-200 flex flex-wrap items-center justify-between gap-2 text-xs text-stone-800">
                           <div className="font-bold">
-                            عسل باباخُرم - کرج، جهانشهر، بلوار مولانا | تلفن: <span className="font-mono">{toPersianDigits(senderPhone)}</span>
+                            عسل باباخُرم - استان البرز، کرج، جهانشهر، بلوار مولانا، کنار گذر لاله | تلفن: <span className="font-mono">{toPersianDigits(senderPhone)}</span>
                           </div>
                           <div className="text-[11px] text-stone-500">
                             تولید و عرضه مستقیم انواع عسل‌های طبیعی و ارگانیک

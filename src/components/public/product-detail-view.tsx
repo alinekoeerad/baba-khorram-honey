@@ -23,7 +23,7 @@ import { ProductCarousel } from '@/components/public/product-carousel';
 import { toPersianDigits, resolveItemCardTheme } from '@/lib/domain-utils';
 import { getCardThemeStyles, resolveSingleCardTheme } from '@/lib/card-theme';
 import { useCardPalette } from '@/lib/card-palette-context';
-import { AlertTriangle, ShieldCheck, Truck, Sparkles, CheckCircle2 } from 'lucide-react';
+import { AlertTriangle, Sparkles, MessageCircle } from 'lucide-react';
 import type { ProductCardViewModel } from '@/server/queries/products';
 
 const THEME_BREADCRUMB_COLORS: Record<string, { primary: string; hover: string; muted: string; hex: string }> = {
@@ -72,18 +72,33 @@ const SECTION_HEADINGS = [
 
 function renderStructuredDescription(text: string) {
   const lines = text.split('\n');
+  let inReferences = false;
+
   return lines.map((rawLine, idx) => {
     const line = rawLine.trim();
     if (!line) return <div key={idx} className="h-2" />;
 
     if (SECTION_HEADINGS.includes(line)) {
+      inReferences = line === 'منابع:';
       return (
         <h3
           key={idx}
-          className="pt-3 text-base sm:text-lg font-black text-[#B45309] border-b border-[#FDE68A] pb-1"
+          className={
+            inReferences
+              ? 'pt-3 text-sm sm:text-base font-black text-[#B45309] border-b border-[#FDE68A] pb-1'
+              : 'pt-3 text-base sm:text-lg font-black text-[#B45309] border-b border-[#FDE68A] pb-1'
+          }
         >
           {line.replace(/:$/, '')}
         </h3>
+      );
+    }
+
+    if (inReferences) {
+      return (
+        <p key={idx} className="text-[#5C5248] font-medium leading-relaxed text-[11px] sm:text-xs">
+          {line}
+        </p>
       );
     }
 
@@ -156,7 +171,6 @@ export function ProductDetailView({
     { label: 'طبع غذایی', value: product.foodNature },
     { label: 'فصل برداشت', value: product.harvestSeason },
     { label: 'محل برداشت', value: product.harvestPlace },
-    { label: 'ویتامین‌ها', value: product.vitamins },
     { label: 'رنگ عسل', value: product.color },
   ].filter((chip) => chip.value && chip.value.trim().length > 0);
 
@@ -219,11 +233,11 @@ export function ProductDetailView({
             <div className="bg-white border-2 border-[#FDE68A] p-6 sm:p-8 rounded-none shadow-xl space-y-6">
               {/* Product Title & Original Name */}
               <div className="space-y-2 border-b border-[#EFE9E0] pb-5">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-bold text-[#D97706] uppercase tracking-wider">
+                <div className="flex items-start justify-between gap-2">
+                  <span className="text-xs font-bold text-[#D97706] uppercase tracking-wider pt-1">
                     عسل ارگانیک کوهستان
                   </span>
-                  <div>
+                  <div className="flex flex-col items-end gap-2">
                     {!product.isAvailable ? (
                       <span className="inline-block px-3 py-1 bg-rose-100 text-rose-800 border border-rose-300 text-xs font-black rounded-none shadow-2xs">
                         ناموجود
@@ -233,6 +247,13 @@ export function ProductDetailView({
                         موجود در انبار
                       </span>
                     )}
+                    <Link
+                      href={`/price-inquiry?product=${encodeURIComponent(product.slug)}`}
+                      className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-[#F59E0B] hover:bg-[#D97706] text-[#2B2017] hover:text-white text-xs font-black transition-colors rounded-none shadow-xs"
+                    >
+                      <MessageCircle className="w-3.5 h-3.5" />
+                      <span>استعلام قیمت</span>
+                    </Link>
                   </div>
                 </div>
 
@@ -254,22 +275,6 @@ export function ProductDetailView({
                 cartEnabled={cartEnabled}
                 options={product.options}
               />
-
-              {/* Trust & Delivery Micro-Features */}
-              <div className="pt-4 border-t border-[#EFE9E0] space-y-3 text-xs sm:text-sm text-[#5C5248]">
-                <div className="flex items-center gap-2.5">
-                  <Truck className="w-4 h-4 text-[#D97706] shrink-0" />
-                  <span className="text-[#332115] font-medium">ارسال سریع و رایگان برای سفارش‌های بالای ۱ کیلوگرم</span>
-                </div>
-                <div className="flex items-center gap-2.5">
-                  <ShieldCheck className="w-4 h-4 text-[#D97706] shrink-0" />
-                  <span className="text-[#332115] font-medium">ضمانت ۱۰۰٪ اصالت و بازگشت بی‌قیدوشرط وجه</span>
-                </div>
-                <div className="flex items-center gap-2.5">
-                  <Sparkles className="w-4 h-4 text-[#D97706] shrink-0" />
-                  <span className="text-[#332115] font-medium">بسته‌بندی ایمن ضدنشت در ظروف شیشه‌ای استاندارد</span>
-                </div>
-              </div>
             </div>
           </div>
         </div>

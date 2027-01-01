@@ -47,34 +47,34 @@ const NAV_GROUPS: NavGroup[] = [
   {
     title: 'فروش و مشتریان',
     items: [
-      { href: '/admin', label: 'داشبورد', icon: LayoutDashboard },
-      { href: '/admin/orders', label: 'سفارش‌ها', icon: ShoppingBag },
-      { href: '/admin/feedbacks', label: 'پیام‌ها و نظرات', icon: MessageSquareHeart },
+      { href: '/bk-portal', label: 'داشبورد', icon: LayoutDashboard },
+      { href: '/bk-portal/orders', label: 'سفارش‌ها', icon: ShoppingBag },
+      { href: '/bk-portal/feedbacks', label: 'پیام‌ها و نظرات', icon: MessageSquareHeart },
     ],
   },
   {
     title: 'محصولات و محتوا',
     items: [
-      { href: '/admin/products', label: 'محصولات عسل', icon: Package },
-      { href: '/admin/recipes', label: 'رسپی با عسل', icon: BookOpen },
-      { href: '/admin/categories', label: 'دسته‌بندی‌ها', icon: FolderTree },
-      { href: '/admin/magazine', label: 'مجله علمی', icon: Newspaper },
-      { href: '/admin/faq', label: 'سوالات متداول', icon: HelpCircle },
+      { href: '/bk-portal/products', label: 'محصولات عسل', icon: Package },
+      { href: '/bk-portal/recipes', label: 'رسپی با عسل', icon: BookOpen },
+      { href: '/bk-portal/categories', label: 'دسته‌بندی‌ها', icon: FolderTree },
+      { href: '/bk-portal/magazine', label: 'مجله علمی', icon: Newspaper },
+      { href: '/bk-portal/faq', label: 'سوالات متداول', icon: HelpCircle },
     ],
   },
   {
     title: 'صفحات سایت',
     items: [
-      { href: '/admin/homepage', label: 'چیدمان صفحه اصلی', icon: Sliders },
-      { href: '/admin/about', label: 'صفحه درباره ما', icon: Info },
+      { href: '/bk-portal/homepage', label: 'چیدمان صفحه اصلی', icon: Sliders },
+      { href: '/bk-portal/about', label: 'صفحه درباره ما', icon: Info },
     ],
   },
   {
     title: 'تنظیمات و سیستم',
     items: [
-      { href: '/admin/settings', label: 'تنظیمات و ارتباطات', icon: Settings },
-      { href: '/admin/users', label: 'مدیران سامانه', icon: Users },
-      { href: '/admin/audit-log', label: 'گزارش سیستم', icon: Shield },
+      { href: '/bk-portal/settings', label: 'تنظیمات و ارتباطات', icon: Settings },
+      { href: '/bk-portal/users', label: 'مدیران سامانه', icon: Users },
+      { href: '/bk-portal/audit-log', label: 'گزارش سیستم', icon: Shield },
     ],
   },
 ];
@@ -92,14 +92,14 @@ export function AdminSidebar({ onClose }: { onClose?: () => void }) {
     } catch (err) {
       console.error('Logout error:', err);
     } finally {
-      window.location.href = '/admin/login';
+      window.location.href = '/bk-portal/login';
     }
   };
 
   return (
     <aside className="h-full flex flex-col bg-[#332115] text-[#E8E2D9] border-s border-black/20 select-none">
       {/* Brand Header */}
-      <Link href="/admin" onClick={onClose} className="h-16 sm:h-20 flex items-center px-6 border-b border-white/10 gap-3 group">
+      <Link href="/bk-portal" onClick={onClose} className="h-16 sm:h-20 flex items-center px-6 border-b border-white/10 gap-3 group">
         <img
           src="/images/header-logo.webp"
           alt="عسل باباخُرم"
@@ -124,12 +124,12 @@ export function AdminSidebar({ onClose }: { onClose?: () => void }) {
             {group.items.map((item) => {
               const Icon = item.icon;
               const isActive =
-                item.href === '/admin'
-                  ? pathname === '/admin'
+                item.href === '/bk-portal'
+                  ? pathname === '/bk-portal'
                   : pathname.startsWith(item.href);
 
-              const isFeedback = item.href === '/admin/feedbacks';
-              const isOrders = item.href === '/admin/orders';
+              const isFeedback = item.href === '/bk-portal/feedbacks';
+              const isOrders = item.href === '/bk-portal/orders';
               const badgeText =
                 isFeedback && unreadCount > 0
                   ? toPersianDigits(unreadCount)

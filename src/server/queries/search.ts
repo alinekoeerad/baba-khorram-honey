@@ -67,13 +67,8 @@ export async function searchGlobal({
     AND: terms.map(buildTermCondition),
   };
 
-  const recipeWhere: any = {
-    status: 'PUBLISHED',
-    AND: terms.map(buildTermCondition),
-  };
-
-  // Run searches in parallel
-  const [productsRaw, totalProducts, recipesRaw, totalRecipes] = await Promise.all([
+  // Search strictly across honey/product items (recipes excluded per client request)
+  const [productsRaw, totalProducts] = await Promise.all([
     db.product.findMany({
       where: productWhere,
       orderBy: [{ sortOrder: 'asc' }, { id: 'asc' }],
@@ -88,16 +83,6 @@ export async function searchGlobal({
       },
     }),
     db.product.count({ where: productWhere }),
-    db.recipe.findMany({
-      where: recipeWhere,
-      orderBy: [{ sortOrder: 'asc' }, { id: 'asc' }],
-      take,
-      include: {
-        categories: { include: { category: true } },
-        mainImage: true,
-      },
-    }),
-    db.recipe.count({ where: recipeWhere }),
   ]);
 
   const products: ProductCardViewModel[] = productsRaw.map((p: any) => {
@@ -173,87 +158,10 @@ export async function searchGlobal({
     };
   });
 
-  const recipes: RecipeCardViewModel[] = recipesRaw.map((r: any) => {
-    const isDessert =
-      (r.categories && (
-        r.categories.includes('desserts') ||
-        r.categories.includes('cat_desserts') ||
-        r.categories.some?.((c: any) => (c.category?.slug || c.slug || c) === 'desserts' || (c.category?.slug || c.slug || c) === 'dessert')
-      )) ||
-      (r.categoryIds && r.categoryIds.includes('cat_desserts'));
-
-    const slugFallback = r.slug ? (isDessert ? `/uploads/recipes/dessert-${r.slug}.webp` : `/uploads/recipes/drink-${r.slug}.webp`) : null;
-
-    const resolvedImageUrl =
-      (r as any).imageUrl ||
-      (typeof (r as any).mainImage === 'string' ? (r as any).mainImage : null) ||
-      (typeof (r as any).image === 'string' ? (r as any).image : null) ||
-      (r.mainImage?.url ? r.mainImage.url : null) ||
-      (r.mainImage?.storageKey
-        ? (r.mainImage.storageKey.startsWith('/')
-            ? r.mainImage.storageKey
-            : `/uploads/${r.mainImage.storageKey}`)
-        : null) ||
-      slugFallback ||
-      null;
-
-    const imageAsset = r.mainImage && typeof r.mainImage === 'object'
-      ? {
-          id: r.mainImage.id,
-          storageKey: r.mainImage.storageKey,
-          url:
-            r.mainImage.url ||
-            (r.mainImage.storageKey
-              ? (r.mainImage.storageKey.startsWith('/')
-                  ? r.mainImage.storageKey
-                  : `/uploads/${r.mainImage.storageKey}`)
-              : resolvedImageUrl || undefined),
-          width: r.mainImage.width ?? 800,
-          height: r.mainImage.height ?? 600,
-          blurDataUrl: r.mainImage.blurDataUrl ?? null,
-          variants: r.mainImage.variants ?? null,
-          alt: r.mainImage.alt ?? r.nameFa,
-        }
-      : resolvedImageUrl
-      ? {
-          url: resolvedImageUrl,
-          width: 800,
-          height: 600,
-          blurDataUrl: null,
-          alt: r.nameFa,
-        }
-      : null;
-
-    return {
-      id: r.id,
-      slug: r.slug,
-      title: r.nameFa,
-      subtitle: r.nameOriginal ?? null,
-      nameFa: r.nameFa,
-      nameOriginal: r.nameOriginal,
-      status: r.status,
-      country: r.country,
-      servingTypes: r.servingTypes as any,
-      yieldText: r.yieldText,
-      isFeatured: r.isFeatured,
-      cardTheme: r.cardTheme,
-      theme: r.cardTheme,
-      sortOrder: r.sortOrder,
-      shortDescription: r.shortDescription,
-      longDescription: r.longDescription,
-      href: `/recipes/${r.slug}`,
-      imageAsset,
-      imageUrl: resolvedImageUrl,
-      imageAlt: r.nameFa,
-      linkLabel: 'مشاهده دستور',
-      categories: r.categories.map((c: any) => c.category),
-    };
-  });
-
   return {
     products,
-    recipes,
+    recipes: [],
     totalProducts,
-    totalRecipes,
+    totalRecipes: 0,
   };
 }

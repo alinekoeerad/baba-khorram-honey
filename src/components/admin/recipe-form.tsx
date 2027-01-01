@@ -317,7 +317,7 @@ export function RecipeForm({ initialData, categories, products = [], isEdit = fa
           toast.success(uiStringsFa.adminRecipes.savedSuccess);
           setNotification({ type: 'success', message: uiStringsFa.adminRecipes.savedSuccess });
           if (!isEdit) {
-            router.push(`/admin/recipes/${res.data.id}`);
+            router.push(`/bk-portal/recipes/${res.data.id}`);
           } else {
             router.refresh();
           }
@@ -351,7 +351,7 @@ export function RecipeForm({ initialData, categories, products = [], isEdit = fa
         <div className="flex items-center gap-3">
           {isEdit && (
             <Link
-              href={`/admin/preview/recipes/${initialData.id}`}
+              href={`/bk-portal/preview/recipes/${initialData.id}`}
               target="_blank"
               className="px-3.5 py-2 text-xs font-bold text-[#D97706] hover:bg-[#FEF3C7] border border-[#FDE68A] transition-colors"
             >
@@ -360,7 +360,7 @@ export function RecipeForm({ initialData, categories, products = [], isEdit = fa
           )}
 
           <Link
-            href="/admin/recipes"
+            href="/bk-portal/recipes"
             className="px-3.5 py-2 text-xs font-bold text-[#5C5248] hover:bg-[#EFE9E0] border border-[#EFE9E0] transition-colors"
           >
             {uiStringsFa.adminForms.cancel}
@@ -1064,7 +1064,7 @@ export function RecipeForm({ initialData, categories, products = [], isEdit = fa
         <div className="flex items-center gap-2.5 w-full sm:w-auto">
           {isEdit && initialData?.id && (
             <Link
-              href={`/admin/preview/recipes/${initialData.id}`}
+              href={`/bk-portal/preview/recipes/${initialData.id}`}
               target="_blank"
               className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-xs font-bold text-[#B45309] bg-[#FFFBEB] hover:bg-[#FEF3C7] border border-[#FDE68A] rounded-none transition-colors"
             >
@@ -1073,7 +1073,7 @@ export function RecipeForm({ initialData, categories, products = [], isEdit = fa
             </Link>
           )}
           <Link
-            href="/admin/recipes"
+            href="/bk-portal/recipes"
             className="flex-1 sm:flex-none text-center px-4 py-2 text-xs font-bold text-[#5C5248] hover:bg-[#EFE9E0] border border-[#EFE9E0] rounded-none transition-colors"
           >
             {uiStringsFa.adminForms.cancel}

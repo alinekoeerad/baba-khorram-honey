@@ -282,7 +282,7 @@ export function ProductForm({ initialData, categories, isEdit = false }: Product
           toast.success(uiStringsFa.adminProducts.savedSuccess);
           setNotification({ type: 'success', message: uiStringsFa.adminProducts.savedSuccess });
           if (!isEdit) {
-            router.push(`/admin/products/${res.data.id}`);
+            router.push(`/bk-portal/products/${res.data.id}`);
           } else {
             router.refresh();
           }
@@ -316,7 +316,7 @@ export function ProductForm({ initialData, categories, isEdit = false }: Product
         <div className="flex items-center gap-3">
           {isEdit && (
             <Link
-              href={`/admin/preview/products/${initialData.id}`}
+              href={`/bk-portal/preview/products/${initialData.id}`}
               target="_blank"
               className="px-3.5 py-2 text-xs font-bold text-[#D97706] hover:bg-[#FEF3C7] border border-[#FDE68A] transition-colors"
             >
@@ -325,7 +325,7 @@ export function ProductForm({ initialData, categories, isEdit = false }: Product
           )}
 
           <Link
-            href="/admin/products"
+            href="/bk-portal/products"
             className="px-3.5 py-2 text-xs font-bold text-[#5C5248] hover:bg-[#EFE9E0] border border-[#EFE9E0] transition-colors"
           >
             {uiStringsFa.adminForms.cancel}
@@ -1025,7 +1025,7 @@ export function ProductForm({ initialData, categories, isEdit = false }: Product
         <div className="flex items-center gap-2.5 w-full sm:w-auto">
           {isEdit && initialData?.id && (
             <Link
-              href={`/admin/preview/products/${initialData.id}`}
+              href={`/bk-portal/preview/products/${initialData.id}`}
               target="_blank"
               className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-xs font-bold text-[#B45309] bg-[#FFFBEB] hover:bg-[#FEF3C7] border border-[#FDE68A] rounded-none transition-colors"
             >
@@ -1034,7 +1034,7 @@ export function ProductForm({ initialData, categories, isEdit = false }: Product
             </Link>
           )}
           <Link
-            href="/admin/products"
+            href="/bk-portal/products"
             className="flex-1 sm:flex-none text-center px-4 py-2 text-xs font-bold text-[#5C5248] hover:bg-[#EFE9E0] border border-[#EFE9E0] rounded-none transition-colors"
           >
             {uiStringsFa.adminForms.cancel}

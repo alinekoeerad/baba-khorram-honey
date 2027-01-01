@@ -20,6 +20,13 @@ const vazirmatn = localFont({
   preload: true,
 });
 
+const calligraphy = localFont({
+  src: '../../public/fonts/Calligraphy.ttf',
+  display: 'swap',
+  variable: '--font-calligraphy',
+  weight: '700',
+});
+
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
@@ -82,7 +89,7 @@ export default function RootLayout({
   );
 
   return (
-    <html lang="fa" dir="rtl" className={vazirmatn.variable} data-scroll-behavior="smooth">
+    <html lang="fa" dir="rtl" className={`${vazirmatn.variable} ${calligraphy.variable}`} data-scroll-behavior="smooth">
       <body className="min-h-screen bg-warm text-[#2B2017] font-sans font-medium antialiased selection:bg-honey/30">
         {children}
         {enableAnalytics && (

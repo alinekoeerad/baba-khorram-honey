@@ -543,8 +543,8 @@ export async function buildOrderAction(
     }
 
     try {
-      revalidatePath('/admin/orders');
-      revalidatePath('/admin');
+      revalidatePath('/bk-portal/orders');
+      revalidatePath('/bk-portal');
     } catch {}
 
     // 6. Notify business owner / admin via Eitaa, Bale, Telegram ONLY AFTER DB transaction commits
@@ -719,8 +719,8 @@ export async function updateOrderStatusAction(
   } catch { }
 
   try {
-    revalidatePath('/admin/orders');
-    revalidatePath('/admin');
+    revalidatePath('/bk-portal/orders');
+    revalidatePath('/bk-portal');
   } catch { }
 
   const newOrdersCount = await db.order.count({ where: { status: 'NEW' } });
@@ -764,8 +764,8 @@ export async function deleteOrderAction(id: string) {
   } catch { }
 
   try {
-    revalidatePath('/admin/orders');
-    revalidatePath('/admin');
+    revalidatePath('/bk-portal/orders');
+    revalidatePath('/bk-portal');
   } catch { }
 
   const newOrdersCount = await db.order.count({ where: { status: 'NEW' } });
